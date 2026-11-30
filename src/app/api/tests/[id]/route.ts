@@ -1,0 +1,152 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(
+  request: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const test = await prisma.testDefinition.findUnique({
+      where: { id: params.id },
+      include: {
+        category: true,
+        referenceRanges: true,
+      },
+    });
+
+    if (!test) {
+      return NextResponse.json({ error: 'Test not found' }, { status: 404 });
+    }
+
+    return NextResponse.json(test);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const data = await request.json();
+
+    const updateData: any = {};
+    if (data.name !== undefined) updateData.name = data.name.trim();
+    if (data.nameAr !== undefined) updateData.nameAr = data.nameAr?.trim() || null;
+    if (data.unit !== undefined) updateData.unit = data.unit?.trim() || '';
+    if (data.price !== undefined) updateData.price = parseFloat(data.price) || 0;
+    if (data.sampleType !== undefined) updateData.sampleType = data.sampleType.trim();
+    if (data.defaultValues !== undefined) updateData.defaultValues = data.defaultValues?.trim() || null;
+    if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
+
+    const updatedTest = await prisma.testDefinition.update({
+      where: { id: params.id },
+      data: updateData,
+      include: {
+        category: true,
+        referenceRanges: true,
+      },
+    });
+
+    // Update reference ranges if provided
+    const unit = updateData.unit !== undefined ? updateData.unit : updatedTest.unit || '';
+
+    // Handle Male Range
+    if (data.refMaleLow !== undefined || data.refMaleHigh !== undefined) {
+      const low = data.refMaleLow !== '' && data.refMaleLow !== null ? parseFloat(data.refMaleLow) : null;
+      const high = data.refMaleHigh !== '' && data.refMaleHigh !== null ? parseFloat(data.refMaleHigh) : null;
+
+      const existingMale = updatedTest.referenceRanges.find((r) => r.gender === 'male');
+      if (low !== null || high !== null) {
+        const displayText = `${low !== null ? low : '—'} - ${high !== null ? high : '—'} ${unit}`.trim();
+        if (existingMale) {
+          await prisma.referenceRange.update({
+            where: { id: existingMale.id },
+            data: { lowValue: low, highValue: high, displayText },
+          });
+        } else {
+          await prisma.referenceRange.create({
+            data: {
+              testDefinitionId: updatedTest.id,
+              gender: 'male',
+              lowValue: low,
+              highValue: high,
+              displayText,
+            },
+          });
+        }
+      } else if (existingMale) {
+        await prisma.referenceRange.delete({ where: { id: existingMale.id } });
+      }
+    }
+
+    // Handle Female Range
+    if (data.refFemaleLow !== undefined || data.refFemaleHigh !== undefined) {
+      const low = data.refFemaleLow !== '' && data.refFemaleLow !== null ? parseFloat(data.refFemaleLow) : null;
+      const high = data.refFemaleHigh !== '' && data.refFemaleHigh !== null ? parseFloat(data.refFemaleHigh) : null;
+
+      const existingFemale = updatedTest.referenceRanges.find((r) => r.gender === 'female');
+      if (low !== null || high !== null) {
+        const displayText = `${low !== null ? low : '—'} - ${high !== null ? high : '—'} ${unit}`.trim();
+        if (existingFemale) {
+          await prisma.referenceRange.update({
+            where: { id: existingFemale.id },
+            data: { lowValue: low, highValue: high, displayText },
+          });
+        } else {
+          await prisma.referenceRange.create({
+            data: {
+              testDefinitionId: updatedTest.id,
+              gender: 'female',
+              lowValue: low,
+              highValue: high,
+              displayText,
+            },
+          });
+        }
+      } else if (existingFemale) {
+        await prisma.referenceRange.delete({ where: { id: existingFemale.id } });
+      }
+    }
+
+    // Handle Qualitative Text Range (Both / General)
+    if (data.normalText !== undefined) {
+      const text = data.normalText?.trim() || null;
+      const existingBoth = updatedTest.referenceRanges.find((r) => r.gender === 'both');
+      if (text) {
+        if (existingBoth) {
+          await prisma.referenceRange.update({
+            where: { id: existingBoth.id },
+            data: { normalText: text, displayText: text },
+          });
+        } else {
+          await prisma.referenceRange.create({
+            data: {
+              testDefinitionId: updatedTest.id,
+              gender: 'both',
+              normalText: text,
+              displayText: text,
+            },
+          });
+        }
+      } else if (existingBoth) {
+        await prisma.referenceRange.delete({ where: { id: existingBoth.id } });
+      }
+    }
+
+    const reloaded = await prisma.testDefinition.findUnique({
+      where: { id: params.id },
+      include: {
+        category: true,
+        referenceRanges: true,
+      },
+    });
+
+    return NextResponse.json(reloaded);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

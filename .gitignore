@@ -1,0 +1,40 @@
+# Dependencies & build artifacts
+node_modules/
+.next/
+out/
+dist/
+build/
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Local environment secrets
+.env
+.env*.local
+!.env.example
+
+# SQLite databases & local hospital patient data (NEVER commit PHI)
+prisma/*.db
+prisma/*.db-*
+backups/
+*.db
+*.sqlite
+*.sqlite3
+
+# Auto-generated LAN HTTPS certificates & local CA keys
+.certs/
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local scratch / debug helpers
+CheckDoc.cs
+CheckDoc.exe
+crop_preview.ps1
+crop_zebra.ps1
+list-dlls.ps1
+tmp/

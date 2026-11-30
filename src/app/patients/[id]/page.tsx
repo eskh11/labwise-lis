@@ -1,0 +1,58 @@
+import React from 'react';
+import prisma from '@/lib/prisma';
+import Link from 'next/link';
+import PatientHistoryClient from './PatientHistoryClient';
+
+export const dynamic = 'force-dynamic';
+
+export default async function PatientDetailPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const patient = await prisma.patient.findUnique({
+    where: { id: params.id },
+    include: {
+      orders: {
+        orderBy: { createdAt: 'desc' },
+        include: {
+          orderTests: {
+            include: {
+              category: true,
+              testDefinition: true,
+            },
+          },
+          testResults: {
+            include: {
+              testDefinition: {
+                include: {
+                  referenceRanges: true,
+                  category: true,
+                },
+              },
+            },
+          },
+          invoices: true,
+          cultureResults: true,
+        },
+      },
+    },
+  });
+
+  if (!patient) {
+    return (
+      <div className="max-w-4xl mx-auto py-16 text-center space-y-4">
+        <h2 className="text-xl font-bold text-slate-800">Patient Not Found</h2>
+        <p className="text-sm text-slate-500">لم يتم العثور على ملف المريض المطلوب</p>
+        <Link
+          href="/patients"
+          className="inline-block px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-semibold"
+        >
+          ← Return to Patients List
+        </Link>
+      </div>
+    );
+  }
+
+  return <PatientHistoryClient patient={JSON.parse(JSON.stringify(patient))} />;
+}

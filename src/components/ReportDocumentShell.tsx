@@ -1,0 +1,112 @@
+import React from 'react';
+import ReportHeaderSection from '@/components/ReportHeaderSection';
+import {
+  ReportCategoryRows,
+  ReportCultureRows,
+} from '@/components/ReportResultsSections';
+import ReportVerificationFooter from '@/components/ReportVerificationFooter';
+import type { ReportCategoryGroup } from '@/lib/reportHelpers';
+
+interface ReportDocumentShellProps {
+  order: any;
+  categories: ReportCategoryGroup[];
+  settingsMap: Record<string, string>;
+  showCriticalInReport: boolean;
+  showQrCodeInReport: boolean;
+  showArabicInReport: boolean;
+  wrapperClassName?: string;
+  skipEmptyTests?: boolean;
+  showOrderStatus?: boolean;
+  bannerStyle?: 'underline' | 'accent-pill';
+  footerVariant?: 'consultant-line' | 'verified-batch';
+}
+
+export default function ReportDocumentShell({
+  order,
+  categories,
+  settingsMap,
+  showCriticalInReport,
+  showQrCodeInReport,
+  showArabicInReport,
+  wrapperClassName = 'print-page bg-white p-6 sm:p-8 md:p-12 rounded-2xl border border-slate-200 shadow-xl text-slate-900',
+  skipEmptyTests = true,
+  showOrderStatus = false,
+  bannerStyle = 'underline',
+  footerVariant = 'consultant-line',
+}: ReportDocumentShellProps) {
+  const patientArabic = order.patient.nameAr?.trim();
+  const patientEnglish = order.patient.name?.trim();
+
+  return (
+    <div className={wrapperClassName}>
+      <table className="report-print-wrapper w-full max-w-full border-collapse block sm:table print:table print:table-fixed">
+        {/* Repeats automatically at the top of every printed page for the same patient */}
+        <thead className="report-repeating-header block sm:table-header-group print:table-header-group">
+          <tr className="block sm:table-row print:table-row">
+            <td className="block sm:table-cell print:table-cell p-0 pb-4 print:pb-2.5 align-top">
+              <div data-pdf-header="true" className="bg-white">
+                <ReportHeaderSection
+                  order={order}
+                  settingsMap={settingsMap}
+                  showOrderStatus={showOrderStatus}
+                />
+              </div>
+            </td>
+          </tr>
+        </thead>
+
+        {/* Compact patient identifier repeated at bottom of every printed page */}
+        <tfoot className="report-repeating-footer hidden print:table-footer-group">
+          <tr>
+            <td className="p-0 pt-2 align-bottom">
+              <div className="border-t border-slate-200 pt-1.5 flex flex-wrap justify-between items-center gap-2 text-[9px] text-slate-500">
+                <span className="font-bold text-slate-800 font-arabic min-w-0 truncate">
+                  {patientArabic || patientEnglish}
+                  {patientArabic && patientEnglish ? (
+                    <span className="font-sans font-normal text-slate-500 mr-1 ml-1">
+                      ({patientEnglish})
+                    </span>
+                  ) : null}
+                </span>
+                <span className="font-mono whitespace-nowrap">
+                  ID: {order.patient.patientCode} • Order: {order.orderNumber}
+                </span>
+                <span className="font-arabic">
+                  {settingsMap['lab_name_ar'] || 'معمل مستشفي العبور للتحاليل الطبية'}
+                </span>
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+
+        <tbody data-pdf-body="true" className="block sm:table-row-group print:table-row-group">
+          <ReportCategoryRows
+            order={order}
+            categories={categories}
+            showCriticalInReport={showCriticalInReport}
+            showArabicInReport={showArabicInReport}
+            skipEmptyTests={skipEmptyTests}
+            bannerStyle={bannerStyle}
+          />
+
+          <ReportCultureRows cultureResults={order.cultureResults || []} />
+
+          <tr className="report-footer-keep block sm:table-row print:table-row">
+            <td className="block sm:table-cell print:table-cell p-0 pt-2 align-top">
+              <div data-pdf-footer="true" className="bg-white">
+                <ReportVerificationFooter
+                  orderId={order.id}
+                  orderNumber={order.orderNumber}
+                  showQrCode={showQrCodeInReport}
+                  footerNotes={settingsMap['report_footer_notes']}
+                  labDirector={settingsMap['lab_director']}
+                  variant={footerVariant}
+                />
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}

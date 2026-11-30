@@ -1,0 +1,327 @@
+// LabWise - Laboratory Information System Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id             String    @id @default(cuid())
+  username       String    @unique
+  password       String
+  fullName       String
+  fullNameAr     String?
+  role           String    @default("technician") // admin, doctor, technician, receptionist
+  signatureImage String?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  ordersEntered   Order[]       @relation("OrderCreatedBy")
+  resultsEntered  TestResult[]  @relation("ResultEnteredBy")
+  resultsVerified TestResult[]  @relation("ResultVerifiedBy")
+  qcRecords       QCRecord[]
+  invTransactions InventoryTransaction[]
+}
+
+model Patient {
+  id          String    @id @default(cuid())
+  patientCode String    @unique
+  name        String
+  nameAr      String?
+  dob         DateTime?
+  ageYears    Int?
+  gender      String    @default("male") // male, female
+  phone       String?
+  phone2      String?
+  address     String?
+  nationalId  String?
+  bloodGroup  String?
+  notes           String?
+  department      String?
+  insuranceNumber String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  orders   Order[]
+  invoices Invoice[]
+
+  @@index([createdAt])
+  @@index([nationalId])
+  @@index([insuranceNumber])
+  @@index([phone])
+  @@index([department])
+}
+
+model HospitalDepartment {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  nameAr    String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model CustomTestPanel {
+  id          String   @id @default(cuid())
+  name        String
+  nameAr      String?
+  department  String?
+  categoryIds String   // JSON string array of category IDs
+  testCodes   String?  // JSON string array of test codes e.g. ["ALT","AST","CREAT","UREA"]
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model ReferralDoctor {
+  id              String   @id @default(cuid())
+  name            String
+  nameAr          String?
+  specialty       String?
+  phone           String?
+  discountPercent Float    @default(0)
+  createdAt       DateTime @default(now())
+
+  orders Order[]
+}
+
+model TestCategory {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  nameAr      String
+  department  String   // hematology, biochemistry, microbiology, immunology, endocrinology, blood_bank, molecular, special
+  reportTitle String
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  tests      TestDefinition[]
+  orderTests OrderTest[]
+}
+
+model TestDefinition {
+  id             String   @id @default(cuid())
+  categoryId     String
+  code           String   @unique
+  name           String
+  nameAr         String?
+  unit           String?
+  resultType     String   @default("numeric") // numeric, select, text, multi_select, formula
+  sampleType     String   @default("blood")   // blood, serum, plasma, urine, stool, semen, csf, swab, other
+  selectOptions  String?  // JSON string of options
+  defaultValues  String?  // JSON string or default value
+  price          Float    @default(0)
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+
+  category        TestCategory     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  referenceRanges ReferenceRange[]
+  testResults     TestResult[]
+  orderTests      OrderTest[]
+  qcRecords       QCRecord[]
+}
+
+model ReferenceRange {
+  id               String   @id @default(cuid())
+  testDefinitionId String
+  gender           String   @default("both") // male, female, both
+  ageMin           Float    @default(0)
+  ageMax           Float    @default(120)
+  ageUnit          String   @default("years") // years, months, days
+  lowValue         Float?
+  highValue        Float?
+  criticalLow      Float?
+  criticalHigh     Float?
+  normalText       String?  // For qualitative tests (e.g. "Negative", "Absent")
+  displayText      String   // E.g. "12.0 - 16.0 g/dL"
+
+  testDefinition TestDefinition @relation(fields: [testDefinitionId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id                 String    @id @default(cuid())
+  orderNumber        String    @unique
+  patientId          String
+  referralDoctorId   String?
+  createdById        String?
+  status             String    @default("registered") // registered, in_progress, completed, verified, delivered, cancelled
+  priority           String    @default("routine")    // routine, urgent, stat
+  isExternalSample   Boolean   @default(false)
+  sampleCollectedAt  DateTime?
+  notes              String?
+  totalAmount        Float     @default(0)
+  discountAmount     Float     @default(0)
+  paidAmount         Float     @default(0)
+  paymentStatus      String    @default("unpaid")     // unpaid, partial, paid
+  createdAt          DateTime  @default(now())
+  completedAt        DateTime?
+
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  referralDoctor ReferralDoctor? @relation(fields: [referralDoctorId], references: [id])
+  createdBy      User?           @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  orderTests     OrderTest[]
+  testResults    TestResult[]
+  invoices       Invoice[]
+  cultureResults CultureResult[]
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([patientId])
+  @@index([priority, status])
+}
+
+model OrderTest {
+  id               String   @id @default(cuid())
+  orderId          String
+  categoryId       String
+  testDefinitionId String?
+  status           String   @default("pending") // pending, in_progress, completed, verified
+  price            Float    @default(0)
+  discount         Float    @default(0)
+  createdAt        DateTime @default(now())
+
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  category       TestCategory    @relation(fields: [categoryId], references: [id])
+  testDefinition TestDefinition? @relation(fields: [testDefinitionId], references: [id])
+  testResults    TestResult[]
+
+  @@index([orderId])
+  @@index([status])
+  @@index([categoryId])
+}
+
+model TestResult {
+  id               String    @id @default(cuid())
+  orderId          String
+  orderTestId      String?
+  testDefinitionId String
+  resultValue      String    // string representation of value
+  numericValue     Float?    // parsed numeric value if applicable
+  flag             String    @default("normal") // normal, low, high, critical_low, critical_high, abnormal
+  comment          String?
+  enteredById      String?
+  verifiedById     String?
+  enteredAt        DateTime  @default(now())
+  verifiedAt       DateTime?
+
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderTest      OrderTest?     @relation(fields: [orderTestId], references: [id])
+  testDefinition TestDefinition @relation(fields: [testDefinitionId], references: [id])
+  enteredBy      User?          @relation("ResultEnteredBy", fields: [enteredById], references: [id])
+  verifiedBy     User?          @relation("ResultVerifiedBy", fields: [verifiedById], references: [id])
+
+  @@index([orderId])
+  @@index([flag])
+  @@index([orderId, testDefinitionId])
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  invoiceNumber  String   @unique
+  orderId        String
+  patientId      String
+  subtotal       Float    @default(0)
+  discountAmount Float    @default(0)
+  totalAmount    Float    @default(0)
+  paidAmount     Float    @default(0)
+  balance        Float    @default(0)
+  paymentMethod  String   @default("cash") // cash, card, insurance, other
+  status         String   @default("pending") // pending, paid, partial, refunded
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([orderId])
+  @@index([patientId])
+  @@index([createdAt])
+}
+
+model CultureResult {
+  id                String   @id @default(cuid())
+  orderId           String
+  specimenType      String   // Urine, Blood, Pus, Sputum, Stool, etc.
+  organism          String   // e.g. E. coli, Klebsiella pneumoniae, etc.
+  colonyCount       String?  // e.g. >10^5 CFU/mL
+  sensitivitiesJson String   // JSON array: [{ antibiotic: "Amikacin", result: "Sensitive", mic: "<=2" }]
+  comment           String?
+  createdAt         DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model QCRecord {
+  id               String   @id @default(cuid())
+  testDefinitionId String
+  analyzerName     String?  // Cobas c311, Sysmex XN-550, etc.
+  lotNumber        String
+  level            Int      @default(1) // 1 = Normal, 2 = High/Low
+  targetMean       Float
+  targetSD         Float
+  measuredValue    Float
+  deviationSD      Float    // (measured - mean) / SD
+  status           String   @default("accepted") // accepted, warning, rejected
+  comment          String?
+  recordedById     String?
+  recordedAt       DateTime @default(now())
+
+  testDefinition TestDefinition @relation(fields: [testDefinitionId], references: [id])
+  recordedBy     User?          @relation(fields: [recordedById], references: [id])
+
+  @@index([recordedAt])
+  @@index([testDefinitionId])
+}
+
+model InventoryItem {
+  id          String    @id @default(cuid())
+  name        String
+  category    String    // reagent, consumable, kit, control, standard
+  unit        String    // kit, box, vial, test, ml
+  quantity    Float     @default(0)
+  minStock    Float     @default(10)
+  expiryDate  DateTime?
+  supplier    String?
+  unitCost    Float     @default(0)
+  lotNumber   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  transactions InventoryTransaction[]
+
+  @@index([category])
+  @@index([expiryDate])
+}
+
+model InventoryTransaction {
+  id            String   @id @default(cuid())
+  itemId        String
+  type          String   // purchase, consume, adjust, expire
+  quantity      Float
+  notes         String?
+  performedById String?
+  createdAt     DateTime @default(now())
+
+  item        InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  performedBy User?         @relation(fields: [performedById], references: [id])
+}
+
+model LabSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  category  String   @default("general") // general, header, footer, printers, billing, analyzer
+  updatedAt DateTime @updatedAt
+}
+
+model AnalyzerLog {
+  id           String   @id @default(cuid())
+  analyzerName String   // Cobas c311, Cobas e411, Sysmex XN-550, Celltac G, Tosoh, GEM
+  sampleBarcode String?
+  status       String   @default("received") // received, processed, matched, error
+  rawData      String
+  parsedData   String?  // JSON string
+  createdAt    DateTime @default(now())
+}

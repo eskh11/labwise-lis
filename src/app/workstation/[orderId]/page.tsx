@@ -1,0 +1,122 @@
+import React from 'react';
+import prisma from '@/lib/prisma';
+import ResultEntryForm from './ResultEntryForm';
+import Link from 'next/link';
+
+export const dynamic = 'force-dynamic';
+
+export default async function OrderWorkstationPage({
+  params,
+}: {
+  params: { orderId: string };
+}) {
+  const order = await prisma.order.findUnique({
+    where: { id: params.orderId },
+    include: {
+      patient: true,
+      referralDoctor: true,
+      orderTests: {
+        include: {
+          testDefinition: true,
+          category: {
+            include: {
+              tests: {
+                include: {
+                  referenceRanges: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      testResults: true,
+    },
+  });
+
+  if (!order) {
+    return (
+      <div className="text-center py-20 text-slate-500">
+        <h2 className="text-xl font-bold">Order Not Found</h2>
+        <Link href="/workstation" className="text-teal-600 underline mt-2 inline-block">
+          Return to Workstation Queue
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+      {/* Top Patient Header Bar */}
+      <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <span className="font-mono text-sm font-black bg-teal-600 text-white px-2.5 py-0.5 rounded-lg shadow-2xs">
+              {(() => {
+                const parts = order.orderNumber.split('-');
+                const num = parseInt(parts[parts.length - 1], 10);
+                return isNaN(num) ? `#${order.orderNumber}` : `#${num}`;
+              })()}
+            </span>
+            <span className="font-mono text-sm font-bold bg-teal-50 text-teal-800 px-2.5 py-1 rounded border border-teal-200">
+              {order.orderNumber}
+            </span>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded uppercase ${
+              order.priority === 'stat'
+                ? 'bg-red-100 text-red-800'
+                : order.priority === 'urgent'
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-slate-100 text-slate-600'
+            }`}>
+              {order.priority}
+            </span>
+            <span className="text-xs text-slate-400">
+              Registered: {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          </div>
+
+          <h2 className="text-xl font-bold text-slate-800 mt-2">
+            {order.patient.name}
+            {order.patient.nameAr && (
+              <span className="text-base text-slate-500 font-arabic font-normal mr-2 ml-2">
+                ({order.patient.nameAr})
+              </span>
+            )}
+          </h2>
+          <div className="text-xs text-slate-500 flex flex-wrap gap-4 mt-1">
+            <span>Code: <strong>{order.patient.patientCode}</strong></span>
+            <span>Gender: <strong className="capitalize">{order.patient.gender}</strong></span>
+            <span>Age: <strong>{order.patient.ageYears ? `${order.patient.ageYears} yrs` : 'Unknown'}</strong></span>
+            <span>Blood Group: <strong className="text-red-600">{order.patient.bloodGroup || 'Not Tested'}</strong></span>
+            {order.patient.phone && <span>Phone: <strong>{order.patient.phone}</strong></span>}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <Link
+            href="/workstation"
+            className="min-h-[40px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg border border-slate-300 transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
+          >
+            <span>←</span>
+            <span>الورك استيشن (Back)</span>
+          </Link>
+          <Link
+            href={`/reports/${order.id}`}
+            className="min-h-[40px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <span>📄</span>
+            View / Print Report
+          </Link>
+          <Link
+            href={`/barcode/${order.id}`}
+            className="min-h-[40px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border transition flex items-center whitespace-nowrap"
+          >
+            🏷️ Barcode
+          </Link>
+        </div>
+      </div>
+
+      {/* Dynamic Interactive Result Entry Component */}
+      <ResultEntryForm order={order} />
+    </div>
+  );
+}

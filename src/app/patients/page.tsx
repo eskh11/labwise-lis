@@ -1,0 +1,1299 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
+import { springSmooth, springBouncy } from '@/components/ui/Motion';
+import { RowsListSkeleton } from '@/components/ui/Skeleton';
+import MobileCameraTrigger from '@/components/MobileCameraTrigger';
+import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
+
+interface Patient {
+  id: string;
+  patientCode: string;
+  name: string;
+  nameAr?: string | null;
+  ageYears?: number | null;
+  gender: string;
+  phone?: string | null;
+  nationalId?: string | null;
+  insuranceNumber?: string | null;
+  department?: string | null;
+  bloodGroup?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  createdAt: string;
+  _count?: {
+    orders: number;
+  };
+}
+
+interface HospitalDepartment {
+  id: string;
+  name: string;
+  nameAr?: string | null;
+}
+
+export default function PatientsPage() {
+  const [mounted, setMounted] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [departments, setDepartments] = useState<HospitalDepartment[]>([]);
+  const [search, setSearch] = useState('');
+  const [selectedDeptFilter, setSelectedDeptFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  // Modal and barcode state
+  const [showModal, setShowModal] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [savingPatient, setSavingPatient] = useState(false);
+  const [scanQuery, setScanQuery] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<any | null>(null);
+  const [customDeptMode, setCustomDeptMode] = useState(false);
+  const [customDeptName, setCustomDeptName] = useState('');
+
+  // Patient Edit Modal State
+  const [patientToEdit, setPatientToEdit] = useState<Patient | null>(null);
+  const [editCustomDeptMode, setEditCustomDeptMode] = useState(false);
+  const [editCustomDeptName, setEditCustomDeptName] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // AI Transliteration state
+  const [isTransliterating, setIsTransliterating] = useState(false);
+  const [transliterationSource, setTransliterationSource] = useState<string | null>(null);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    nameAr: '',
+    name: '',
+    department: '',
+    insuranceNumber: '',
+    nationalId: '',
+    ageYears: '',
+    gender: '',
+    phone: '',
+    bloodGroup: '',
+    address: '',
+    notes: '',
+  });
+
+  const scanInputRef = useRef<HTMLInputElement>(null);
+
+  // Load patients and departments
+  const loadPatients = async (query = '', dept = '') => {
+    setLoading(true);
+    try {
+      let url = `/api/patients?search=${encodeURIComponent(query)}`;
+      if (dept) url += `&department=${encodeURIComponent(dept)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      setPatients(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to load patients:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadDepartments = async () => {
+    try {
+      const res = await fetch('/api/departments');
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setDepartments(data);
+      }
+    } catch (err) {
+      console.error('Failed to load departments:', err);
+    }
+  };
+
+  useEffect(() => {
+    setMounted(true);
+    loadPatients();
+    loadDepartments();
+  }, []);
+
+  const applyScanLookupResult = (query: string, data: any) => {
+    setScanResult(data);
+
+    // If new patient with decoded National ID, pre-fill form
+    if (!data.found && data.isNationalId && data.decoded) {
+      setFormData((prev) => ({
+        ...prev,
+        nationalId: data.decoded.raw,
+        ageYears: data.decoded.ageYears?.toString() || '',
+        gender: data.decoded.gender || prev.gender || '',
+        notes: `المحافظة: ${data.decoded.governorate} | تاريخ الميلاد: ${data.decoded.birthDateFormatted}`,
+      }));
+    } else if (!data.found) {
+      // Pre-fill barcode/ID into insurance or national ID if applicable
+      if (query.length === 14 && /^\d+$/.test(query)) {
+        setFormData((prev) => ({ ...prev, nationalId: query }));
+      } else {
+        setFormData((prev) => ({ ...prev, insuranceNumber: query }));
+      }
+    }
+  };
+
+  // Quick Barcode / National ID / Code Scan Lookup
+  const handleScanLookup = async (e?: React.FormEvent, overrideQuery?: string) => {
+    if (e) e.preventDefault();
+    const query = (overrideQuery ?? scanQuery).trim();
+    if (!query) return;
+
+    setScanning(true);
+    setScanResult(null);
+
+    try {
+      const res = await fetch(`/api/patients/lookup?query=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      applyScanLookupResult(query, data);
+    } catch (err) {
+      console.error('Lookup failed:', err);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  // Live Auto Transliteration from Arabic Name to English
+  const handleArabicNameChange = async (nameArVal: string) => {
+    setFormData((prev) => ({ ...prev, nameAr: nameArVal }));
+
+    if (!nameArVal.trim()) {
+      return;
+    }
+
+    setIsTransliterating(true);
+    try {
+      const res = await fetch('/api/ai/transliterate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nameAr: nameArVal }),
+      });
+      const data = await res.json();
+      if (data.nameEn) {
+        setFormData((prev) => ({
+          ...prev,
+          name: data.nameEn,
+        }));
+        setTransliterationSource(data.source || 'ai');
+      }
+    } catch (err) {
+      console.error('Transliteration failed:', err);
+    } finally {
+      setIsTransliterating(false);
+    }
+  };
+
+  // Live Egyptian National ID decoder inside modal
+  const handleNationalIdChange = (rawId: string) => {
+    setFormData((prev) => ({ ...prev, nationalId: rawId }));
+    const clean = rawId.replace(/\D/g, '');
+
+    if (clean.length === 14) {
+      const centuryCode = clean.charAt(0);
+      if (centuryCode === '2' || centuryCode === '3') {
+        const century = centuryCode === '2' ? 1900 : 2000;
+        const year = century + parseInt(clean.substring(1, 3), 10);
+        const month = parseInt(clean.substring(3, 5), 10);
+        const day = parseInt(clean.substring(5, 7), 10);
+
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          const today = new Date();
+          let age = today.getFullYear() - year;
+          const monthDiff = today.getMonth() - (month - 1);
+          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < day)) {
+            age--;
+          }
+
+          const genderDigit = parseInt(clean.charAt(12), 10);
+          const gender = genderDigit % 2 !== 0 ? 'male' : 'female';
+
+          setFormData((prev) => ({
+            ...prev,
+            ageYears: age >= 0 ? age.toString() : prev.ageYears,
+            gender: gender,
+          }));
+        }
+      }
+    }
+  };
+
+  // Submit new patient
+  const handleCreatePatient = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const missingFields: string[] = [];
+    if (!formData.nameAr.trim() && !formData.name.trim()) {
+      missingFields.push('اسم المريض');
+    }
+    const ageTrimmed = formData.ageYears.trim();
+    const ageNum = ageTrimmed === '' ? NaN : Number(ageTrimmed);
+    if (!Number.isFinite(ageNum) || ageNum < 0 || ageNum > 125) {
+      missingFields.push('السن');
+    }
+    if (formData.gender !== 'male' && formData.gender !== 'female') {
+      missingFields.push('النوع');
+    }
+    if (!formData.insuranceNumber.trim()) {
+      missingFields.push('الرقم التأميني');
+    }
+
+    if (missingFields.length > 0) {
+      setFormError(`يرجى استيفاء الحقول المطلوبة قبل الحفظ: ${missingFields.join('، ')}`);
+      return;
+    }
+
+    const finalDept = customDeptMode ? customDeptName.trim() : formData.department;
+
+    setSavingPatient(true);
+    try {
+      const payload = {
+        ...formData,
+        ageYears: String(Math.trunc(ageNum)),
+        insuranceNumber: formData.insuranceNumber.trim(),
+        department: finalDept || null,
+      };
+
+      const res = await fetch('/api/patients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        await res.json();
+        setShowModal(false);
+        setFormError(null);
+        setScanResult(null);
+        setCustomDeptMode(false);
+        setCustomDeptName('');
+        setFormData({
+          nameAr: '',
+          name: '',
+          department: '',
+          insuranceNumber: '',
+          nationalId: '',
+          ageYears: '',
+          gender: '',
+          phone: '',
+          bloodGroup: '',
+          address: '',
+          notes: '',
+        });
+        loadPatients(search, selectedDeptFilter);
+        loadDepartments(); // reload in case new department was added
+      } else {
+        const err = await res.json();
+        setFormError(err.error || 'فشل حفظ بيانات المريض');
+      }
+    } catch (err) {
+      console.error(err);
+      setFormError('حدث خطأ في الاتصال بالشبكة أثناء حفظ المريض.');
+    } finally {
+      setSavingPatient(false);
+    }
+  };
+
+  const handleSavePatientEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!patientToEdit) return;
+
+    setSavingEdit(true);
+    try {
+      const finalDept = editCustomDeptMode ? editCustomDeptName.trim() : patientToEdit.department;
+      const res = await fetch(`/api/patients/${patientToEdit.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: patientToEdit.name,
+          nameAr: patientToEdit.nameAr,
+          department: finalDept || null,
+          insuranceNumber: patientToEdit.insuranceNumber || null,
+          phone: patientToEdit.phone || null,
+          nationalId: patientToEdit.nationalId || null,
+          gender: patientToEdit.gender,
+          ageYears: patientToEdit.ageYears,
+          bloodGroup: patientToEdit.bloodGroup,
+          notes: patientToEdit.notes,
+        }),
+      });
+
+      if (res.ok) {
+        setPatientToEdit(null);
+        setEditCustomDeptMode(false);
+        setEditCustomDeptName('');
+        loadPatients(search, selectedDeptFilter);
+        loadDepartments();
+      } else {
+        const err = await res.json();
+        alert(`Error: ${err.error || 'Failed to update patient'}`);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error while updating patient');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-16">
+      {/* ── Page Header / Banner ── */}
+      <div className="relative overflow-hidden glass-light-surface rounded-2xl sm:rounded-[28px] p-4 sm:p-6 md:p-7 border border-white/85 shadow-light-glass flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="absolute -top-20 -left-20 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Patients Reception & Registration
+            </h1>
+            <span className="bg-blue-50 text-blue-700 border border-blue-200/80 text-xs px-3 py-1 rounded-full font-bold shadow-xs whitespace-nowrap shrink-0">
+              معمل مستشفى العبور
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 font-medium">
+            تسجيل واستقبال المرضى — فحص فوري بالباركود والرقم القومي المصري مع الترجمة الذكية للأسماء
+          </p>
+        </div>
+
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.95 }}
+          transition={springBouncy}
+          onClick={() => {
+            setFormError(null);
+            setScanResult(null);
+            setShowModal(true);
+          }}
+          className="relative z-10 w-full sm:w-auto min-h-[44px] px-5 py-2.5 brand-blue-pill hover:brightness-105 text-white font-bold rounded-full text-sm shadow-brand-blue transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <span className="text-lg leading-none font-bold">+</span>
+          <span>تسجيل مريض جديد (Register Patient)</span>
+        </motion.button>
+      </div>
+
+      {/* ── Barcode & Egyptian National ID Instant Scanner Bar ── */}
+      <div className="relative overflow-hidden glass-light-surface rounded-2xl sm:rounded-[28px] p-4 sm:p-6 text-slate-800 shadow-light-glass border border-white/85 space-y-4">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-2xl bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600 text-xl sm:text-2xl font-mono shadow-xs">
+              ║▌║
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm text-slate-900 flex flex-wrap items-center gap-2">
+                <span>ماسح الباركود والرقم القومي السريع</span>
+                <span className="text-[10px] bg-blue-100/70 text-blue-700 border border-blue-200/80 px-2.5 py-0.5 rounded-full font-mono font-bold whitespace-nowrap shrink-0">
+                  Laser Scanner Ready
+                </span>
+              </h3>
+              <p className="text-xs text-slate-500">
+                امسح بالباركود أو اكتب الرقم القومي (14 رقم) / كود المريض (P-1001) / الرقم التأميني للتحقق الفوري
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleScanLookup} className="flex-1 max-w-2xl flex flex-wrap sm:flex-nowrap gap-2">
+            <div className="relative flex-1 min-w-[200px]">
+              <input
+                ref={scanInputRef}
+                type="text"
+                placeholder="امسح الباركود أو أدخل الرقم القومي / P-1001 / الرقم التأميني..."
+                value={scanQuery}
+                onChange={(e) => setScanQuery(e.target.value)}
+                className="w-full min-h-[44px] pl-3 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-mono tracking-wide transition-all shadow-xs"
+              />
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+            </div>
+            <motion.button
+              type="submit"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.95 }}
+              transition={springBouncy}
+              disabled={scanning || !scanQuery.trim()}
+              className="min-h-[44px] px-5 py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-50 text-white font-bold rounded-full text-sm transition-colors shadow-brand-blue flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+            >
+              {scanning ? 'جاري الفحص...' : 'فحص بالباركود'}
+            </motion.button>
+            <MobileCameraTrigger
+              label="كاميرا"
+              title="مسح باركود المريض أو الأنبوبة بالكاميرا"
+              onDetected={(decodedText: string, resolved: ScanLookupResponse | null) => {
+                setScanQuery(decodedText);
+                if (resolved) {
+                  applyScanLookupResult(decodedText, resolved);
+                } else {
+                  void handleScanLookup(undefined, decodedText);
+                }
+              }}
+            />
+          </form>
+        </div>
+
+        {/* Scan Result Banner */}
+        {scanResult && (
+          <div className="pt-4 border-t border-slate-200/70 animate-in fade-in duration-200">
+            {scanResult.found ? (
+              /* Case 1: Patient Already Exists */
+              <div className="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center text-xl font-bold">
+                    ✓
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
+                        مريض مسجل بالفعل
+                      </span>
+                      <span className="font-mono font-bold text-blue-700">
+                        {scanResult.patient.patientCode}
+                      </span>
+                    </div>
+                    <h4 className="text-base font-bold text-slate-900 mt-1">
+                      {scanResult.patient.nameAr || scanResult.patient.name}
+                      {scanResult.patient.nameAr && (
+                        <span className="text-xs text-slate-500 font-normal mr-2">
+                          ({scanResult.patient.name})
+                        </span>
+                      )}
+                    </h4>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">
+                      <span>العمر: {scanResult.patient.ageYears ? `${scanResult.patient.ageYears} سنة` : '—'}</span>
+                      <span>النوع: {scanResult.patient.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
+                      {scanResult.patient.department && (
+                        <span className="text-blue-700 font-medium">القسم: {scanResult.patient.department}</span>
+                      )}
+                      {scanResult.patient.insuranceNumber && (
+                        <span className="text-amber-800 font-mono">تأمين: {scanResult.patient.insuranceNumber}</span>
+                      )}
+                      <span>الزيارات السابقة: {scanResult.patient._count?.orders || 0}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 self-end md:self-center">
+                  {scanResult.matchedOrder && (
+                    <>
+                      <Link
+                        href={`/workstation/${scanResult.matchedOrder.id}`}
+                        className="px-4 py-2 brand-blue-pill text-white keep-white font-bold rounded-full text-xs shadow-brand-blue transition active:scale-95 flex items-center gap-1.5"
+                      >
+                        <span>🧪</span> نتائج {scanResult.matchedOrder.orderNumber}
+                      </Link>
+                      <Link
+                        href={`/reports/${scanResult.matchedOrder.id}`}
+                        className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-full text-xs font-semibold border border-slate-200 transition active:scale-95 shadow-xs"
+                      >
+                        📄 التقرير
+                      </Link>
+                    </>
+                  )}
+                  <Link
+                    href={`/orders/new?patientId=${scanResult.patient.id}`}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs shadow-xs transition active:scale-95 flex items-center gap-1.5"
+                  >
+                    <span>+</span> طلب تحليل جديد فوراً
+                  </Link>
+                  <Link
+                    href={`/patients/${scanResult.patient.id}`}
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-full text-xs font-semibold border border-slate-200 transition active:scale-95 shadow-xs"
+                  >
+                    الملف الطبي
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setScanResult(null)}
+                    className="px-2 py-2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Case 2: New Patient */
+              <div className="bg-blue-50/90 border border-blue-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-full bg-blue-100 border border-blue-300 text-blue-700 flex items-center justify-center text-xl font-bold">
+                    i
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full border border-blue-200">
+                        مريض جديد غير مسجل
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-700">{scanResult.query}</span>
+                    </div>
+
+                    {scanResult.isNationalId && scanResult.decoded ? (
+                      <div className="mt-1">
+                        <p className="text-xs text-emerald-700 font-medium">
+                          ✨ تم استخراج البيانات تلقائياً من الرقم القومي المصري:
+                        </p>
+                        <div className="flex flex-wrap gap-3 text-xs text-slate-600 mt-1">
+                          <span>تاريخ الميلاد: <b className="text-slate-900">{scanResult.decoded.birthDateFormatted}</b></span>
+                          <span>السن: <b className="text-slate-900">{scanResult.decoded.ageYears} سنة</b></span>
+                          <span>النوع: <b className="text-slate-900">{scanResult.decoded.genderAr}</b></span>
+                          <span>المحافظة: <b className="text-slate-900">{scanResult.decoded.governorate}</b></span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500 mt-1">
+                        لم يتم العثور على مريض مسجل بهذا الرقم. يمكنك تسجيل المريض الآن بكل سهولة.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-end md:self-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      setShowModal(true);
+                    }}
+                    className="px-4 py-2 brand-blue-pill hover:opacity-95 text-white font-bold rounded-full text-xs shadow-brand-blue transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>+</span> إكمال تسجيل المريض الجديد
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScanResult(null)}
+                    className="px-2 py-2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ── Filter and Search Bar ── */}
+      <div className="glass-light-surface p-3.5 sm:p-4 rounded-2xl sm:rounded-[24px] border border-white/85 shadow-light-glass flex flex-col md:flex-row gap-3">
+        <div className="flex-1 flex flex-wrap sm:flex-nowrap gap-2 min-w-0">
+          <input
+            type="text"
+            placeholder="بحث بالاسم العربي أو الإنجليزي، كود المريض، الموبايل، الرقم القومي، أو التأمين..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 min-w-[180px] min-h-[44px] px-4 py-2 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all shadow-xs"
+          />
+          <button
+            type="button"
+            onClick={() => loadPatients(search, selectedDeptFilter)}
+            className="min-h-[44px] px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-sm font-semibold transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+          >
+            بحث
+          </button>
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                loadPatients('', selectedDeptFilter);
+              }}
+              className="min-h-[44px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full text-sm transition active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              مسح
+            </button>
+          )}
+        </div>
+
+        {/* Department Filter */}
+        <div className="w-full md:w-64 shrink-0">
+          <select
+            value={selectedDeptFilter}
+            onChange={(e) => {
+              setSelectedDeptFilter(e.target.value);
+              loadPatients(search, e.target.value);
+            }}
+            className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white text-slate-800 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 shadow-xs"
+          >
+            <option value="">جميع الأقسام والعيادات (All Departments)</option>
+            {departments.map((dept) => (
+              <option key={dept.id} value={dept.nameAr || dept.name}>
+                {dept.nameAr ? `${dept.nameAr} (${dept.name})` : dept.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* ── Patients List Table (Desktop xl+) & Cards (< xl) ── */}
+      <div className="glass-light-surface rounded-2xl sm:rounded-[28px] border border-white/85 shadow-light-glass overflow-hidden">
+        {loading ? (
+          <RowsListSkeleton rows={6} />
+        ) : patients.length === 0 ? (
+          <div className="text-center py-16 text-slate-500 space-y-2">
+            <p className="text-base font-semibold text-slate-800">لا يوجد مرضى مطابقين للبحث</p>
+            <p className="text-xs text-slate-500">
+              استخدم زر &quot;تسجيل مريض جديد&quot; بالأعلى لإضافة مريض
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Dedicated Mobile & Tablet Patient Cards (< xl) */}
+            <div className="xl:hidden p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/40">
+              {patients.map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-2xl p-4 bg-white border border-slate-200/90 flex flex-col justify-between gap-3 shadow-2xs"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full text-xs border border-blue-200/70 whitespace-nowrap shrink-0">
+                        {p.patientCode}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-xs shrink-0">
+                        {p.bloodGroup && (
+                          <span className="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200/70 whitespace-nowrap">
+                            {p.bloodGroup}
+                          </span>
+                        )}
+                        <span className="bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
+                          {p._count?.orders || 0} طلب
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="min-w-0">
+                      <Link
+                        href={`/patients/${p.id}`}
+                        className="font-extrabold text-slate-900 hover:text-blue-600 text-base block leading-tight truncate"
+                      >
+                        {p.nameAr || p.name}
+                      </Link>
+                      {p.nameAr && p.name && (
+                        <div className="text-xs text-slate-500 font-mono mt-0.5 truncate">{p.name}</div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1.5">
+                        <span className="whitespace-nowrap">{p.ageYears ? `${p.ageYears} سنة` : '—'}</span>
+                        <span className="whitespace-nowrap">• {p.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
+                        {p.phone && (
+                          <a
+                            href={`tel:${p.phone}`}
+                            className="text-blue-700 font-mono underline whitespace-nowrap"
+                          >
+                            📞 {p.phone}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {(p.department || p.insuranceNumber || p.nationalId) && (
+                      <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        {p.department && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 font-medium whitespace-nowrap max-w-full truncate">
+                            {p.department}
+                          </span>
+                        )}
+                        {p.insuranceNumber && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono whitespace-nowrap max-w-full truncate">
+                            تأمين: {p.insuranceNumber}
+                          </span>
+                        )}
+                        {p.nationalId && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono whitespace-nowrap">
+                            قومي: {p.nationalId}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <Link
+                      href={`/orders/new?patientId=${p.id}`}
+                      className="min-h-[44px] brand-blue-pill text-white keep-white font-bold text-[11px] rounded-full flex items-center justify-center gap-1 shadow-xs whitespace-nowrap px-2"
+                    >
+                      <span>+ طلب تحليل</span>
+                    </Link>
+                    <Link
+                      href={`/patients/${p.id}`}
+                      className="min-h-[44px] bg-white text-slate-700 border border-slate-200 font-bold text-[11px] rounded-full flex items-center justify-center gap-1 whitespace-nowrap px-2"
+                    >
+                      <span>📈 السجل</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPatientToEdit(p);
+                        setEditCustomDeptMode(false);
+                        setEditCustomDeptName('');
+                      }}
+                      className="min-h-[44px] bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[11px] rounded-full flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap px-2"
+                    >
+                      <span>✏️ تعديل</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table (xl+) */}
+            <div className="hidden xl:block overflow-x-auto">
+              <table className="w-full min-w-[860px] text-left text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200/80 bg-slate-50/80 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
+                  <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">كود المريض</th>
+                  <th className="py-3 px-2.5 2xl:px-4">اسم المريض (العربي / الإنجليزي)</th>
+                  <th className="py-3 px-2.5 2xl:px-4">القسم / التأمين الصحي</th>
+                  <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">السن / النوع</th>
+                  <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">الموبايل / الرقم القومي</th>
+                  <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">الفصيلة</th>
+                  <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">الزيارات</th>
+                  <th className="py-3 px-2.5 2xl:px-4 text-right whitespace-nowrap">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {patients.map((p) => (
+                  <tr key={p.id} className="hover:bg-white/80 transition-colors group">
+                    <td className="py-3.5 px-2.5 2xl:px-4 font-mono font-bold text-blue-700 whitespace-nowrap text-xs">
+                      {p.patientCode}
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4">
+                      <Link
+                        href={`/patients/${p.id}`}
+                        className="font-bold text-slate-900 group-hover:text-blue-600 hover:underline transition block text-sm"
+                      >
+                        {p.nameAr || p.name}
+                      </Link>
+                      {p.nameAr && p.name && (
+                        <div className="text-xs text-slate-500 font-mono mt-0.5">{p.name}</div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4 text-xs">
+                      {p.department ? (
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60 font-medium whitespace-nowrap">
+                          {p.department}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                      {p.insuranceNumber && (
+                        <div className="text-[11px] text-amber-800 font-mono mt-0.5 whitespace-nowrap">
+                          تأمين: {p.insuranceNumber}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4 text-xs text-slate-600 whitespace-nowrap">
+                      {p.ageYears ? `${p.ageYears} سنة` : '—'} •{' '}
+                      <span className="font-semibold text-slate-800">{p.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4 text-xs text-slate-600 whitespace-nowrap">
+                      <div>{p.phone || '—'}</div>
+                      {p.nationalId && <div className="text-[11px] text-slate-400 font-mono">{p.nationalId}</div>}
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4 text-xs font-bold text-rose-600 whitespace-nowrap">
+                      {p.bloodGroup || '—'}
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4 text-xs text-slate-600 font-medium whitespace-nowrap">
+                      <span className="bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 text-slate-700">
+                        {p._count?.orders || 0} طلب
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-2.5 2xl:px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1 2xl:gap-1.5">
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.92 }}
+                          transition={springBouncy}
+                          onClick={() => {
+                            setPatientToEdit(p);
+                            setEditCustomDeptMode(false);
+                            setEditCustomDeptName('');
+                          }}
+                          className="inline-block px-2 2xl:px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-xs rounded-full border border-amber-200/80 transition-colors cursor-pointer shadow-xs"
+                          title="تعديل بيانات المريض / نقل لقسم آخر"
+                        >
+                          ✏️ تعديل
+                        </motion.button>
+                        <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
+                          <Link
+                            href={`/patients/${p.id}`}
+                            className="inline-block px-2 2xl:px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-full border border-slate-200 transition-colors shadow-xs"
+                          >
+                            📈 السجل
+                          </Link>
+                        </motion.div>
+                        <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
+                          <Link
+                            href={`/orders/new?patientId=${p.id}`}
+                            className="inline-block px-2.5 2xl:px-3 py-1 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-full shadow-xs"
+                          >
+                            + طلب تحليل
+                          </Link>
+                        </motion.div>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </>
+        )}
+      </div>
+
+      {/* ── New Patient Registration Modal ── */}
+      {mounted && createPortal(
+        <AnimatePresence>
+          {showModal && (
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100000] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 14 }}
+                transition={springSmooth}
+                className="glass-popover-solid rounded-2xl sm:rounded-[28px] max-w-xl w-full p-4 sm:p-7 my-auto max-h-[90dvh] overflow-y-auto text-slate-800 space-y-4"
+              >
+            <div className="flex justify-between items-start gap-2 border-b border-slate-200/80 pb-3">
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-base sm:text-lg text-slate-900">تسجيل مريض جديد (Patient Registration)</h3>
+                <p className="text-xs text-slate-500">معمل مستشفي العبور للتحاليل الطبية — النظام الذكي</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowModal(false)}
+                className="text-slate-400 hover:text-slate-800 text-2xl font-bold p-1 leading-none cursor-pointer w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center transition shrink-0"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleCreatePatient} className="space-y-4">
+              {/* 1. Primary Field: Arabic Name */}
+              <div className="bg-blue-50/80 p-4 rounded-2xl border border-blue-200/80 space-y-1.5">
+                <label className="block text-xs font-bold text-blue-900">
+                  اسم المريض باللغة العربية * (الخانة الأساسية)
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    dir="rtl"
+                    placeholder="مثال: أحمد محمد حسن علي"
+                    value={formData.nameAr}
+                    onChange={(e) => handleArabicNameChange(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-base font-semibold border border-blue-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-900 shadow-xs"
+                  />
+                  {isTransliterating && (
+                    <span className="absolute left-3 top-3 text-xs text-blue-600 animate-pulse font-medium">
+                      ✨ جاري الترجمة...
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-600">
+                  <span>اكتب الاسم بالعربي وسيتم تحويله فوراً بالذكاء الاصطناعي للإنجليزي</span>
+                  {transliterationSource && (
+                    <span className="font-mono bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-blue-200">
+                      {transliterationSource === 'gemini-ai' ? '🤖 Gemini AI' : '⚡ Phonetic Engine'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. Secondary Field: English Name (Optional / AI Auto-filled) */}
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Patient Name in English (اختياري — يتولد تلقائياً)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => handleArabicNameChange(formData.nameAr)}
+                    disabled={!formData.nameAr}
+                    className="text-[11px] text-blue-600 hover:underline font-semibold disabled:opacity-40 cursor-pointer"
+                  >
+                    🔄 إعادة الترجمة
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="e.g. Ahmed Mohamed Hassan Ali"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                />
+              </div>
+
+              {/* 3. Hospital Department & Insurance Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80">
+                {/* Department */}
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-xs font-bold text-slate-800">
+                      القسم / العيادة المحول منها
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomDeptMode(!customDeptMode)}
+                      className="text-[11px] text-blue-600 hover:underline font-bold cursor-pointer"
+                    >
+                      {customDeptMode ? 'اختر من القائمة' : '+ قسم جديد'}
+                    </button>
+                  </div>
+
+                  {customDeptMode ? (
+                    <input
+                      type="text"
+                      placeholder="اكتب اسم القسم (سيحفظ تلقائياً)..."
+                      value={customDeptName}
+                      onChange={(e) => setCustomDeptName(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800"
+                    />
+                  ) : (
+                    <select
+                      value={formData.department}
+                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800"
+                    >
+                      <option value="">-- اختر القسم الطبي --</option>
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.nameAr || d.name}>
+                          {d.nameAr ? `${d.nameAr} - ${d.name}` : d.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    أي قسم يُسجل سيظل محفوظاً للاستخدام لاحقاً
+                  </p>
+                </div>
+
+                {/* Insurance Number */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 mb-1">
+                    الرقم التأميني (Insurance No) <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="مثال: INS-98421 / تأمين صحي"
+                    value={formData.insuranceNumber}
+                    onChange={(e) => {
+                      setFormError(null);
+                      setFormData({ ...formData, insuranceNumber: e.target.value });
+                    }}
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    إلزامي — رقم التأمين الصحي أو تعاقدات الشركات
+                  </p>
+                </div>
+              </div>
+
+              {/* 4. Egyptian National ID (with live decoder) */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الرقم القومي المصري (14 رقم) — يستخرج السن والنوع تلقائياً
+                </label>
+                <input
+                  type="text"
+                  maxLength={14}
+                  placeholder="مثال: 29805141401234"
+                  value={formData.nationalId}
+                  onChange={(e) => handleNationalIdChange(e.target.value)}
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 font-mono bg-white text-slate-800 shadow-xs"
+                />
+              </div>
+
+              {/* 5. Age & Gender */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    العمر (بالسنوات) / Age <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    max="125"
+                    placeholder="e.g. 35"
+                    value={formData.ageYears}
+                    onChange={(e) => {
+                      setFormError(null);
+                      setFormData({ ...formData, ageYears: e.target.value });
+                    }}
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    النوع / Gender <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    required
+                    value={formData.gender}
+                    onChange={(e) => {
+                      setFormError(null);
+                      setFormData({ ...formData, gender: e.target.value });
+                    }}
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                  >
+                    <option value="">-- اختر النوع (Select Gender) --</option>
+                    <option value="male">ذكر (Male)</option>
+                    <option value="female">أنثى (Female)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 6. Phone & Blood Group */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    رقم الموبايل / الهاتف
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="01012345678"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    فصيلة الدم / Blood Group
+                  </label>
+                  <select
+                    value={formData.bloodGroup}
+                    onChange={(e) => setFormData({ ...formData, bloodGroup: e.target.value })}
+                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                  >
+                    <option value="">غير محدد</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 7. Clinical Notes */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  ملاحظات سريرية أو تشخيص أولي (Clinical Notes)
+                </label>
+                <input
+                  type="text"
+                  placeholder="أي ملاحظات تخص حالة المريض أو التحاليل السابقة..."
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                />
+              </div>
+
+              {formError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold"
+                >
+                  ⚠️ {formError}
+                </div>
+              )}
+
+              {/* Buttons */}
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-200/80">
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={springBouncy}
+                  onClick={() => {
+                    setFormError(null);
+                    setShowModal(false);
+                  }}
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
+                >
+                  إلغاء
+                </motion.button>
+                <motion.button
+                  type="submit"
+                  disabled={savingPatient}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={springBouncy}
+                  className="min-h-[44px] sm:min-h-[38px] px-6 py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-60 text-white rounded-full text-xs font-bold shadow-brand-blue flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>✓</span>
+                  <span>{savingPatient ? 'جاري الحفظ...' : 'حفظ وتسجيل المريض'}</span>
+                </motion.button>
+              </div>
+            </form>
+          </motion.div>
+        </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+
+      {/* ── Edit Patient Modal ── */}
+      {mounted && createPortal(
+        <AnimatePresence>
+          {patientToEdit && (
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100000] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 14 }}
+                transition={springSmooth}
+                className="glass-popover-solid rounded-2xl sm:rounded-[28px] max-w-lg w-full p-4 sm:p-7 my-auto max-h-[90dvh] overflow-y-auto text-slate-800 space-y-4"
+              >
+            <div className="flex justify-between items-start gap-2 border-b border-slate-200/80 pb-3">
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-base sm:text-lg text-slate-900">
+                  تعديل بيانات المريض / نقل لقسم آخر
+                </h3>
+                <p className="text-xs text-slate-500 truncate">
+                  {patientToEdit.nameAr || patientToEdit.name} ({patientToEdit.patientCode})
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setPatientToEdit(null)}
+                className="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none cursor-pointer w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center transition shrink-0"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePatientEdit} className="space-y-4">
+              {/* Department Transfer */}
+              <div className="bg-blue-50/80 p-3.5 rounded-2xl border border-blue-200/80 space-y-2">
+                <div className="flex justify-between items-center">
+                  <label className="block text-xs font-bold text-blue-900">
+                    القسم الطبي المحول منه (Department):
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setEditCustomDeptMode(!editCustomDeptMode)}
+                    className="text-[11px] text-blue-600 hover:underline font-bold cursor-pointer"
+                  >
+                    {editCustomDeptMode ? 'اختر من القائمة' : '+ كتابة قسم جديد'}
+                  </button>
+                </div>
+
+                {editCustomDeptMode ? (
+                  <input
+                    type="text"
+                    placeholder="اكتب اسم القسم الجديد..."
+                    value={editCustomDeptName}
+                    onChange={(e) => setEditCustomDeptName(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-blue-300 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                  />
+                ) : (
+                  <select
+                    value={patientToEdit.department || ''}
+                    onChange={(e) => setPatientToEdit({ ...patientToEdit, department: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                  >
+                    <option value="">-- اختر القسم الطبي --</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.nameAr || d.name}>
+                        {d.nameAr ? `${d.nameAr} (${d.name})` : d.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              {/* Insurance Number */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  الرقم التأميني (Insurance Number)
+                </label>
+                <input
+                  type="text"
+                  placeholder="INS-..."
+                  value={patientToEdit.insuranceNumber || ''}
+                  onChange={(e) => setPatientToEdit({ ...patientToEdit, insuranceNumber: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 font-mono bg-white text-slate-800 shadow-xs"
+                />
+              </div>
+
+              {/* Phone */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  رقم الهاتف / الموبايل
+                </label>
+                <input
+                  type="text"
+                  value={patientToEdit.phone || ''}
+                  onChange={(e) => setPatientToEdit({ ...patientToEdit, phone: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                />
+              </div>
+
+              {/* Clinical Notes */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  ملاحظات سريرية أو تشخيص
+                </label>
+                <input
+                  type="text"
+                  value={patientToEdit.notes || ''}
+                  onChange={(e) => setPatientToEdit({ ...patientToEdit, notes: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/80">
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={springBouncy}
+                  onClick={() => setPatientToEdit(null)}
+                  className="px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
+                >
+                  إلغاء
+                </motion.button>
+                <motion.button
+                  type="submit"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={springBouncy}
+                  disabled={savingEdit}
+                  className="px-5 py-2 brand-blue-pill hover:brightness-105 text-white rounded-full text-xs font-bold shadow-brand-blue cursor-pointer"
+                >
+                  {savingEdit ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+                </motion.button>
+              </div>
+            </form>
+          </motion.div>
+        </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,35 @@
+@echo off
+setlocal
+title LabWise LIS - El-Obour Hospital Laboratory
+color 0A
+cls
+
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.PrefixOrigin -ne 'WellKnown'} | Select-Object -First 1 -ExpandProperty IPAddress); if($ip){$ip}else{'127.0.0.1'}"`) do set "LAN_IP=%%I"
+
+echo =========================================================================
+echo       LabWise LIS v1.0.0 - El-Obour Hospital Laboratory
+echo       El-Obour Laboratory Information System
+echo =========================================================================
+echo.
+echo   [1] Local Server URL (This Computer):
+echo       http://localhost:3000
+echo.
+echo   [2] Hospital Network / Wi-Fi URL (For Reception, Clinic, Tablets):
+echo       http://%LAN_IP%:3000
+echo.
+echo   NOTE: Run Allow-Firewall.bat once as Administrator for LAN access.
+echo =========================================================================
+echo.
+echo Starting server... Keep this window open while using LabWise LIS.
+echo.
+
+cd /d "%~dp0"
+if not exist ".next" (
+    echo [INFO] First run build not found. Running Install-LabWise.bat setup first...
+    call "%~dp0Install-LabWise.bat"
+    exit /b %errorlevel%
+)
+
+start http://localhost:3000
+call npm run start
+pause

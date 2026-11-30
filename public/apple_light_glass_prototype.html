@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LabWise Pro — Apple macOS Light Glass Interface</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Palette based directly on the macOS Light Glass reference */
+      --canvas-bg: #E8EEF5;
+      --glass-surface: rgba(255, 255, 255, 0.65);
+      --glass-surface-border: rgba(255, 255, 255, 0.85);
+      --glass-inner-card: rgba(255, 255, 255, 0.82);
+      --glass-inner-border: rgba(255, 255, 255, 0.95);
+      --glass-blur: blur(34px) saturate(190%);
+      --glass-shadow: 0 20px 48px -10px rgba(30, 58, 90, 0.12), 0 1px 3px rgba(0, 0, 0, 0.04);
+      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
+      --card-hover-shadow: 0 14px 34px -6px rgba(30, 60, 100, 0.12);
+
+      /* Accent Brand Blue from the image */
+      --brand-blue: #2563EB;
+      --brand-blue-gradient: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      --brand-blue-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+
+      /* Text Hierarchy */
+      --text-primary: #1E293B;
+      --text-secondary: #64748B;
+      --text-muted: #94A3B8;
+
+      /* Medical Accents */
+      --status-emerald: #10B981;
+      --status-amber: #F59E0B;
+      --status-rose: #EF4444;
+      --status-cyan: #06B6D4;
+      --status-purple: #8B5CF6;
+
+      /* Motion */
+      --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+      --spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+      /* Soft Apple Silk Wave Wallpaper */
+      background-image: 
+        radial-gradient(ellipse 70% 60% at 85% 15%, rgba(147, 197, 253, 0.45), transparent 70%),
+        radial-gradient(ellipse 60% 50% at 15% 80%, rgba(199, 210, 254, 0.40), transparent 60%),
+        radial-gradient(circle at 50% 40%, rgba(224, 242, 254, 0.50), transparent 80%),
+        linear-gradient(135deg, #E2EAF4 0%, #EDF3F9 50%, #E6EDF5 100%);
+      background-attachment: fixed;
+    }
+
+    /* Outer Desktop Canvas Container */
+    .desktop-viewport {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      padding: 18px 24px 20px;
+      gap: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ========================================================= */
+    /* 1. FLOATING LIGHT GLASS SIDEBAR (From User Reference)      */
+    /* ========================================================= */
+    aside.glass-sidebar {
+      width: 285px;
+      background: var(--glass-surface);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-surface-border);
+      border-radius: 36px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      padding: 22px 18px;
+      flex-shrink: 0;
+      transition: width 0.38s var(--spring-smooth), padding 0.38s var(--spring-smooth);
+      position: relative;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    /* Collapsed Sidebar Mode (Right column in user's image) */
+    aside.glass-sidebar.collapsed {
+      width: 78px;
+      padding: 22px 12px;
+    }
+
+    /* Traffic Lights */
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-left: 6px;
+      margin-bottom: 20px;
+      height: 14px;
+    }
+
+    .traffic-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .traffic-dot.red { background: #FF5F56; border: 1px solid #E0443E; }
+    .traffic-dot.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+    .traffic-dot.green { background: #27C93F; border: 1px solid #1AAB29; }
+
+    /* Expand / Collapse Floating Toggle Pill */
+    .sidebar-toggle-btn {
+      position: absolute;
+      top: 48px;
+      right: 12px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: transform 0.25s var(--spring-bouncy), background 0.2s;
+      z-index: 25;
+    }
+
+    .sidebar-toggle-btn:hover {
+      transform: scale(1.12);
+      color: var(--brand-blue);
+      background: #FFFFFF;
+    }
+
+    aside.glass-sidebar.collapsed .sidebar-toggle-btn {
+      right: 50%;
+      transform: translateX(50%) rotate(180deg);
+      top: 52px;
+    }
+
+    aside.glass-sidebar.collapsed .sidebar-toggle-btn:hover {
+      transform: translateX(50%) rotate(180deg) scale(1.15);
+    }
+
+    /* User Profile Header */
+    .user-profile-capsule {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding: 0 4px;
+      transition: opacity 0.25s;
+    }
+
+    .user-avatar-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      padding: 2px;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .user-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #FFFFFF;
+    }
+
+    .user-avatar-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #EA580C;
+    }
+
+    .user-info {
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .user-greeting {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .user-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    aside.glass-sidebar.collapsed .user-info {
+      display: none;
+    }
+
+    /* Scrollable Navigation Body */
+    .sidebar-scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-right: 2px;
+    }
+
+    .sidebar-scroll-body::-webkit-scrollbar { width: 0; }
+
+    /* Section Label: "Menu: 6", "Service: 3" */
+    .menu-counter-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      padding: 0 8px 4px;
+      text-transform: none;
+    }
+
+    aside.glass-sidebar.collapsed .menu-counter-label {
+      font-size: 9px;
+      text-align: center;
+      padding: 0;
+    }
+
+    /* Nav Items */
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9.5px 12px;
+      border-radius: 14px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s var(--spring-smooth);
+      position: relative;
+      user-select: none;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--text-primary);
+      transform: translateX(2px);
+    }
+
+    /* The signature bright blue active pill from image */
+    .nav-link.active {
+      background: var(--brand-blue-gradient);
+      color: #FFFFFF !important;
+      box-shadow: var(--brand-blue-shadow);
+    }
+
+    .nav-link.active svg {
+      stroke: #FFFFFF !important;
+    }
+
+    .nav-link svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 2.2;
+      flex-shrink: 0;
+      transition: transform 0.25s var(--spring-bouncy);
+    }
+
+    .nav-link:hover svg {
+      transform: scale(1.1);
+    }
+
+    aside.glass-sidebar.collapsed .nav-link {
+      justify-content: center;
+      padding: 10px;
+    }
+
+    aside.glass-sidebar.collapsed .nav-link span:not(.nav-dot-badge) {
+      display: none;
+    }
+
+    /* Notification Badges inside nav */
+    .nav-badge-pill {
+      margin-left: auto;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--status-rose);
+      font-weight: 700;
+    }
+
+    .nav-link.active .nav-badge-pill {
+      background: rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+    }
+
+    /* ========================================================= */
+    /* 2. NESTED INNER FLOATING CARDS (Services & Settings)       */
+    /* ========================================================= */
+    .nested-glass-card {
+      background: var(--glass-inner-card);
+      border: 1px solid var(--glass-inner-border);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .nested-glass-card:hover {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--card-hover-shadow);
+    }
+
+    aside.glass-sidebar.collapsed .nested-glass-card {
+      padding: 8px 4px;
+      border-radius: 18px;
+      align-items: center;
+    }
+
+    .service-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .service-row:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .service-icon-wrap {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.glass-sidebar.collapsed .service-row span {
+      display: none;
+    }
+
+    /* Settings Mini-Dock */
+    .settings-dock {
+      background: var(--glass-inner-card);
+      border: 1px solid var(--glass-inner-border);
+      border-radius: 18px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--card-shadow);
+    }
+
+    .settings-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .settings-icon-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--brand-blue);
+    }
+
+    .mini-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--status-rose);
+      color: #fff;
+      font-size: 8px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+    }
+
+    aside.glass-sidebar.collapsed .settings-dock {
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 4px;
+    }
+
+    /* Bottom Large CTA ("Create new task" / "New Order") */
+    .bottom-cta-card {
+      background: var(--glass-inner-card);
+      border: 1px solid var(--glass-inner-border);
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      box-shadow: var(--card-shadow);
+      margin-top: auto;
+    }
+
+    .cta-plus-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--brand-blue-gradient);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--brand-blue-shadow);
+      cursor: pointer;
+      transition: transform 0.24s var(--spring-bouncy), box-shadow 0.24s;
+    }
+
+    .cta-plus-circle:hover {
+      transform: scale(1.08) rotate(90deg);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+    }
+
+    .cta-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .cta-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .cta-link {
+      color: var(--brand-blue);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    aside.glass-sidebar.collapsed .bottom-cta-card {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    aside.glass-sidebar.collapsed .cta-title,
+    aside.glass-sidebar.collapsed .cta-sub {
+      display: none;
+    }
+
+    /* ========================================================= */
+    /* 3. MAIN DASHBOARD CANVAS (Light Frosted Apple Glass)      */
+    /* ========================================================= */
+    main.main-viewport {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    main.main-viewport::-webkit-scrollbar { width: 6px; }
+    main.main-viewport::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 999px;
+    }
+
+    /* Top Floating Glass Header Bar */
+    header.glass-header {
+      background: var(--glass-surface);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-surface-border);
+      border-radius: 26px;
+      box-shadow: var(--glass-shadow);
+      padding: 16px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header-headline h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.4px;
+    }
+
+    .header-headline p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .glass-input-capsule {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      padding: 8px 16px;
+      border-radius: 999px;
+      width: 290px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+      transition: all 0.25s var(--spring-smooth);
+    }
+
+    .glass-input-capsule:focus-within {
+      background: #FFFFFF;
+      border-color: var(--brand-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      width: 320px;
+    }
+
+    .glass-input-capsule input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      color: var(--text-primary);
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .glass-pill-btn {
+      background: var(--brand-blue-gradient);
+      color: #fff;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--brand-blue-shadow);
+      cursor: pointer;
+      transition: all 0.22s var(--spring-smooth);
+    }
+
+    .glass-pill-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+    }
+
+    .glass-pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Metric Stat Cards Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .stat-capsule-card {
+      background: var(--glass-surface);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-surface-border);
+      border-radius: 26px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+      transition: all 0.3s var(--spring-smooth);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .stat-capsule-card:hover {
+      transform: translateY(-4px);
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: var(--card-hover-shadow);
+    }
+
+    .stat-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .stat-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-trend {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .trend-good { background: rgba(16, 185, 129, 0.12); color: #059669; }
+    .trend-warn { background: rgba(245, 158, 11, 0.14); color: #D97706; }
+
+    .stat-number {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.8px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Main Split: Interactive Curve Chart + Real-time Patient Queue */
+    .dashboard-split-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1.25fr;
+      gap: 18px;
+    }
+
+    .glass-content-card {
+      background: var(--glass-surface);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-surface-border);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card-headline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .filter-pills-bar {
+      display: flex;
+      background: rgba(0, 0, 0, 0.04);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 3px;
+    }
+
+    .filter-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-pill.active {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Table Styles */
+    .clean-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 6px;
+    }
+
+    .clean-table th {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 6px 12px;
+      text-align: left;
+    }
+
+    .clean-table tr.table-row {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      transition: all 0.2s var(--spring-smooth);
+      cursor: pointer;
+    }
+
+    .clean-table tr.table-row:hover {
+      background: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(30, 60, 100, 0.08);
+      transform: scale(1.006);
+    }
+
+    .clean-table td {
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .clean-table td:first-child { border-radius: 14px 0 0 14px; }
+    .clean-table td:last-child { border-radius: 0 14px 14px 0; }
+
+    .status-capsule {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-verified { background: rgba(16, 185, 129, 0.12); color: #059669; }
+    .status-analyzing { background: rgba(245, 158, 11, 0.14); color: #D97706; }
+    .status-critical { background: rgba(239, 68, 68, 0.14); color: #DC2626; }
+
+    /* Slide-over Specimen Diagnostic Drawer */
+    .slideover-glass-drawer {
+      position: fixed;
+      right: -480px;
+      top: 0;
+      width: 440px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(40px) saturate(200%);
+      border-left: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.12);
+      z-index: 99;
+      transition: right 0.42s var(--spring-smooth);
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .slideover-glass-drawer.open {
+      right: 0;
+    }
+
+    .drawer-close-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.06);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+    }
+
+    .drawer-close-circle:hover {
+      background: rgba(0, 0, 0, 0.12);
+      color: var(--text-primary);
+    }
+
+    /* Mobile Hamburger Trigger */
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      flex-shrink: 0;
+    }
+
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 85;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .sidebar-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ========================================================= */
+    /* 4. RESPONSIVE BREAKPOINTS (Desktop, Tablet, Mobile)       */
+    /* ========================================================= */
+    @media (max-width: 1200px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .dashboard-split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 960px) {
+      aside.glass-sidebar:not(.mobile-open) {
+        width: 78px;
+        padding: 22px 12px;
+      }
+      aside.glass-sidebar:not(.mobile-open) .user-info,
+      aside.glass-sidebar:not(.mobile-open) .nav-link span:not(.nav-dot-badge),
+      aside.glass-sidebar:not(.mobile-open) .service-row span,
+      aside.glass-sidebar:not(.mobile-open) .cta-title,
+      aside.glass-sidebar:not(.mobile-open) .cta-sub {
+        display: none;
+      }
+      aside.glass-sidebar:not(.mobile-open) .menu-counter-label {
+        font-size: 9px;
+        text-align: center;
+        padding: 0;
+      }
+      aside.glass-sidebar:not(.mobile-open) .nav-link {
+        justify-content: center;
+        padding: 10px;
+      }
+      aside.glass-sidebar:not(.mobile-open) .nested-glass-card {
+        padding: 8px 4px;
+        border-radius: 18px;
+        align-items: center;
+      }
+      aside.glass-sidebar:not(.mobile-open) .settings-dock {
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 4px;
+      }
+      aside.glass-sidebar:not(.mobile-open) .bottom-cta-card {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .desktop-viewport {
+        padding: 12px;
+        gap: 12px;
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+      }
+
+      .mobile-menu-btn {
+        display: flex;
+      }
+
+      aside.glass-sidebar {
+        position: fixed;
+        top: 12px;
+        left: -320px;
+        height: calc(100vh - 24px);
+        width: 285px !important;
+        padding: 22px 18px !important;
+        z-index: 100;
+        transition: left 0.38s var(--spring-smooth);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25);
+      }
+
+      aside.glass-sidebar.mobile-open {
+        left: 12px;
+      }
+
+      aside.glass-sidebar .user-info,
+      aside.glass-sidebar .nav-link span,
+      aside.glass-sidebar .service-row span,
+      aside.glass-sidebar .cta-title,
+      aside.glass-sidebar .cta-sub {
+        display: block !important;
+      }
+      aside.glass-sidebar .nav-link {
+        justify-content: flex-start !important;
+        padding: 9.5px 12px !important;
+      }
+      aside.glass-sidebar .nested-glass-card {
+        padding: 14px !important;
+        align-items: stretch !important;
+      }
+      aside.glass-sidebar .settings-dock {
+        flex-direction: row !important;
+        padding: 8px 12px !important;
+      }
+      aside.glass-sidebar .bottom-cta-card {
+        background: var(--glass-inner-card) !important;
+        border: 1px solid var(--glass-inner-border) !important;
+        padding: 14px !important;
+        box-shadow: var(--card-shadow) !important;
+      }
+
+      header.glass-header {
+        padding: 14px 18px;
+        border-radius: 22px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+      }
+
+      .header-tools {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .glass-input-capsule {
+        width: 100%;
+        flex: 1;
+        min-width: 200px;
+      }
+      .glass-input-capsule:focus-within {
+        width: 100%;
+      }
+
+      .metrics-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .glass-content-card {
+        padding: 18px;
+        border-radius: 22px;
+      }
+
+      .clean-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .slideover-glass-drawer {
+        width: 100%;
+        max-width: 100%;
+        right: -100%;
+        border-radius: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .header-headline h1 {
+        font-size: 17px;
+      }
+      .header-headline p {
+        font-size: 11px;
+      }
+      .filter-pills-bar {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .glass-pill-btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Backdrop Overlay -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar()"></div>
+
+  <div class="desktop-viewport">
+    <!-- ========================================================= -->
+    <!-- 1. FLOATING LIGHT GLASS SIDEBAR                          -->
+    <!-- ========================================================= -->
+    <aside class="glass-sidebar" id="sidebar">
+      <!-- Top macOS Traffic Lights -->
+      <div class="traffic-lights">
+        <div class="traffic-dot red"></div>
+        <div class="traffic-dot yellow"></div>
+        <div class="traffic-dot green"></div>
+      </div>
+
+      <!-- Expand / Collapse Toggle Pill Button -->
+      <button class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <!-- User Profile Capsule -->
+      <div class="user-profile-capsule">
+        <div class="user-avatar-wrap">
+          <div class="user-avatar-fallback">EK</div>
+        </div>
+        <div class="user-info">
+          <div class="user-greeting">Good Day 👋</div>
+          <div class="user-name">Dr. Eslam Khaled</div>
+        </div>
+      </div>
+
+      <!-- Scrollable Navigation Body -->
+      <div class="sidebar-scroll-body">
+        <!-- Section 1: Main Menu ("Menu: 6") -->
+        <div>
+          <div class="menu-counter-label">Menu: 6</div>
+          <ul class="nav-list">
+            <li>
+              <a href="#dashboard" class="nav-link active" onclick="activateNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="#workstation" class="nav-link" onclick="activateNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Lab Workstation</span>
+                <span class="nav-badge-pill">4 Crit</span>
+              </a>
+            </li>
+            <li>
+              <a href="#patients" class="nav-link" onclick="activateNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Patients & MRN</span>
+              </a>
+            </li>
+            <li>
+              <a href="#billing" class="nav-link" onclick="activateNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span>Billing & Cashier</span>
+              </a>
+            </li>
+            <li>
+              <a href="#qc" class="nav-link" onclick="activateNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Quality Control</span>
+              </a>
+            </li>
+            <li>
+              <a href="#reports" class="nav-link" onclick="activateNav(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Reports & Barcode</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Section 2: Connected Analyzers ("Service: 3" from image) -->
+        <div>
+          <div class="menu-counter-label">Analyzers: 4</div>
+          <div class="nested-glass-card">
+            <div class="service-row" onclick="openSpecimenDrawer('Roche Cobas 8000', 'Module c702 Clinical Chemistry Online')">
+              <div class="service-icon-wrap" style="background: rgba(37, 99, 235, 0.12); color: var(--brand-blue);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/></svg>
+              </div>
+              <span>Roche Cobas 8000</span>
+            </div>
+            <div class="service-row" onclick="openSpecimenDrawer('Sysmex XN-1000', 'Automated Hematology 5-Part Diff')">
+              <div class="service-icon-wrap" style="background: rgba(16, 185, 129, 0.12); color: var(--status-emerald);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/></svg>
+              </div>
+              <span>Sysmex XN-1000</span>
+            </div>
+            <div class="service-row" onclick="openSpecimenDrawer('Mindray BC-6200', 'Hemoglobin & Cell Counter Ready')">
+              <div class="service-icon-wrap" style="background: rgba(139, 92, 246, 0.12); color: var(--status-purple);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+              </div>
+              <span>Mindray BC-6200</span>
+            </div>
+            <div class="service-row" style="color: var(--brand-blue);" onclick="alert('Add New LIS Driver Hub')">
+              <div class="service-icon-wrap" style="background: rgba(37, 99, 235, 0.08);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+              <span>Add new device</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Settings Bar ("Settings: 6") -->
+        <div>
+          <div class="menu-counter-label">Settings: 4</div>
+          <div class="settings-dock">
+            <div class="settings-icon-btn" title="General Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </div>
+            <div class="settings-icon-btn" title="Pending Notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="mini-badge">6</span>
+            </div>
+            <div class="settings-icon-btn" title="Printer Setup">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </div>
+            <div class="settings-icon-btn" title="Theme Modes">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Primary Floating CTA ("Create new task" in reference) -->
+        <div class="bottom-cta-card">
+          <div class="cta-plus-circle" onclick="openSpecimenDrawer('New Accession', 'Create and register new patient order')">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div class="cta-title">Create new order</div>
+          <div class="cta-sub">Or use <span class="cta-link">quick scan</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ========================================================= -->
+    <!-- 2. MAIN APPLICATION CONTENT VIEWPORT                      -->
+    <!-- ========================================================= -->
+    <main class="main-viewport">
+      <!-- Top Glass Navigation Bar -->
+      <header class="glass-header">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <button class="mobile-menu-btn" onclick="toggleMobileSidebar()" title="Toggle Navigation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="header-headline">
+            <h1>Clinical Diagnostic Suite</h1>
+            <p>Real-time analyzer telemetry & specimen workflow monitoring</p>
+          </div>
+        </div>
+        <div class="header-tools">
+          <div class="glass-input-capsule">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Search patient MRN, barcode, or assay...">
+          </div>
+          <button class="glass-pill-btn" onclick="openSpecimenDrawer('Rapid Accession', 'Specimen #9042')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Accession
+          </button>
+        </div>
+      </header>
+
+      <!-- Stat Metric Capsules Grid -->
+      <div class="metrics-grid">
+        <div class="stat-capsule-card" onclick="openSpecimenDrawer('Active Patients', '2,847 Total in System')">
+          <div class="stat-card-top">
+            <div class="stat-icon-box" style="background: rgba(37, 99, 235, 0.12); color: var(--brand-blue);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </div>
+            <span class="stat-trend trend-good">↑ 14% vs wk</span>
+          </div>
+          <div class="stat-number">2,847</div>
+          <div class="stat-label">Registered Patients</div>
+        </div>
+
+        <div class="stat-capsule-card" onclick="openSpecimenDrawer('Pending Assays', '156 In Flight')">
+          <div class="stat-card-top">
+            <div class="stat-icon-box" style="background: rgba(245, 158, 11, 0.14); color: var(--status-amber);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <span class="stat-trend trend-warn">156 in queue</span>
+          </div>
+          <div class="stat-number">156</div>
+          <div class="stat-label">Pending Lab Tests</div>
+        </div>
+
+        <div class="stat-capsule-card" onclick="openSpecimenDrawer('Ready Results', '89 Verified')">
+          <div class="stat-card-top">
+            <div class="stat-icon-box" style="background: rgba(16, 185, 129, 0.12); color: var(--status-emerald);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <span class="stat-trend trend-good">↑ 22% ready</span>
+          </div>
+          <div class="stat-number">89</div>
+          <div class="stat-label">Results for Release</div>
+        </div>
+
+        <div class="stat-capsule-card" onclick="openSpecimenDrawer('Instruments Status', '6 Online')">
+          <div class="stat-card-top">
+            <div class="stat-icon-box" style="background: rgba(139, 92, 246, 0.12); color: var(--status-purple);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <span class="stat-trend trend-good">100% Online</span>
+          </div>
+          <div class="stat-number">6</div>
+          <div class="stat-label">Active Analyzers</div>
+        </div>
+      </div>
+
+      <!-- Main Split Content Area -->
+      <div class="dashboard-split-grid">
+        <!-- Chart Glass Card -->
+        <div class="glass-content-card">
+          <div class="card-headline">
+            <div>
+              <div class="card-title">Hourly Assay Processing Curve</div>
+              <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Automated throughput via Cobas & Sysmex units</div>
+            </div>
+            <div class="filter-pills-bar">
+              <span class="filter-pill active">Today</span>
+              <span class="filter-pill">Week</span>
+              <span class="filter-pill">Month</span>
+            </div>
+          </div>
+
+          <div style="height: 200px; width: 100%; position: relative;">
+            <svg style="width: 100%; height: 100%; overflow: visible;" viewBox="0 0 500 170" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="lightGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#2563EB" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#2563EB" stop-opacity="0.0"/>
+                </linearGradient>
+                <linearGradient id="lightLine" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3B82F6"/>
+                  <stop offset="50%" stop-color="#2563EB"/>
+                  <stop offset="100%" stop-color="#10B981"/>
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="40" x2="500" y2="40" stroke="rgba(0,0,0,0.05)" stroke-dasharray="4"/>
+              <line x1="0" y1="90" x2="500" y2="90" stroke="rgba(0,0,0,0.05)" stroke-dasharray="4"/>
+              <line x1="0" y1="140" x2="500" y2="140" stroke="rgba(0,0,0,0.05)" stroke-dasharray="4"/>
+
+              <path d="M 0 140 C 70 120, 120 60, 180 75 C 240 90, 310 25, 390 40 C 440 50, 470 15, 500 30 L 500 170 L 0 170 Z" fill="url(#lightGradient)"/>
+              <path d="M 0 140 C 70 120, 120 60, 180 75 C 240 90, 310 25, 390 40 C 440 50, 470 15, 500 30" fill="none" stroke="url(#lightLine)" stroke-width="3.2" stroke-linecap="round"/>
+
+              <circle cx="180" cy="75" r="5" fill="#2563EB" stroke="#fff" stroke-width="2.5"/>
+              <circle cx="390" cy="40" r="5" fill="#10B981" stroke="#fff" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">
+            <span>08:00 AM</span>
+            <span>11:00 AM</span>
+            <span>02:00 PM</span>
+            <span>05:00 PM</span>
+            <span>08:00 PM</span>
+          </div>
+        </div>
+
+        <!-- Specimen Queue Table -->
+        <div class="glass-content-card">
+          <div class="card-headline">
+            <div>
+              <div class="card-title">Live Specimen Feed</div>
+              <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Ordered & in-analyzer accession queue</div>
+            </div>
+            <button class="glass-pill-btn" style="padding: 5px 12px; font-size: 11.5px; background: rgba(0,0,0,0.05); color: var(--text-primary); box-shadow: none;" onclick="alert('Refreshed feed')">Refresh</button>
+          </div>
+
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Assay</th>
+                <th>Flag</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="table-row" onclick="openSpecimenDrawer('Sarah Jenkins', 'Specimen #4092 - CBC Panel')">
+                <td>
+                  <div style="font-weight: 700; color: var(--text-primary);">Sarah Jenkins</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">MRN-90214</div>
+                </td>
+                <td>CBC + Differential</td>
+                <td><span style="color: var(--status-emerald); font-weight: 700;">Normal</span></td>
+                <td><span class="status-capsule status-verified">Verified</span></td>
+              </tr>
+              <tr class="table-row" onclick="openSpecimenDrawer('Marcus Vance', 'Specimen #4095 - Cardiac Troponin I')">
+                <td>
+                  <div style="font-weight: 700; color: var(--text-primary);">Marcus Vance</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">MRN-90219</div>
+                </td>
+                <td>Troponin I (High Sens)</td>
+                <td><span style="color: var(--status-rose); font-weight: 800;">CRIT 3.8</span></td>
+                <td><span class="status-capsule status-critical">Critical</span></td>
+              </tr>
+              <tr class="table-row" onclick="openSpecimenDrawer('Elena Rostova', 'Specimen #4098 - Lipid Profile')">
+                <td>
+                  <div style="font-weight: 700; color: var(--text-primary);">Elena Rostova</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">MRN-90222</div>
+                </td>
+                <td>Lipid Panel (Full)</td>
+                <td><span style="color: var(--status-amber); font-weight: 700;">Border</span></td>
+                <td><span class="status-capsule status-analyzing">Testing</span></td>
+              </tr>
+              <tr class="table-row" onclick="openSpecimenDrawer('David Chen', 'Specimen #4101 - Renal Function')">
+                <td>
+                  <div style="font-weight: 700; color: var(--text-primary);">David Chen</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">MRN-90228</div>
+                </td>
+                <td>eGFR & Creatinine</td>
+                <td><span style="color: var(--status-emerald); font-weight: 700;">Normal</span></td>
+                <td><span class="status-capsule status-verified">Verified</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Slide-over Diagnostic Drawer -->
+    <div class="slideover-glass-drawer" id="drawer">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="drawerTitle" style="font-size: 19px; font-weight: 800; color: var(--text-primary);">Specimen Details</h2>
+        <button class="drawer-close-circle" onclick="closeDrawer()">✕</button>
+      </div>
+      <p id="drawerDesc" style="color: var(--text-secondary); font-size: 13px; margin-top: -10px;">Telemetry status</p>
+
+      <div style="background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(0, 0, 0, 0.06); border-radius: 18px; padding: 18px; box-shadow: var(--card-shadow);">
+        <div style="font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 8px;">Analyzer Validation</div>
+        <div style="font-size: 13.5px; line-height: 1.7; color: var(--text-primary);">
+          <div><strong>Analyzer:</strong> Roche Cobas 8000 (Module c702)</div>
+          <div><strong>Calibration:</strong> Pass (QC valid till 23:00)</div>
+          <div><strong>Turnaround Time:</strong> 18 min 42s</div>
+        </div>
+      </div>
+
+      <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 18px; padding: 18px;">
+        <div style="color: var(--status-rose); font-weight: 800; font-size: 13.5px; margin-bottom: 6px;">Delta-Check Alert</div>
+        <div style="font-size: 12.5px; color: #991B1B;">Value represents a +180% increase relative to patient baseline 48h prior. Notified attending physician.</div>
+      </div>
+
+      <div style="margin-top: auto; display: flex; gap: 10px;">
+        <button class="glass-pill-btn" style="flex: 1; justify-content: center;" onclick="alert('Result Released!'); closeDrawer();">Release & Sign</button>
+        <button class="glass-pill-btn" style="flex: 1; justify-content: center; background: rgba(0,0,0,0.06); color: var(--text-primary); box-shadow: none;" onclick="closeDrawer()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('collapsed');
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      sidebar.classList.toggle('mobile-open');
+      backdrop.classList.toggle('active');
+    }
+
+    function activateNav(el) {
+      document.querySelectorAll('.nav-link').forEach(item => item.classList.remove('active'));
+      el.classList.add('active');
+      if (window.innerWidth <= 768) {
+        toggleMobileSidebar();
+      }
+    }
+
+    function openSpecimenDrawer(title, desc) {
+      document.getElementById('drawerTitle').innerText = title;
+      document.getElementById('drawerDesc').innerText = desc;
+      document.getElementById('drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer').classList.remove('open');
+    }
+  </script>
+</body>
+</html>
