@@ -65,10 +65,10 @@ winget install --id Google.Chrome -e --source winget --accept-package-agreements
 
 1. Clone the repository into a clean folder (e.g. `C:\LabWise`):
    ```powershell
-   git clone https://github.com/<YOUR-GITHUB-USERNAME>/<YOUR-REPO-NAME>.git C:\LabWise
+   git clone https://github.com/eskh11/labwise-lis.git C:\LabWise
    cd C:\LabWise
    ```
-   *(If your GitHub repository is Private, sign in once with `gh auth login` or GitHub Desktop before cloning.)*
+   *(Or download directly as ZIP from https://github.com/eskh11/labwise-lis/archive/refs/tags/v1.0.0.zip if Git is not installed yet.)*
 
 2. Double-click **`Install-LabWise.bat`** inside `C:\LabWise` *(or run `powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1`)*.
    - Automatically verifies **Node.js** & **Chrome/Edge**.
@@ -85,7 +85,7 @@ winget install --id Google.Chrome -e --source winget --accept-package-agreements
 
 ```powershell
 # 1. Clone from GitHub
-git clone https://github.com/<YOUR-GITHUB-USERNAME>/<YOUR-REPO-NAME>.git C:\LabWise
+git clone https://github.com/eskh11/labwise-lis.git C:\LabWise
 cd C:\LabWise
 
 # 2. (Optional) Copy environment template only if using Gemini AI / Drive OAuth env vars
