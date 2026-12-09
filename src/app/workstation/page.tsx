@@ -4,10 +4,36 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import {
+  ArrowDown,
+  ArrowUp,
+  Building2,
+  Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  FileText,
+  FlaskConical,
+  Globe,
+  Lock,
+  Pencil,
+  Printer,
+  Search,
+  Siren,
+  Tag,
+  Trash2,
+  Zap,
+} from 'lucide-react';
 import { springSmooth, springBouncy } from '@/components/ui/Motion';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
+import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
+import {
+  hasEnteredResultValue,
+  summarizeOrderPrintState,
+} from '@/lib/reportHelpers';
 
 interface Order {
   id: string;
@@ -15,6 +41,9 @@ interface Order {
   createdAt: string;
   status: string;
   priority: string;
+  reportPrintedAt?: string | null;
+  reportPrintedBy?: string | null;
+  reportPrintCount?: number;
   patient: {
     id: string;
     patientCode: string;
@@ -44,7 +73,13 @@ interface Order {
       _count?: { tests: number };
     };
   }>;
-  testResults: Array<{ id: string; flag?: string }>;
+  testResults: Array<{
+    id: string;
+    flag?: string;
+    resultValue?: string;
+    printedAt?: string | null;
+    printedValue?: string | null;
+  }>;
 }
 
 // Helper: Extract Daily Sequence Number from Order Number (e.g. OBR-261118-001 -> #1, or OBR-00001 -> #1)
@@ -382,6 +417,33 @@ export default function WorkstationQueuePage() {
     }
   };
 
+  const handleOrderPrintStatusUpdated = (updatedOrder: any) => {
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === updatedOrder.id
+          ? {
+              ...o,
+              reportPrintedAt: updatedOrder.reportPrintedAt,
+              reportPrintedBy: updatedOrder.reportPrintedBy,
+              reportPrintCount: updatedOrder.reportPrintCount,
+              testResults: o.testResults.map((tr) => {
+                const match = (updatedOrder.testResults || []).find(
+                  (u: any) => u.id === tr.id
+                );
+                return match
+                  ? {
+                      ...tr,
+                      printedAt: match.printedAt,
+                      printedValue: match.printedValue,
+                    }
+                  : tr;
+              }),
+            }
+          : o
+      )
+    );
+  };
+
   return (
     <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-24">
       {/* ── Page Header / Banner ── */}
@@ -420,24 +482,28 @@ export default function WorkstationQueuePage() {
       </div>
 
       {/* ── Date Filter & Control Bar ── */}
-      <div className="glass-panel p-3.5 sm:p-4 rounded-2xl text-slate-900 shadow-sm border border-slate-200/80 flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 sm:gap-4">
-        {/* Left: Date Picker & Quick Navigation */}
+      <div className="glass-panel p-3.5 sm:p-4 rounded-2xl text-slate-900 shadow-light-glass border border-slate-200/80 flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 sm:gap-4">
+        {/* Date Picker & Quick Navigation */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-blue-600 flex items-center gap-1.5 ml-1 whitespace-nowrap">
-            <span>📅</span>
+          <span
+            dir="rtl"
+            className="text-xs font-bold text-blue-700 flex items-center gap-1.5 ml-1 whitespace-nowrap shrink-0"
+          >
+            <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             <span>تاريخ الفحوصات:</span>
           </span>
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.94 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
             transition={springBouncy}
             onClick={() => changeDateByDays(-1)}
-            className="min-h-[40px] sm:min-h-[34px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1"
             title="اليوم السابق"
           >
-            ◀ السابق
+            <ChevronLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+            <span>السابق</span>
           </motion.button>
 
           <input
@@ -450,64 +516,78 @@ export default function WorkstationQueuePage() {
                 setSelectedOrderIds([]);
               }
             }}
-            className="min-h-[40px] sm:min-h-[34px] px-3.5 py-1.5 bg-white text-slate-800 border border-slate-200 rounded-pill text-sm sm:text-xs font-mono font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white text-slate-800 border border-slate-200/90 shadow-2xs rounded-pill text-sm sm:text-xs font-mono font-bold focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shrink-0"
           />
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.94 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
             transition={springBouncy}
             onClick={() => changeDateByDays(1)}
-            className="min-h-[40px] sm:min-h-[34px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1"
             title="اليوم التالي"
           >
-            التالي ▶
+            <span>التالي</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
           </motion.button>
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.94 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
             transition={springBouncy}
             onClick={setToday}
-            className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1.5 rounded-pill text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+            className={`min-h-[40px] sm:min-h-[36px] px-4 py-1.5 rounded-pill text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               selectedDate === getTodayString() && !showAllDates
                 ? 'brand-blue-pill text-white shadow-brand-blue'
-                : 'bg-slate-100 hover:bg-slate-200 text-blue-700 border border-slate-200'
+                : 'bg-white hover:bg-slate-50 text-blue-700 border border-slate-200/90 shadow-2xs'
             }`}
           >
-            <span>⚡</span> اليوم (Today)
+            <Zap className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>اليوم</span>
           </motion.button>
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.94 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
             transition={springBouncy}
             onClick={() => {
               setShowAllDates(!showAllDates);
               setSelectedOrderIds([]);
             }}
-            className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1.5 rounded-pill text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+            className={`min-h-[40px] sm:min-h-[36px] px-4 py-1.5 rounded-pill text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               showAllDates
                 ? 'brand-blue-pill text-white shadow-brand-blue'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200'
+                : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs'
             }`}
           >
-            🌐 جميع الأيام
+            <Globe className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>جميع الأيام</span>
           </motion.button>
         </div>
 
-        {/* Right: Selected Date Badge & Count */}
-        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 text-xs bg-slate-50 px-4 py-2 rounded-xl border border-slate-200/80 shrink-0">
-          <div className="text-right">
-            <span className="text-slate-400 block text-[10px]">اليوم المعروض:</span>
-            <span className="font-bold text-blue-600">{formattedDisplayDate()}</span>
+        {/* Selected Date Badge & Case Count (RTL-isolated to avoid overlapping labels) */}
+        <div
+          dir="rtl"
+          className="grid grid-cols-2 sm:inline-flex items-stretch bg-slate-50/90 rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden shrink-0"
+        >
+          <div className="px-4 py-2 text-right min-w-0">
+            <span className="text-slate-400 block text-[10px] leading-tight whitespace-nowrap">
+              اليوم المعروض
+            </span>
+            <span className="font-bold text-xs sm:text-sm text-blue-600 block mt-0.5 whitespace-nowrap">
+              {formattedDisplayDate()}
+            </span>
           </div>
-          <div className="border-r border-slate-200 pr-3 mr-1 text-right">
-            <span className="text-slate-400 block text-[10px]">عدد الحالات:</span>
-            <span className="font-bold font-mono text-slate-900 text-sm">{sortedOrders.length} مريض</span>
+          <div className="border-r border-slate-200/90 px-4 py-2 text-right bg-white/70 shrink-0">
+            <span className="text-slate-400 block text-[10px] leading-tight whitespace-nowrap">
+              عدد الحالات
+            </span>
+            <span className="font-bold font-mono text-slate-900 text-xs sm:text-sm block mt-0.5 whitespace-nowrap">
+              {sortedOrders.length} مريض
+            </span>
           </div>
         </div>
       </div>
@@ -524,7 +604,7 @@ export default function WorkstationQueuePage() {
               onChange={(e) => setSearchFilter(e.target.value)}
               className="w-full min-h-[44px] sm:min-h-[40px] pl-4 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-pill focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all shadow-xs"
             />
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+            <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
           </div>
           <MobileCameraTrigger
             label="مسح أنبوبة"
@@ -559,17 +639,24 @@ export default function WorkstationQueuePage() {
             }`}
             title="انقر للتبديل بين ترتيب الأحدث أولاً أو الأقدم أولاً"
           >
-            <span>{sortDirection === 'newest' ? '⬇️' : '⬆️'}</span>
+            {sortDirection === 'newest' ? (
+              <ArrowDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+            ) : (
+              <ArrowUp className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+            )}
             <span>{sortDirection === 'newest' ? 'الأحدث أولاً' : 'الأقدم أولاً'}</span>
           </motion.button>
 
           {/* Status Tab Filter (Sliding Blue Pill via Framer Motion layoutId) */}
           <LayoutGroup id="workstation-tabs">
-            <div className="flex gap-1 bg-slate-100 p-1 rounded-pill border border-slate-200 max-w-full overflow-x-auto no-scrollbar shrink-0">
+            <div
+              dir="rtl"
+              className="flex flex-wrap sm:flex-nowrap gap-1 bg-slate-100 p-1 rounded-2xl sm:rounded-pill border border-slate-200 max-w-full shrink-0"
+            >
               {[
-                { key: 'all', label: `الكل (${orders.length})` },
-                { key: 'pending', label: 'قيد الفحص (Pending)' },
-                { key: 'completed', label: 'مكتمل (Completed)' },
+                { key: 'all', label: `الكل (${orders.length})`, sub: '' },
+                { key: 'pending', label: 'قيد الفحص', sub: '(Pending)' },
+                { key: 'completed', label: 'مكتمل', sub: '(Completed)' },
               ].map((tab) => {
                 const active = statusFilter === tab.key;
                 return (
@@ -579,8 +666,8 @@ export default function WorkstationQueuePage() {
                     whileTap={{ scale: 0.96 }}
                     transition={springBouncy}
                     onClick={() => setStatusFilter(tab.key)}
-                    className={`relative min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 text-xs font-bold rounded-pill transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      active ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                    className={`relative min-h-[36px] sm:min-h-[32px] px-3 sm:px-3.5 py-1.5 text-xs font-bold rounded-pill transition-colors cursor-pointer whitespace-nowrap shrink-0 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 ${
+                      active ? 'text-white keep-white' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {active && (
@@ -591,6 +678,11 @@ export default function WorkstationQueuePage() {
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
+                    {tab.sub && (
+                      <span className="relative z-10 hidden sm:inline opacity-80 font-normal">
+                        {tab.sub}
+                      </span>
+                    )}
                   </motion.button>
                 );
               })}
@@ -605,7 +697,9 @@ export default function WorkstationQueuePage() {
           <RowsListSkeleton rows={6} />
         ) : sortedOrders.length === 0 ? (
           <div className="text-center py-16 text-slate-400 space-y-2">
-            <div className="text-3xl mb-1">📋</div>
+            <div className="inline-flex w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 items-center justify-center mb-1">
+              <ClipboardList className="w-6 h-6" strokeWidth={1.8} />
+            </div>
             <p className="text-base font-bold text-slate-900">
               لا توجد طلبات تحاليل مسجلة في هذا اليوم ({selectedDate})
             </p>
@@ -625,7 +719,11 @@ export default function WorkstationQueuePage() {
                       (sum, ot) => sum + (ot.category?._count?.tests ?? ot.category?.tests?.length ?? 0),
                       0
                     );
-                const filledResults = ord.testResults.length;
+                const filledResults = ord.testResults.filter((r) =>
+                  r.resultValue !== undefined
+                    ? hasEnteredResultValue(r.resultValue)
+                    : true
+                ).length;
                 const percent =
                   totalExpectedTests > 0
                     ? Math.min(100, Math.round((filledResults / totalExpectedTests) * 100))
@@ -635,6 +733,7 @@ export default function WorkstationQueuePage() {
                 );
                 const isSelected = selectedOrderIds.includes(ord.id);
                 const isCompleted = ord.status === 'completed' || ord.status === 'verified';
+                const printState = summarizeOrderPrintState(ord);
 
                 return (
                   <div
@@ -666,22 +765,30 @@ export default function WorkstationQueuePage() {
 
                         <div className="flex items-center gap-1 shrink-0">
                           {hasCritical && (
-                            <span className="text-[10px] bg-rose-600 text-white keep-white font-black px-2 py-0.5 rounded-full animate-pulse whitespace-nowrap">
-                              🚨
+                            <span
+                              className="inline-flex items-center justify-center bg-rose-600 text-white keep-white p-1 rounded-full animate-pulse whitespace-nowrap"
+                              title="حالة حرجة"
+                            >
+                              <Siren className="w-3 h-3" strokeWidth={2.5} />
                             </span>
                           )}
                           <span
-                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
                               isCompleted
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-amber-50 text-amber-800 border-amber-200'
                             }`}
                           >
-                            {ord.status === 'completed'
-                              ? '✓ مكتمل'
-                              : ord.status === 'verified'
-                              ? '✓ معتمد'
-                              : 'قيد الفحص'}
+                            {(ord.status === 'completed' || ord.status === 'verified') && (
+                              <Check className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+                            )}
+                            <span>
+                              {ord.status === 'completed'
+                                ? 'مكتمل'
+                                : ord.status === 'verified'
+                                ? 'معتمد'
+                                : 'قيد الفحص'}
+                            </span>
                           </span>
                         </div>
                       </div>
@@ -719,36 +826,46 @@ export default function WorkstationQueuePage() {
                     </div>
 
                     <div className="space-y-3">
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-[11px] text-slate-500 font-mono">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <ReportPrintStatusButton
+                          orderId={ord.id}
+                          compact={true}
+                          isPrinted={printState.isPrinted}
+                          reportPrintedAt={printState.reportPrintedAt}
+                          reportPrintCount={printState.reportPrintCount}
+                          unprintedCount={printState.unprintedCount}
+                          totalEnteredCount={printState.totalEnteredCount}
+                          onStatusChanged={handleOrderPrintStatusUpdated}
+                        />
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
                           <span>
-                            الإنجاز: {filledResults} / {totalExpectedTests}
+                            {filledResults} / {totalExpectedTests}
                           </span>
                           <span className="font-bold text-slate-900">{percent}%</span>
                         </div>
-                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                          <div
-                            style={{ width: `${percent}%` }}
-                            className={`h-full transition-all ${
-                              percent === 100 ? 'bg-emerald-500' : 'brand-blue-pill'
-                            }`}
-                          />
-                        </div>
+                      </div>
+                      <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div
+                          style={{ width: `${percent}%` }}
+                          className={`h-full transition-all ${
+                            percent === 100 ? 'bg-emerald-500' : 'brand-blue-pill'
+                          }`}
+                        />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <Link
                           href={`/workstation/${ord.id}`}
-                          className="min-h-[44px] brand-blue-pill text-white keep-white font-bold text-xs rounded-full shadow-brand-blue flex items-center justify-center gap-1 whitespace-nowrap"
+                          className="min-h-[44px] brand-blue-pill text-white keep-white font-bold text-xs rounded-pill shadow-brand-blue flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
-                          <span>🧪</span>
+                          <FlaskConical className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                           <span>النتائج →</span>
                         </Link>
                         <Link
                           href={`/reports/${ord.id}`}
-                          className="min-h-[44px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs rounded-full flex items-center justify-center gap-1 whitespace-nowrap"
+                          className="min-h-[44px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 whitespace-nowrap shadow-2xs"
                         >
-                          <span>📄</span>
+                          <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                           <span>التقرير</span>
                         </Link>
                         <button
@@ -757,16 +874,16 @@ export default function WorkstationQueuePage() {
                             setOrderToEdit(ord);
                             setSelectedNewCatIds([]);
                           }}
-                          className="min-h-[44px] bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs rounded-full flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                          className="min-h-[44px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
-                          <span>✏️</span>
+                          <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                           <span>تعديل التحاليل</span>
                         </button>
                         <Link
                           href={`/barcode/${ord.id}`}
-                          className="min-h-[44px] bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs rounded-full flex items-center justify-center gap-1 whitespace-nowrap"
+                          className="min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 whitespace-nowrap"
                         >
-                          <span>🏷️</span>
+                          <Tag className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                           <span>الباركود</span>
                         </Link>
                       </div>
@@ -778,10 +895,10 @@ export default function WorkstationQueuePage() {
 
             {/* Desktop Table (xl+) */}
             <div className="hidden xl:block overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-sm border-collapse">
+              <table className="w-full text-left text-sm border-collapse">
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/90 text-slate-500 text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-2 2xl:px-3 w-9 text-center">
+                  <th className="py-3 px-2 2xl:px-3 w-8 text-center">
                     <input
                       type="checkbox"
                       checked={allVisibleSelected}
@@ -790,11 +907,11 @@ export default function WorkstationQueuePage() {
                       title="تحديد كافة الحالات المعروضة"
                     />
                   </th>
-                  <th className="py-3 px-2.5 2xl:px-4 w-28 2xl:w-36">رقم الحالة اليومي (Order #)</th>
-                  <th className="py-3 px-2.5 2xl:px-4 min-w-[170px] 2xl:min-w-[230px]">بيانات المريض والقسم والتأمين (Patient & Ward)</th>
-                  <th className="py-3 px-2.5 2xl:px-4 min-w-[200px] 2xl:min-w-[240px]">التحاليل المطلوبة (Profiles)</th>
-                  <th className="py-3 px-2.5 2xl:px-4 w-32 2xl:w-40">الإنجاز والحالة (Status & Progress)</th>
-                  <th className="py-3 px-2.5 2xl:px-4 text-right whitespace-nowrap">إجراءات</th>
+                  <th className="py-3 px-2 2xl:px-3.5 w-24 2xl:w-32">رقم الحالة اليومي (Order #)</th>
+                  <th className="py-3 px-2 2xl:px-3.5 min-w-[145px] 2xl:min-w-[210px]">بيانات المريض والقسم والتأمين</th>
+                  <th className="py-3 px-2 2xl:px-3.5 min-w-[155px] 2xl:min-w-[220px]">التحاليل المطلوبة (Profiles)</th>
+                  <th className="py-3 px-2 2xl:px-3.5 w-28 2xl:w-36">الإنجاز وحالة التقرير</th>
+                  <th className="py-3 px-2 2xl:px-3.5 text-right whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle/40">
@@ -806,11 +923,16 @@ export default function WorkstationQueuePage() {
                         (sum, ot) => sum + (ot.category?._count?.tests ?? ot.category?.tests?.length ?? 0),
                         0
                       );
-                  const filledResults = ord.testResults.length;
+                  const filledResults = ord.testResults.filter((r) =>
+                    r.resultValue !== undefined
+                      ? hasEnteredResultValue(r.resultValue)
+                      : true
+                  ).length;
                   const percent = totalExpectedTests > 0 ? Math.min(100, Math.round((filledResults / totalExpectedTests) * 100)) : 0;
                   const hasCritical = ord.testResults.some((r) => r.flag?.toLowerCase().includes('critical'));
                   const isSelected = selectedOrderIds.includes(ord.id);
                   const isCompleted = ord.status === 'completed' || ord.status === 'verified';
+                  const printState = summarizeOrderPrintState(ord);
 
                   return (
                     <tr
@@ -841,10 +963,11 @@ export default function WorkstationQueuePage() {
                           </span>
                           {hasCritical && (
                             <span
-                              className="text-[10px] bg-accent-rose text-white font-black px-2 py-0.5 rounded-full animate-alert-pulse shadow-xs"
+                              className="inline-flex items-center gap-1 text-[10px] bg-accent-rose text-white font-black px-2 py-0.5 rounded-full animate-alert-pulse shadow-xs"
                               title="يحتوي هذا الطلب على نتائج حرجة تستوجب الإبلاغ الفوري"
                             >
-                              🚨 CRITICAL
+                              <Siren className="w-3 h-3 shrink-0" strokeWidth={2.3} />
+                              <span>CRITICAL</span>
                             </span>
                           )}
                         </div>
@@ -885,7 +1008,7 @@ export default function WorkstationQueuePage() {
                         <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                           {ord.patient.department ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px] 2xl:text-xs">
-                              <span>🏥</span>
+                              <Building2 className="w-3 h-3 shrink-0" strokeWidth={2} />
                               <span>{ord.patient.department}</span>
                             </span>
                           ) : (
@@ -903,8 +1026,8 @@ export default function WorkstationQueuePage() {
                       </td>
 
                       {/* Tests List */}
-                      <td className="py-3.5 px-2.5 2xl:px-4">
-                        <div className="flex flex-wrap gap-1.5 max-w-md">
+                      <td className="py-3.5 px-2 2xl:px-3.5">
+                        <div className="flex flex-wrap gap-1.5 max-w-[230px] 2xl:max-w-md">
                           {getOrderTestBadges(ord.orderTests, showArabicNames).map((badge, idx) => (
                             <span
                               key={idx}
@@ -921,17 +1044,26 @@ export default function WorkstationQueuePage() {
                       <td className="py-3.5 px-2.5 2xl:px-4 space-y-1.5 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`text-[11px] 2xl:text-xs font-bold px-2 2xl:px-2.5 py-0.5 rounded-full border ${
+                            className={`inline-flex items-center gap-1 text-[11px] 2xl:text-xs font-bold px-2 2xl:px-2.5 py-0.5 rounded-full border ${
                               isCompleted
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-amber-50 text-amber-800 border-amber-200'
                             }`}
                           >
-                            {ord.status === 'completed' ? '✓ مكتمل' : ord.status === 'verified' ? '✓ معتمد' : 'قيد الفحص'}
+                            {(ord.status === 'completed' || ord.status === 'verified') && (
+                              <Check className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+                            )}
+                            <span>
+                              {ord.status === 'completed'
+                                ? 'مكتمل'
+                                : ord.status === 'verified'
+                                ? 'معتمد'
+                                : 'قيد الفحص'}
+                            </span>
                           </span>
 
                           <span
-                            className={`text-[10px] font-bold px-1.5 2xl:px-2 py-0.5 rounded-full uppercase ${
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 2xl:px-2 py-0.5 rounded-full uppercase ${
                               ord.priority === 'stat'
                                 ? 'bg-rose-50 text-rose-700 border border-rose-200 animate-alert-pulse'
                                 : ord.priority === 'urgent'
@@ -939,70 +1071,91 @@ export default function WorkstationQueuePage() {
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
-                            {ord.priority === 'stat' ? '🚨 STAT' : ord.priority === 'urgent' ? 'عاجل' : 'عادي'}
+                            {ord.priority === 'stat' && <Siren className="w-3 h-3 shrink-0" strokeWidth={2.2} />}
+                            <span>
+                              {ord.priority === 'stat' ? 'STAT' : ord.priority === 'urgent' ? 'عاجل' : 'عادي'}
+                            </span>
                           </span>
                         </div>
 
-                        {/* Progress Bar */}
-                        <div className="w-28 2xl:w-32 space-y-0.5">
-                          <div className="flex justify-between text-[11px] text-slate-500 font-medium font-mono">
-                            <span>{filledResults} / {totalExpectedTests}</span>
-                            <span className="font-bold text-slate-900">{percent}%</span>
+                        {/* Progress Bar & Report Print Check Button */}
+                        <div className="space-y-1.5">
+                          <div className="w-28 2xl:w-32 space-y-0.5">
+                            <div className="flex justify-between text-[11px] text-slate-500 font-medium font-mono">
+                              <span>{filledResults} / {totalExpectedTests}</span>
+                              <span className="font-bold text-slate-900">{percent}%</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden border border-slate-200">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${percent}%` }}
+                                transition={springSmooth}
+                                className={`h-full ${
+                                  percent === 100 ? 'bg-emerald-500' : 'brand-blue-pill'
+                                }`}
+                              />
+                            </div>
                           </div>
-                          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden border border-slate-200">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${percent}%` }}
-                              transition={springSmooth}
-                              className={`h-full ${
-                                percent === 100 ? 'bg-emerald-500' : 'brand-blue-pill'
-                              }`}
+                          <div>
+                            <ReportPrintStatusButton
+                              orderId={ord.id}
+                              compact={true}
+                              isPrinted={printState.isPrinted}
+                              reportPrintedAt={printState.reportPrintedAt}
+                              reportPrintCount={printState.reportPrintCount}
+                              unprintedCount={printState.unprintedCount}
+                              totalEnteredCount={printState.totalEnteredCount}
+                              onStatusChanged={handleOrderPrintStatusUpdated}
                             />
                           </div>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-2.5 2xl:px-4 text-right">
-                        <div className="inline-flex flex-wrap 2xl:flex-nowrap items-center justify-end gap-1 2xl:gap-1.5 max-w-[155px] 2xl:max-w-none">
+                      <td className="py-3.5 px-2 2xl:px-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex flex-nowrap items-center justify-end gap-1 2xl:gap-1.5">
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy}>
+                            <Link
+                              href={`/workstation/${ord.id}`}
+                              className="inline-flex items-center justify-center gap-1 h-8 px-2.5 2xl:px-3.5 brand-blue-pill text-white keep-white font-bold text-xs rounded-pill shadow-brand-blue hover:brightness-105 whitespace-nowrap shrink-0"
+                            >
+                              <span>النتائج</span>
+                              <span>→</span>
+                            </Link>
+                          </motion.div>
+
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy}>
+                            <Link
+                              href={`/reports/${ord.id}`}
+                              className="inline-flex items-center justify-center h-8 px-2.5 2xl:px-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-pill transition-colors border border-slate-200/90 shadow-2xs whitespace-nowrap shrink-0"
+                            >
+                              التقرير
+                            </Link>
+                          </motion.div>
+
                           <motion.button
                             type="button"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.92 }}
+                            whileHover={{ scale: 1.03 }}
+                            whileTap={{ scale: 0.95 }}
                             transition={springBouncy}
                             onClick={() => {
                               setOrderToEdit(ord);
                               setSelectedNewCatIds([]);
                             }}
-                            className="inline-block px-2 2xl:px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs rounded-pill border border-amber-200 transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 h-8 px-2.5 2xl:px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs rounded-pill border border-amber-200/90 shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                             title="تعديل تحاليل الحالة"
                           >
-                            ✏️ تعديل
+                            <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                            <span>تعديل</span>
                           </motion.button>
 
-                          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
-                            <Link
-                              href={`/workstation/${ord.id}`}
-                              className="inline-block px-2.5 2xl:px-3.5 py-1.5 brand-blue-pill text-white font-bold text-xs rounded-pill shadow-brand-blue hover:brightness-105"
-                            >
-                              النتائج →
-                            </Link>
-                          </motion.div>
-                          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
-                            <Link
-                              href={`/reports/${ord.id}`}
-                              className="inline-block px-2.5 2xl:px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-pill transition-colors border border-slate-200 shadow-2xs"
-                            >
-                              التقرير
-                            </Link>
-                          </motion.div>
-                          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
+                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy}>
                             <Link
                               href={`/barcode/${ord.id}`}
-                              className="inline-block px-2 2xl:px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800 text-xs font-mono rounded-pill border border-slate-200 transition-colors shadow-2xs"
+                              className="inline-flex items-center justify-center h-8 w-8 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs font-mono rounded-pill border border-slate-200/90 transition-colors shadow-2xs shrink-0"
                               title="طباعة باركود العينات"
                             >
-                              🏷️
+                              <Tag className="w-3.5 h-3.5" strokeWidth={2} />
                             </Link>
                           </motion.div>
                         </div>
@@ -1030,7 +1183,7 @@ export default function WorkstationQueuePage() {
             className="fixed bottom-24 md:bottom-6 left-1/2 z-40 glass-popover-solid text-slate-900 px-4 sm:px-6 py-3 rounded-2xl sm:rounded-full flex flex-wrap sm:flex-nowrap items-center justify-center gap-3 w-[92vw] sm:w-auto max-w-2xl"
           >
             <div className="flex items-center gap-2 border-l border-slate-200 pl-4 ml-1">
-              <span className="text-xl">📋</span>
+              <ClipboardList className="w-5 h-5 text-blue-600 shrink-0" strokeWidth={2} />
               <div>
                 <div className="text-xs text-slate-500">الحالات المحددة:</div>
                 <div className="font-mono font-black text-sm text-blue-600">
@@ -1047,7 +1200,7 @@ export default function WorkstationQueuePage() {
               }}
               className="px-4 py-2 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shadow-brand-blue transition flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
-              <span>🖨️</span>
+              <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
               <span>طباعة التقارير المحددة (Batch Print)</span>
             </button>
 
@@ -1084,7 +1237,7 @@ export default function WorkstationQueuePage() {
               className="glass-popover-solid rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 my-auto max-h-[90dvh] overflow-y-auto border border-rose-200 space-y-4 text-slate-900"
             >
               <div className="flex items-center gap-2 text-rose-600 font-bold text-base">
-                <span className="text-xl">🔒</span>
+                <Lock className="w-5 h-5 shrink-0" strokeWidth={2} />
                 <span>لوحة المطور الخاصة (Developer Console)</span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
@@ -1125,7 +1278,8 @@ export default function WorkstationQueuePage() {
                   disabled={deletingOrders || (developerPin !== '2026' && developerPin !== 'admin')}
                   className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-pill text-xs font-bold shadow-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
-                  {deletingOrders ? 'جاري الحذف...' : 'تأكيد الحذف النهائي 🗑️'}
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <span>{deletingOrders ? 'جاري الحذف...' : 'تأكيد الحذف النهائي'}</span>
                 </button>
               </div>
             </motion.div>
@@ -1179,10 +1333,13 @@ export default function WorkstationQueuePage() {
 
               {/* 1. Existing Tests with Delete Option */}
               <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
-                <span className="text-xs font-bold text-slate-900 block flex items-center justify-between">
-                  <span>📋 التحاليل المسجلة حالياً في هذا الطلب:</span>
+                <span className="text-xs font-bold text-slate-900 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ClipboardList className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={2} />
+                    <span>التحاليل المسجلة حالياً في هذا الطلب:</span>
+                  </span>
                   <span className="text-[11px] text-slate-500 font-normal">
-                    (انقر زر [🗑️ حذف] لإلغاء أي فحص)
+                    (انقر زر الحذف لإلغاء أي فحص)
                   </span>
                 </span>
 
@@ -1200,15 +1357,17 @@ export default function WorkstationQueuePage() {
                           key={ot.id}
                           className="flex items-center gap-1.5 text-xs bg-white text-slate-800 border border-slate-200 px-2.5 py-1 rounded-pill font-medium shadow-2xs"
                         >
-                          <span>✓ {testLabel}</span>
+                          <Check className="w-3 h-3 text-emerald-600 shrink-0" strokeWidth={2.5} />
+                          <span>{testLabel}</span>
                           <button
                             type="button"
                             disabled={deletingTestId === ot.id}
                             onClick={() => handleRemoveTestFromOrder(ot.id)}
-                            className="ml-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-1 py-0.5 rounded text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
+                            className="ml-1 inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-1.5 py-0.5 rounded text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
                             title="حذف هذا التحليل من الطلب"
                           >
-                            {deletingTestId === ot.id ? '...' : '🗑️ حذف'}
+                            <Trash2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+                            <span>{deletingTestId === ot.id ? '...' : 'حذف'}</span>
                           </button>
                         </div>
                       );
@@ -1234,7 +1393,7 @@ export default function WorkstationQueuePage() {
                             key={c.id}
                             className="flex items-start gap-2 p-2 rounded-xl border bg-slate-100 text-slate-400 border-slate-200 text-xs opacity-70 cursor-not-allowed"
                           >
-                            <span>✓</span>
+                            <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" strokeWidth={2.5} />
                             <div>
                               <div>{c.name}</div>
                               {showArabicNames && c.nameAr && <div className="text-[10px]">{c.nameAr}</div>}

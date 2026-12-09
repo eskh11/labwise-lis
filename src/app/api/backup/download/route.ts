@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/auth';
 import {
   createEphemeralSnapshotBuffer,
   getSafeBackupFilePath,
@@ -9,6 +10,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const url = new URL(request.url);
     const live = url.searchParams.get('live') === '1';

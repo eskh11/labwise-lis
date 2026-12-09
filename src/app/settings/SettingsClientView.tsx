@@ -2,11 +2,34 @@
 
 import React, { useState, useRef } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import {
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  Database,
+  Download,
+  FileText,
+  FlaskConical,
+  Globe,
+  HardDrive,
+  Lock,
+  Pencil,
+  QrCode,
+  RefreshCw,
+  Save,
+  Search,
+  Settings,
+  Siren,
+  Upload,
+  User,
+  XCircle,
+} from 'lucide-react';
 import { MotionModal, springBouncy, springSmooth } from '@/components/ui/Motion';
 
 import BackupSettingsPanel, { type OAuthNotice } from './BackupSettingsPanel';
+import SecuritySettingsPanel from './SecuritySettingsPanel';
 
-type SettingsTabId = 'info' | 'catalog' | 'reports' | 'backup' | 'system';
+type SettingsTabId = 'info' | 'catalog' | 'reports' | 'backup' | 'security' | 'system';
 
 export default function SettingsClientView({
   initialSettings,
@@ -47,7 +70,7 @@ export default function SettingsClientView({
     show_arabic_in_report: settingsMap['show_arabic_in_report'] !== undefined ? settingsMap['show_arabic_in_report'] : 'true',
   });
 
-  const [statusMsg, setStatusMsg] = useState('');
+  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Test Edit Modal State
   const [showEditTestModal, setShowEditTestModal] = useState(false);
@@ -85,14 +108,14 @@ export default function SettingsClientView({
         body: JSON.stringify(form),
       });
       if (res.ok) {
-        setStatusMsg('✅ تم حفظ إعدادات المعمل وهوية التقارير بنجاح!');
-        setTimeout(() => setStatusMsg(''), 3500);
+        setStatusMsg({ type: 'success', text: 'تم حفظ إعدادات المعمل وهوية التقارير بنجاح!' });
+        setTimeout(() => setStatusMsg(null), 3500);
       } else {
-        setStatusMsg('❌ حدث خطأ أثناء حفظ الإعدادات');
+        setStatusMsg({ type: 'error', text: 'حدث خطأ أثناء حفظ الإعدادات' });
       }
     } catch (err) {
       console.error(err);
-      setStatusMsg('❌ خطأ في الاتصال بالخادم');
+      setStatusMsg({ type: 'error', text: 'خطأ في الاتصال بالخادم' });
     }
   };
 
@@ -153,8 +176,11 @@ export default function SettingsClientView({
           }))
         );
         setShowEditTestModal(false);
-        setStatusMsg(`✅ تم تحديث بيانات والمدى الطبيعي لتحليل ${updated.nameAr || updated.name} بنجاح!`);
-        setTimeout(() => setStatusMsg(''), 4000);
+        setStatusMsg({
+          type: 'success',
+          text: `تم تحديث بيانات والمدى الطبيعي لتحليل ${updated.nameAr || updated.name} بنجاح!`,
+        });
+        setTimeout(() => setStatusMsg(null), 4000);
       } else {
         alert('فشل حفظ بيانات التحليل');
       }
@@ -184,7 +210,7 @@ export default function SettingsClientView({
 
       const result = await res.json();
       if (res.ok) {
-        setStatusMsg(`✅ ${result.message}`);
+        setStatusMsg({ type: 'success', text: String(result.message || 'تم الاستيراد بنجاح') });
         const catRes = await fetch('/api/categories');
         if (catRes.ok) {
           const freshCats = await catRes.json();
@@ -228,17 +254,22 @@ export default function SettingsClientView({
         onChange={handleImportFile}
       />
 
-      {/* Tab Navigation */}
+      {/* Tab Navigation (Responsive Apple Light Glass Segmented Pill Bar — zero clipping) */}
       <LayoutGroup id="settings-tabs">
-        <div className="flex overflow-x-auto no-scrollbar border-b border-slate-200 gap-4 sm:gap-6">
+        <div
+          dir="rtl"
+          className="glass-panel p-1.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center gap-1.5"
+        >
           {[
-            { id: 'info' as const, label: '🏥 بيانات وهوية المعمل (Lab Identity)', badge: null },
-            { id: 'catalog' as const, label: '🧪 دليل التحاليل والمدى الطبيعي (Test Catalog)', badge: totalTestsCount },
-            { id: 'reports' as const, label: '📄 إعدادات التقارير والطباعة (Report Settings)', badge: null },
-            { id: 'backup' as const, label: '💾 النسخ الاحتياطي وGoogle Drive', badge: null },
-            { id: 'system' as const, label: '⚙️ النظام والاستيراد (System & Import)', badge: null },
+            { id: 'info' as const, Icon: Building2, label: 'بيانات المعمل', badge: null },
+            { id: 'catalog' as const, Icon: FlaskConical, label: 'دليل التحاليل', badge: totalTestsCount },
+            { id: 'reports' as const, Icon: FileText, label: 'إعدادات التقارير', badge: null },
+            { id: 'backup' as const, Icon: HardDrive, label: 'النسخ الاحتياطي', badge: null },
+            { id: 'security' as const, Icon: Lock, label: 'الأمان والمستخدمون', badge: null },
+            { id: 'system' as const, Icon: Settings, label: 'النظام والاستيراد', badge: null },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
+            const TabIcon = tab.Icon;
             return (
               <motion.button
                 key={tab.id}
@@ -246,22 +277,29 @@ export default function SettingsClientView({
                 whileTap={{ scale: 0.97 }}
                 transition={springBouncy}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative min-h-[44px] pb-3 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  isActive ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'
+                className={`relative min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 rounded-pill font-bold text-xs transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer flex-1 sm:flex-initial ${
+                  isActive ? 'text-white keep-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
                 }`}
               >
-                <span>{tab.label}</span>
-                {tab.badge !== null && (
-                  <span className="text-xs bg-slate-100 text-slate-700 font-mono px-2 py-0.5 rounded-full border shrink-0">
-                    {tab.badge}
-                  </span>
-                )}
                 {isActive && (
                   <motion.span
                     layoutId="settings-tab-indicator"
                     transition={springSmooth}
-                    className="absolute bottom-0 inset-x-0 h-0.5 bg-teal-600 rounded-full"
+                    className="absolute inset-0 brand-blue-pill rounded-pill shadow-brand-blue pointer-events-none"
                   />
+                )}
+                <TabIcon className="w-3.5 h-3.5 relative z-10 shrink-0" strokeWidth={2} />
+                <span className="relative z-10">{tab.label}</span>
+                {tab.badge !== null && (
+                  <span
+                    className={`relative z-10 text-[11px] font-mono px-2 py-0.5 rounded-full border shrink-0 ${
+                      isActive
+                        ? 'bg-white/20 text-white border-white/30'
+                        : 'bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
                 )}
               </motion.button>
             );
@@ -276,16 +314,25 @@ export default function SettingsClientView({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={springSmooth}
-            className="p-4 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-sm font-semibold shadow-xs"
+            className={`p-4 rounded-2xl text-sm font-semibold shadow-xs flex items-center gap-2 border ${
+              statusMsg.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                : 'bg-rose-50 text-rose-800 border-rose-300'
+            }`}
           >
-            {statusMsg}
+            {statusMsg.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
+            )}
+            <span>{statusMsg.text}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Tab 1: Lab Identity Form */}
       {activeTab === 'info' && (
-        <form onSubmit={handleSaveSettings} className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200/80 shadow-sm space-y-4">
+        <form onSubmit={handleSaveSettings} className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -372,7 +419,7 @@ export default function SettingsClientView({
                   aria-label="Enable Billing and Prices"
                   onClick={() => setForm({ ...form, enable_pricing: form.enable_pricing === 'true' ? 'false' : 'true' })}
                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    form.enable_pricing === 'true' ? 'bg-teal-600' : 'bg-slate-300'
+                    form.enable_pricing === 'true' ? 'bg-[#0071E3]' : 'bg-slate-300'
                   }`}
                 >
                   <span
@@ -403,7 +450,7 @@ export default function SettingsClientView({
                   aria-label="Show Arabic Test Names"
                   onClick={() => setForm({ ...form, show_arabic_test_names: form.show_arabic_test_names === 'true' ? 'false' : 'true' })}
                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    form.show_arabic_test_names === 'true' ? 'bg-teal-600' : 'bg-slate-300'
+                    form.show_arabic_test_names === 'true' ? 'bg-[#0071E3]' : 'bg-slate-300'
                   }`}
                 >
                   <span
@@ -437,9 +484,10 @@ export default function SettingsClientView({
               whileHover={{ scale: 1.02, y: -1 }}
               whileTap={{ scale: 0.96 }}
               transition={springBouncy}
-              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg text-sm shadow transition-colors"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 brand-blue-pill hover:brightness-105 text-white keep-white font-bold rounded-pill text-sm shadow-brand-blue transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
-              Save Changes / حفظ التعديلات
+              <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
+              <span>حفظ التعديلات</span>
             </motion.button>
           </div>
         </form>
@@ -449,23 +497,23 @@ export default function SettingsClientView({
       {activeTab === 'catalog' && (
         <div className="space-y-4">
           {/* Header Controls: Search, Filter, Export, Import */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="glass-panel p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             <div className="flex-1 relative min-w-0">
               <input
                 type="text"
                 placeholder="ابحث بالاسم العربي، الإنجليزي، أو كود التحليل (ALT, Creatinine, CBC...)..."
                 value={searchTest}
                 onChange={(e) => setSearchTest(e.target.value)}
-                className="w-full min-h-[44px] sm:min-h-[38px] pl-4 pr-10 py-2 text-base sm:text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                className="w-full min-h-[44px] sm:min-h-[38px] pl-4 pr-10 py-2 text-base sm:text-xs bg-white border border-slate-200 rounded-pill focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={selectedDeptFilter}
                 onChange={(e) => setSelectedDeptFilter(e.target.value)}
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3 py-2 text-base sm:text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-teal-500"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 text-base sm:text-xs border border-slate-200 rounded-pill bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-2xs font-medium text-slate-700"
               >
                 <option value="all">جميع الأقسام المخبرية</option>
                 <option value="hematology">أمراض الدم (Hematology)</option>
@@ -481,10 +529,11 @@ export default function SettingsClientView({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
                 transition={springBouncy}
-                className="min-h-[42px] sm:min-h-[38px] px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold border border-slate-300 transition-colors flex items-center gap-1 shadow-2xs whitespace-nowrap"
+                className="flex-1 sm:flex-initial min-h-[42px] sm:min-h-[38px] px-4 py-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-pill text-xs font-bold border border-slate-200/90 transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
                 title="تصدير نسخة كاملة من دليل التحاليل بصيغة JSON"
               >
-                <span>📥</span> تصدير الدليل
+                <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                <span>تصدير الدليل</span>
               </motion.a>
 
               <motion.button
@@ -494,10 +543,11 @@ export default function SettingsClientView({
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.95 }}
                 transition={springBouncy}
-                className="min-h-[42px] sm:min-h-[38px] px-3 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-xs font-bold border border-teal-300 transition-colors flex items-center gap-1 shadow-2xs whitespace-nowrap"
+                className="flex-1 sm:flex-initial min-h-[42px] sm:min-h-[38px] px-4 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-pill text-xs font-bold border border-blue-200/90 transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
                 title="استيراد دليل تحاليل من ملف JSON"
               >
-                <span>📤</span> {importing ? 'جاري الاستيراد...' : 'استيراد من ملف'}
+                <Upload className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                <span>{importing ? 'جاري الاستيراد...' : 'استيراد من ملف'}</span>
               </motion.button>
             </div>
           </div>
@@ -505,16 +555,16 @@ export default function SettingsClientView({
           {/* Test Categories & Tests Table */}
           <div className="space-y-4">
             {filteredCategories.map((cat) => (
-              <div key={cat.id} className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
-                <div className="bg-slate-50 px-4 sm:px-5 py-3 border-b flex flex-wrap justify-between items-center gap-2">
+              <div key={cat.id} className="glass-panel rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass overflow-hidden">
+                <div className="bg-slate-50/90 px-4 sm:px-5 py-3 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-2">
                   <div className="font-bold text-sm text-slate-800 flex flex-wrap items-center gap-2 min-w-0">
                     <span>{cat.name}</span>
-                    {cat.nameAr && <span className="text-teal-800 font-arabic font-bold">({cat.nameAr})</span>}
-                    <span className="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full font-mono whitespace-nowrap shrink-0">
+                    {cat.nameAr && <span className="text-blue-700 font-arabic font-bold">({cat.nameAr})</span>}
+                    <span className="text-xs bg-white text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200 font-mono whitespace-nowrap shrink-0">
                       {cat.tests.length} فحص
                     </span>
                   </div>
-                  <span className="text-xs bg-teal-100/80 text-teal-900 px-2.5 py-0.5 rounded font-mono uppercase font-bold whitespace-nowrap shrink-0">
+                  <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-mono uppercase font-bold whitespace-nowrap shrink-0">
                     {cat.department}
                   </span>
                 </div>
@@ -524,33 +574,33 @@ export default function SettingsClientView({
                   {cat.tests.map((t: any) => (
                     <div
                       key={t.id}
-                      className="p-3.5 rounded-xl border border-slate-200/90 bg-slate-50/50 space-y-2.5 flex flex-col justify-between"
+                      className="p-3.5 rounded-2xl border border-slate-200/90 bg-white space-y-2.5 flex flex-col justify-between shadow-2xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-mono font-bold text-xs text-teal-800" dir="ltr">
+                          <div className="font-mono font-bold text-xs text-blue-700" dir="ltr">
                             {t.code}
                           </div>
                           <div className="font-bold text-sm text-slate-900 mt-0.5 break-words">{t.name}</div>
-                          {t.nameAr && <div className="text-xs text-teal-800 font-arabic mt-0.5">{t.nameAr}</div>}
+                          {t.nameAr && <div className="text-xs text-blue-700 font-arabic mt-0.5">{t.nameAr}</div>}
                         </div>
-                        <span className="px-2 py-0.5 bg-white border border-slate-200 text-slate-700 rounded text-[11px] font-mono font-bold whitespace-nowrap shrink-0" dir="ltr">
+                        <span className="px-2.5 py-0.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-full text-[11px] font-mono font-bold whitespace-nowrap shrink-0" dir="ltr">
                           {t.price} EGP
                         </span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                        <span className="px-2 py-0.5 bg-white border border-slate-200 rounded font-mono whitespace-nowrap">
+                        <span className="px-2.5 py-0.5 bg-slate-50 border border-slate-200 rounded-full font-mono whitespace-nowrap">
                           {t.sampleType || 'blood'}
                         </span>
                         {t.unit && (
-                          <span className="px-2 py-0.5 bg-white border border-slate-200 rounded font-mono font-bold whitespace-nowrap" dir="ltr">
+                          <span className="px-2.5 py-0.5 bg-slate-50 border border-slate-200 rounded-full font-mono font-bold whitespace-nowrap" dir="ltr">
                             {t.unit}
                           </span>
                         )}
                       </div>
 
-                      <div className="text-[11px] font-mono text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 break-words" dir="ltr">
+                      <div className="text-[11px] font-mono text-slate-700 bg-slate-50/80 px-3 py-1.5 rounded-xl border border-slate-200 break-words" dir="ltr">
                         {t.referenceRanges && t.referenceRanges.length > 0
                           ? t.referenceRanges.map((r: any) => r.displayText).join(' | ')
                           : t.defaultValues || '—'}
@@ -561,9 +611,10 @@ export default function SettingsClientView({
                         whileTap={{ scale: 0.96 }}
                         transition={springBouncy}
                         onClick={() => openEditTestModal(t)}
-                        className="w-full min-h-[40px] px-3 py-1.5 bg-white hover:bg-teal-50 text-teal-700 border border-teal-300 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1"
+                        className="w-full min-h-[42px] px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/90 rounded-pill text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer whitespace-nowrap"
                       >
-                        ✏️ تعديل النورمال
+                        <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        <span>تعديل النورمال</span>
                       </motion.button>
                     </div>
                   ))}
@@ -586,12 +637,12 @@ export default function SettingsClientView({
                     <tbody className="divide-y divide-slate-100">
                       {cat.tests.map((t: any) => (
                         <tr key={t.id} className="hover:bg-slate-50/80 transition">
-                          <td className="py-2 px-4 font-mono font-bold text-teal-800 whitespace-nowrap" dir="ltr">
+                          <td className="py-2.5 px-4 font-mono font-bold text-blue-700 whitespace-nowrap" dir="ltr">
                             {t.code}
                           </td>
-                          <td className="py-2 px-4">
+                          <td className="py-2.5 px-4">
                             <div className="font-bold text-slate-800">{t.name}</div>
-                            {t.nameAr && <div className="text-[11px] text-teal-800 font-arabic">{t.nameAr}</div>}
+                            {t.nameAr && <div className="text-[11px] text-blue-700 font-arabic">{t.nameAr}</div>}
                           </td>
                           <td className="py-2 px-4 text-center whitespace-nowrap">
                             <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-mono">
@@ -609,16 +660,17 @@ export default function SettingsClientView({
                           <td className="py-2 px-4 text-center font-mono font-bold text-slate-800 whitespace-nowrap">
                             {t.price} EGP
                           </td>
-                          <td className="py-2 px-4 text-center whitespace-nowrap">
+                          <td className="py-2.5 px-4 text-center whitespace-nowrap">
                             <motion.button
                               type="button"
-                              whileHover={{ scale: 1.04 }}
-                              whileTap={{ scale: 0.94 }}
+                              whileHover={{ scale: 1.03 }}
+                              whileTap={{ scale: 0.95 }}
                               transition={springBouncy}
                               onClick={() => openEditTestModal(t)}
-                              className="min-h-[34px] px-2.5 py-1 bg-white hover:bg-teal-50 text-teal-700 border border-teal-300 rounded-lg text-xs font-bold transition-colors shadow-2xs hover:border-teal-500 whitespace-nowrap"
+                              className="h-8 px-3.5 bg-blue-50/90 hover:bg-[#0071E3] hover:text-white text-blue-700 border border-blue-200/90 hover:border-[#0071E3] rounded-pill text-xs font-bold transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                             >
-                              ✏️ تعديل النورمال
+                              <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                              <span>تعديل النورمال</span>
                             </motion.button>
                           </td>
                         </tr>
@@ -634,7 +686,7 @@ export default function SettingsClientView({
 
       {/* Tab: Report Settings (إعدادات التقارير والطباعة) */}
       {activeTab === 'reports' && (
-        <form onSubmit={handleSaveSettings} className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200/80 shadow-sm space-y-6">
+        <form onSubmit={handleSaveSettings} className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass space-y-6">
           <div>
             <h3 className="font-bold text-base text-slate-800">إعدادات التقارير والطباعة الطبية (Report & Print Settings)</h3>
             <p className="text-xs text-slate-500 mt-1">
@@ -647,12 +699,12 @@ export default function SettingsClientView({
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
               <div className="space-y-1 min-w-0">
                 <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                  <span>🚨</span>
+                  <Siren className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={2} />
                   <span>إظهار شارة النتائج الحرجة (CRITICAL Alert) في التقرير المطبوع</span>
                 </span>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
                   عند إلغاء التفعيل (الافتراضي والموصى به طبياً): تظهر القيم الحرجة باللون الأحمر مع الأسهم (↑ أو ↓) طبيعياً في التقرير المطبوع بدون الشارة الحمراء للـ CRITICAL، مع استمرار ظهور التنبيه الحرج داخل النظام لأخصائي المعمل.
-                  عند التفعيل: تُطبع شارة <strong className="text-red-700 font-mono">🚨 CRITICAL</strong> في التقرير الورقي بجانب النتيجة.
+                  عند التفعيل: تُطبع شارة <strong className="text-red-700 font-mono">CRITICAL</strong> في التقرير الورقي بجانب النتيجة.
                 </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer shrink-0 min-h-[36px]">
@@ -664,7 +716,7 @@ export default function SettingsClientView({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600 relative"></div>
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0071E3] relative"></div>
               </label>
             </div>
 
@@ -672,7 +724,7 @@ export default function SettingsClientView({
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
               <div className="space-y-1 min-w-0">
                 <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                  <span>📱</span>
+                  <QrCode className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
                   <span>إظهار رمز الاستجابة السريعة (QR Code) على التقرير</span>
                 </span>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
@@ -688,7 +740,7 @@ export default function SettingsClientView({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600 relative"></div>
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0071E3] relative"></div>
               </label>
             </div>
 
@@ -696,7 +748,7 @@ export default function SettingsClientView({
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
               <div className="space-y-1 min-w-0">
                 <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                  <span>🌐</span>
+                  <Globe className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
                   <span>إظهار الاسم العربي للتحاليل في التقرير بجانب الإنجليزي</span>
                 </span>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-xl">
@@ -712,7 +764,7 @@ export default function SettingsClientView({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600 relative"></div>
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0071E3] relative"></div>
               </label>
             </div>
 
@@ -746,15 +798,15 @@ export default function SettingsClientView({
             </div>
           </div>
 
-          <div className="pt-4 border-t flex justify-end">
+          <div className="pt-4 border-t border-slate-200/80 flex justify-end">
             <motion.button
               type="submit"
               whileHover={{ scale: 1.02, y: -1 }}
               whileTap={{ scale: 0.96 }}
               transition={springBouncy}
-              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-sm shadow transition-colors flex items-center justify-center gap-2"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 brand-blue-pill hover:brightness-105 text-white keep-white font-bold rounded-pill text-sm shadow-brand-blue transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
-              <span>💾</span>
+              <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>حفظ إعدادات التقارير والطباعة</span>
             </motion.button>
           </div>
@@ -764,18 +816,22 @@ export default function SettingsClientView({
       {/* Tab: Backup & Google Drive */}
       {activeTab === 'backup' && <BackupSettingsPanel oauthNotice={oauthNotice} />}
 
+      {/* Tab: Security & User Passwords */}
+      {activeTab === 'security' && <SecuritySettingsPanel />}
+
       {/* Tab 3: System & Backup */}
       {activeTab === 'system' && (
-        <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200/80 shadow-sm space-y-4">
+        <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass space-y-4">
           <h3 className="font-bold text-base text-slate-800">صيانة النظام واستيراد التحاليل (System & Backup)</h3>
           <p className="text-xs text-slate-500">
             يعمل نظام LabWise بشكل محلي ذاتي بالكامل (100% Self-Hosted) دون أي اشتراكات أو سيرفرات سحابية خارجية.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
               <h4 className="font-bold text-sm text-slate-800 flex items-center gap-1.5">
-                <span>🔄</span> استيراد وتصدير دليل التحاليل
+                <RefreshCw className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
+                <span>استيراد وتصدير دليل التحاليل</span>
               </h4>
               <p className="text-xs text-slate-500">
                 يمكنك تصدير كافة التحاليل والمدى الطبيعي والأسعار إلى ملف JSON كنسخة احتياطية، أو استيرادها على أي جهاز آخر.
@@ -787,9 +843,10 @@ export default function SettingsClientView({
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.95 }}
                   transition={springBouncy}
-                  className="min-h-[40px] sm:min-h-[34px] inline-flex items-center px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg shadow transition-colors whitespace-nowrap"
+                  className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs transition-colors whitespace-nowrap"
                 >
-                  📥 تصدير الدليل (JSON)
+                  <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <span>تصدير الدليل (JSON)</span>
                 </motion.a>
                 <motion.button
                   type="button"
@@ -797,16 +854,18 @@ export default function SettingsClientView({
                   whileTap={{ scale: 0.95 }}
                   transition={springBouncy}
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[40px] sm:min-h-[34px] inline-flex items-center px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-lg shadow transition-colors whitespace-nowrap"
+                  className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 brand-blue-pill hover:brightness-105 text-white keep-white text-xs font-bold rounded-pill shadow-brand-blue transition-all whitespace-nowrap cursor-pointer"
                 >
-                  📤 استيراد ملف (JSON)
+                  <Upload className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <span>استيراد ملف (JSON)</span>
                 </motion.button>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
               <h4 className="font-bold text-sm text-slate-800 flex items-center gap-1.5">
-                <span>💾</span> قاعدة بيانات المعمل
+                <Database className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
+                <span>قاعدة بيانات المعمل</span>
               </h4>
               <p className="text-xs text-slate-500">
                 قاعدة البيانات المحلية: <code className="bg-slate-200 px-1 py-0.5 rounded font-mono text-[11px]">labwise/prisma/dev.db</code>
@@ -817,7 +876,7 @@ export default function SettingsClientView({
               <button
                 type="button"
                 onClick={() => setActiveTab('backup')}
-                className="mt-1 min-h-[40px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition-colors"
+                className="mt-1 min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-pill brand-blue-pill hover:brightness-105 text-white keep-white text-xs font-bold shadow-brand-blue transition-all whitespace-nowrap cursor-pointer"
               >
                 <span>إدارة النسخ الاحتياطي وGoogle Drive</span>
                 <span>→</span>
@@ -840,7 +899,8 @@ export default function SettingsClientView({
             <div className="flex justify-between items-center gap-3 border-b pb-2.5">
               <div className="min-w-0">
                 <h3 className="font-bold text-base text-slate-800 flex items-center gap-1.5">
-                  <span>✏️</span> تعديل بيانات والمدى الطبيعي للتحليل
+                  <Pencil className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
+                  <span>تعديل بيانات والمدى الطبيعي للتحليل</span>
                 </h3>
                 <p className="text-xs text-slate-500">
                   كود الفحص: <span className="font-mono font-bold text-teal-800">{editingTest.code}</span>
@@ -945,8 +1005,9 @@ export default function SettingsClientView({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      👨 الذكور (Male):
+                    <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-700 mb-1">
+                      <User className="w-3 h-3 text-blue-600 shrink-0" strokeWidth={2} />
+                      <span>الذكور (Male):</span>
                     </label>
                     <div className="flex items-center gap-1.5">
                       <input
@@ -970,8 +1031,9 @@ export default function SettingsClientView({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                      👩 الإناث (Female):
+                    <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-700 mb-1">
+                      <User className="w-3 h-3 text-pink-600 shrink-0" strokeWidth={2} />
+                      <span>الإناث (Female):</span>
                     </label>
                     <div className="flex items-center gap-1.5">
                       <input
@@ -1023,14 +1085,14 @@ export default function SettingsClientView({
                 />
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2.5 border-t">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2.5 border-t border-slate-200">
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.96 }}
                   transition={springBouncy}
                   onClick={() => setShowEditTestModal(false)}
-                  className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 border rounded-lg text-xs text-slate-600 hover:bg-slate-50 font-medium transition-colors"
+                  className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 bg-white border border-slate-200 rounded-pill text-xs text-slate-600 hover:bg-slate-50 font-bold transition-colors whitespace-nowrap cursor-pointer"
                 >
                   إلغاء
                 </motion.button>
@@ -1040,7 +1102,7 @@ export default function SettingsClientView({
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.96 }}
                   transition={springBouncy}
-                  className="min-h-[44px] sm:min-h-[36px] px-5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold shadow transition-colors"
+                  className="min-h-[44px] sm:min-h-[36px] px-5 py-1.5 brand-blue-pill hover:brightness-105 text-white keep-white rounded-pill text-xs font-bold shadow-brand-blue transition-all whitespace-nowrap cursor-pointer"
                 >
                   {savingTest ? 'جاري الحفظ...' : 'حفظ التعديلات'}
                 </motion.button>

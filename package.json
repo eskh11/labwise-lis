@@ -1,12 +1,13 @@
 {
   "name": "labwise",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "dev:https": "node scripts/https-proxy.js",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3000",
+    "start:https": "node scripts/start-secure-server.js",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "db:seed:all": "node prisma/bootstrap-seed.js"
@@ -19,6 +20,7 @@
     "html2canvas": "^1.4.1",
     "html5-qrcode": "^2.3.8",
     "jspdf": "^4.2.1",
+    "lucide-react": "^1.89.0",
     "next": "14.2.18",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",

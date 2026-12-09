@@ -36,6 +36,9 @@ export async function GET(request: Request) {
         createdAt: true,
         status: true,
         priority: true,
+        reportPrintedAt: true,
+        reportPrintedBy: true,
+        reportPrintCount: true,
         patient: {
           select: {
             id: true,
@@ -80,6 +83,9 @@ export async function GET(request: Request) {
           select: {
             id: true,
             flag: true,
+            resultValue: true,
+            printedAt: true,
+            printedValue: true,
           },
         },
       },

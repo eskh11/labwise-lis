@@ -4,6 +4,8 @@ import prisma from '@/lib/prisma';
 import { triggerBackgroundAutoUploadReport } from '@/lib/autoReportDrive';
 import { BACKUP_SETTING_KEYS, getBackupSettingsMap } from '@/lib/backupService';
 import { getPatientReportDriveStatus } from '@/lib/googleDriveBackup';
+import { hasEnteredResultValue } from '@/lib/reportHelpers';
+import { getOrderPrintStatusSummary } from '@/lib/reportPrintStatus';
 
 export async function POST(request: Request) {
   try {
@@ -18,19 +20,24 @@ export async function POST(request: Request) {
     }
 
     const validResults = results.filter(
-      (r: any) =>
-        r &&
-        r.testDefinitionId &&
-        r.resultValue !== undefined &&
-        r.resultValue !== null &&
-        r.resultValue !== ''
+      (r: any) => r && r.testDefinitionId && hasEnteredResultValue(r.resultValue)
     );
 
     const existingResults = await prisma.testResult.findMany({
       where: { orderId },
-      select: { id: true, testDefinitionId: true },
+      select: { id: true, testDefinitionId: true, resultValue: true, flag: true },
     });
-    const existingByTestId = new Map(existingResults.map((r) => [r.testDefinitionId, r.id]));
+    const existingByTestId = new Map(existingResults.map((r) => [r.testDefinitionId, r]));
+
+    const clearedResultIds = results
+      .filter(
+        (r: any) =>
+          r &&
+          r.testDefinitionId &&
+          !hasEnteredResultValue(r.resultValue) &&
+          existingByTestId.has(r.testDefinitionId)
+      )
+      .map((r: any) => existingByTestId.get(r.testDefinitionId)!.id);
 
     const ops = validResults.map((r: any) => {
       const parsedNumeric =
@@ -39,16 +46,26 @@ export async function POST(request: Request) {
         !Number.isNaN(parseFloat(r.numericValue))
           ? parseFloat(r.numericValue)
           : null;
-      const existingId = existingByTestId.get(r.testDefinitionId);
+      const existing = existingByTestId.get(r.testDefinitionId);
+      const nextVal = String(r.resultValue);
+      const nextFlag = r.flag || 'normal';
 
-      if (existingId) {
+      if (existing) {
+        const valueChanged = existing.resultValue !== nextVal;
+        const valueOrFlagChanged = valueChanged || existing.flag !== nextFlag;
         return prisma.testResult.update({
-          where: { id: existingId },
+          where: { id: existing.id },
           data: {
-            resultValue: String(r.resultValue),
+            resultValue: nextVal,
             numericValue: parsedNumeric,
-            flag: r.flag || 'normal',
+            flag: nextFlag,
             comment: r.comment || null,
+            ...(valueOrFlagChanged
+              ? { enteredAt: new Date(), alertNotifiedAt: null, alertNotifiedBy: null }
+              : {}),
+            ...(valueChanged
+              ? { printedAt: null, printedBy: null, printedValue: null }
+              : {}),
           },
         });
       }
@@ -57,26 +74,45 @@ export async function POST(request: Request) {
         data: {
           orderId,
           testDefinitionId: r.testDefinitionId,
-          resultValue: String(r.resultValue),
+          resultValue: nextVal,
           numericValue: parsedNumeric,
-          flag: r.flag || 'normal',
+          flag: nextFlag,
           comment: r.comment || null,
         },
       });
     });
 
+    const deleteClearedOp =
+      clearedResultIds.length > 0
+        ? [
+            prisma.testResult.deleteMany({
+              where: { id: { in: clearedResultIds } },
+            }),
+          ]
+        : [];
+
+    const hasRemainingResults =
+      validResults.length > 0 ||
+      existingResults.some((r) => !clearedResultIds.includes(r.id));
+
     await prisma.$transaction([
       ...ops,
+      ...deleteClearedOp,
       prisma.orderTest.updateMany({
         where: { orderId },
-        data: { status: 'completed' },
+        data: { status: hasRemainingResults ? 'completed' : 'pending' },
       }),
       prisma.order.update({
         where: { id: orderId },
-        data: {
-          status: 'completed',
-          completedAt: new Date(),
-        },
+        data: hasRemainingResults
+          ? {
+              status: 'completed',
+              completedAt: new Date(),
+            }
+          : {
+              status: 'registered',
+              completedAt: null,
+            },
       }),
     ]);
 
@@ -87,15 +123,19 @@ export async function POST(request: Request) {
     const mirrorDir = backupMap[BACKUP_SETTING_KEYS.LOCAL_MIRROR_DIR]?.trim() || '';
     const hasMirror = Boolean(mirrorDir && path.isAbsolute(mirrorDir));
     const urlPort = new URL(request.url).port;
+    const httpsProxyPort = process.env.HTTPS_PORT || '3443';
     const targetPort =
-      urlPort && urlPort !== '3443' ? urlPort : process.env.PORT || '3000';
+      urlPort && urlPort !== httpsProxyPort ? urlPort : process.env.PORT || '3000';
 
     if ((driveStatus.googleConnected || hasMirror) && validResults.length > 0) {
       triggerBackgroundAutoUploadReport(orderId, targetPort);
     }
 
+    const printSummary = await getOrderPrintStatusSummary(orderId);
+
     return NextResponse.json({
       success: true,
+      printSummary,
       count: validResults.length,
       driveAutoSync:
         driveStatus.googleConnected && validResults.length > 0

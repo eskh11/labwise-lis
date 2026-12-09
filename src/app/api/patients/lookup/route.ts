@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { decodeEgyptianNationalId } from '@/lib/nationalId';
+import { expandCompactSpecimenBarcode } from '@/lib/barcode128';
 
 const PATIENT_INCLUDE = {
   _count: {
@@ -29,7 +30,11 @@ function parseOrderFromScan(rawQuery: string): {
 
   // 2. Check exact order number or tube sticker barcode (`${orderNumber}-${tubeSuffix}`)
   const trimmed = rawQuery.trim();
-  const candidateOrderNumbers: string[] = [trimmed];
+  const candidateOrderNumbers: string[] = [
+    trimmed,
+    trimmed.toUpperCase(),
+    ...expandCompactSpecimenBarcode(trimmed),
+  ];
   let tubeSuffix: string | null = null;
 
   const lastDashIdx = trimmed.lastIndexOf('-');
@@ -38,6 +43,7 @@ function parseOrderFromScan(rawQuery: string): {
     const suffix = trimmed.slice(lastDashIdx + 1).trim();
     if (baseOrder && /^[A-Za-z0-9]{1,8}$/.test(suffix)) {
       candidateOrderNumbers.push(baseOrder);
+      candidateOrderNumbers.push(baseOrder.toUpperCase());
       tubeSuffix = suffix.toUpperCase();
     }
   }

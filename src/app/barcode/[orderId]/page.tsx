@@ -1,7 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import BarcodePrintClient, { type PreparedTubeLabel, type BarcodeOrderSummary } from './BarcodePrintClient';
-import { generateCode128Svg } from '@/lib/barcode128';
+import { buildCompactSpecimenBarcode, generateCode128Svg } from '@/lib/barcode128';
 
 export const dynamic = 'force-dynamic';
 
@@ -492,11 +492,16 @@ export default async function BarcodePage({
 
   const preparedTubes: PreparedTubeLabel[] = tubes.map((tube) => {
     const barcodeValue = `${order.orderNumber}-${tube.barcodeSuffix}`;
+    const barcodeScanValue = buildCompactSpecimenBarcode(order.orderNumber, barcodeValue);
     return {
       ...tube,
       id: tube.barcodeSuffix,
       barcodeValue,
-      barcodeSvg: generateCode128Svg(barcodeValue, 16, 1.05),
+      barcodeScanValue,
+      barcodeSvg: generateCode128Svg(barcodeScanValue, 64, 1, {
+        fillContainer: true,
+        quietZoneModules: 10,
+      }),
     };
   });
 

@@ -65,8 +65,9 @@ export async function POST(
     const contentType = request.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
       const urlPort = new URL(request.url).port;
+      const httpsProxyPort = process.env.HTTPS_PORT || '3443';
       const targetPort =
-        urlPort && urlPort !== '3443' ? urlPort : process.env.PORT || '3000';
+        urlPort && urlPort !== httpsProxyPort ? urlPort : process.env.PORT || '3000';
       const autoResult = await autoUploadOrderReportToDrive(order.id, targetPort);
       if (!autoResult.ok) {
         return NextResponse.json(

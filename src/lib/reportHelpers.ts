@@ -40,6 +40,56 @@ export function extractDailyOrderNumber(orderNumber: string): string {
   return Number.isNaN(num) ? orderNumber : String(num);
 }
 
+export function hasEnteredResultValue(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  const trimmed = String(value).trim();
+  return trimmed.length > 0 && trimmed !== '—';
+}
+
+export function isResultPrinted(result: {
+  resultValue?: unknown;
+  printedAt?: Date | string | null;
+  printedValue?: string | null;
+}): boolean {
+  if (!result?.printedAt) return false;
+  if (!hasEnteredResultValue(result.resultValue)) return false;
+  if (result.printedValue !== null && result.printedValue !== undefined) {
+    return String(result.resultValue) === String(result.printedValue);
+  }
+  return true;
+}
+
+export function summarizeOrderPrintState(order: {
+  reportPrintedAt?: Date | string | null;
+  reportPrintCount?: number | null;
+  testResults?: Array<{
+    resultValue?: unknown;
+    printedAt?: Date | string | null;
+    printedValue?: string | null;
+  }>;
+}) {
+  const enteredResults = (order.testResults || []).filter((r) =>
+    hasEnteredResultValue(r.resultValue)
+  );
+  const printedResultsCount = enteredResults.filter((r) => isResultPrinted(r)).length;
+  const unprintedCount = Math.max(0, enteredResults.length - printedResultsCount);
+  const isPrinted = Boolean(order.reportPrintedAt);
+
+  return {
+    isPrinted,
+    reportPrintedAt: order.reportPrintedAt
+      ? typeof order.reportPrintedAt === 'string'
+        ? order.reportPrintedAt
+        : order.reportPrintedAt.toISOString()
+      : null,
+    reportPrintCount: order.reportPrintCount ?? 0,
+    totalEnteredCount: enteredResults.length,
+    printedResultsCount,
+    unprintedCount,
+    hasNewUnprintedResults: isPrinted && unprintedCount > 0,
+  };
+}
+
 export function formatReportCategoryTitle(category: {
   code?: string;
   reportTitle?: string | null;

@@ -1,6 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
+import { FileText, Printer } from 'lucide-react';
 import BatchPrintClient from './BatchPrintClient';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
 import { buildReportCategoryGroups } from '@/lib/reportHelpers';
@@ -21,7 +22,9 @@ export default async function BatchReportPage({
   if (orderIds.length === 0) {
     return (
       <div className="text-center py-24 space-y-4">
-        <div className="text-4xl">📄</div>
+        <div className="inline-flex w-16 h-16 rounded-2xl bg-slate-100 text-slate-500 items-center justify-center mx-auto">
+          <FileText className="w-8 h-8" strokeWidth={1.8} />
+        </div>
         <h2 className="text-xl font-bold text-slate-800">لم يتم تحديد أي حالات للطباعة الجماعية</h2>
         <p className="text-xs text-slate-500">
           يرجى تحديد حالة واحدة أو أكثر من صفحة الورك ستيشن ثم الضغط على &quot;طباعة التقارير المحددة&quot;.
@@ -76,12 +79,12 @@ export default async function BatchReportPage({
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-20 md:pb-16">
       {/* Top Action Bar (Hidden in Print) */}
-      <div className="no-print bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:sticky md:top-4 z-40">
+      <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:sticky md:top-4 z-40">
         <div className="min-w-0">
           <h2 className="text-base font-bold text-slate-800 flex flex-wrap items-center gap-2">
-            <span>🖨️</span>
+            <Printer className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
             <span>الطباعة الجماعية للتقارير (Batch Print)</span>
-            <span className="bg-teal-100 text-teal-800 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+            <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
               {orders.length} تقارير طبية
             </span>
           </h2>
@@ -93,12 +96,15 @@ export default async function BatchReportPage({
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
           <Link
             href="/workstation"
-            className="min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="min-h-[42px] sm:min-h-[38px] px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs rounded-pill shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <span>←</span>
             <span>رجوع للورك ستيشن</span>
           </Link>
-          <BatchPrintClient count={orders.length} />
+          <BatchPrintClient
+            count={orders.length}
+            orderIds={orders.map((o) => o.id)}
+          />
         </div>
       </div>
 
@@ -141,7 +147,7 @@ export default async function BatchReportPage({
               showQrCodeInReport={showQrCodeInReport}
               showArabicInReport={showArabicInReport}
               wrapperClassName="print-report-item bg-white p-5 sm:p-8 md:p-12 rounded-2xl border border-slate-200 shadow-xl text-slate-900"
-              skipEmptyTests={false}
+              skipEmptyTests={true}
               showOrderStatus={true}
               bannerStyle="accent-pill"
               footerVariant="verified-batch"

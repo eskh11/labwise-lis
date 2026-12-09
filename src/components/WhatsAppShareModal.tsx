@@ -3,8 +3,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import {
+  AlertTriangle,
+  Check,
+  Clock,
+  Cloud,
+  Download,
+  MessageCircle,
+  Share2,
+  X,
+  Zap,
+} from 'lucide-react';
 import { MotionModal, springBouncy } from '@/components/ui/Motion';
-import { generateReportPdfBlob, triggerBlobDownload } from '@/lib/reportPdfClient';
+import {
+  buildSafeReportPdfFilename,
+  generateReportPdfBlob,
+  triggerBlobDownload,
+} from '@/lib/reportPdfClient';
 
 interface Props {
   patientName: string;
@@ -150,26 +165,52 @@ export default function WhatsAppShareModal({
       : `https://wa.me/?text=${encoded}`;
   };
 
-  const uploadPdfToDrive = async (): Promise<DriveShareInfo> => {
+  const getPreferredReportPdf = async (): Promise<{ blob: Blob; filename: string } | null> => {
+    const fallbackFilename = buildSafeReportPdfFilename(orderNumber, patientName);
+    try {
+      const res = await fetch(`/api/reports/${encodeURIComponent(orderId)}/pdf`, {
+        cache: 'no-store',
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/pdf')) {
+        const blob = await res.blob();
+        return { blob, filename: fallbackFilename };
+      }
+    } catch {
+      // Fall back to client-side html2canvas export
+    }
     const generated = await generateReportPdfBlob({ orderNumber, patientName });
+    return generated ? { blob: generated.blob, filename: generated.filename } : null;
+  };
 
-    let res: Response;
-    if (generated) {
-      const formData = new FormData();
-      formData.append(
-        'file',
-        new File([generated.blob], generated.filename, { type: 'application/pdf' })
-      );
-      res = await fetch(`/api/reports/${encodeURIComponent(orderId)}/share-drive`, {
-        method: 'POST',
-        body: formData,
-      });
-    } else {
-      res = await fetch(`/api/reports/${encodeURIComponent(orderId)}/share-drive`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autoRender: true }),
-      });
+  const uploadPdfToDrive = async (): Promise<DriveShareInfo> => {
+    let res = await fetch(`/api/reports/${encodeURIComponent(orderId)}/share-drive`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ autoRender: true }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => null);
+      // Only fall back to client PDF upload if headless browser is unavailable (and Google Drive is connected)
+      if (!errData?.needsGoogleAuth) {
+        const generated = await generateReportPdfBlob({ orderNumber, patientName });
+        if (generated) {
+          const formData = new FormData();
+          formData.append(
+            'file',
+            new File([generated.blob], generated.filename, { type: 'application/pdf' })
+          );
+          res = await fetch(`/api/reports/${encodeURIComponent(orderId)}/share-drive`, {
+            method: 'POST',
+            body: formData,
+          });
+        } else {
+          throw new Error(errData?.error || 'فشل رفع التقرير إلى Google Drive');
+        }
+      } else {
+        throw new Error(errData?.error || 'حساب Google Drive غير مرتبط بعد.');
+      }
     }
 
     const data = await res.json();
@@ -226,7 +267,7 @@ export default function WhatsAppShareModal({
     if (waWindow) {
       try {
         waWindow.document.write(
-          '<!doctype html><html dir="rtl"><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;color:#0f172a;background:#f8fafc;"><div>⏳ جاري تجهيز ورفع ملف التقرير PDF على Google Drive وفتح واتساب تلقائياً...</div></body></html>'
+          '<!doctype html><html dir="rtl"><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;height:100vh;color:#0f172a;background:#f8fafc;"><span style="width:18px;height:18px;border:2px solid #2563eb;border-top-color:transparent;border-radius:9999px;display:inline-block;animation:s 0.8s linear infinite;"></span><span>جاري تجهيز ورفع ملف التقرير PDF على Google Drive وفتح واتساب تلقائياً...</span><style>@keyframes s{to{transform:rotate(360deg)}}</style></body></html>'
         );
       } catch {
         // ignore cross-origin restrictions if any
@@ -261,7 +302,7 @@ export default function WhatsAppShareModal({
     setSuccessMsg(null);
     setDownloadingPdf(true);
     try {
-      const generated = await generateReportPdfBlob({ orderNumber, patientName });
+      const generated = await getPreferredReportPdf();
       if (!generated) {
         throw new Error('تعذر توليد ملف التقرير PDF');
       }
@@ -281,7 +322,7 @@ export default function WhatsAppShareModal({
     setSuccessMsg(null);
     setSharingNative(true);
     try {
-      const generated = await generateReportPdfBlob({ orderNumber, patientName });
+      const generated = await getPreferredReportPdf();
       if (!generated) {
         throw new Error('تعذر توليد ملف PDF');
       }
@@ -333,7 +374,7 @@ export default function WhatsAppShareModal({
         }}
         className="min-h-[42px] sm:min-h-[36px] px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-pill shadow transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
       >
-        <span className="text-base">💬</span>
+        <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
         <span>Send WhatsApp</span>
       </motion.button>
 
@@ -346,7 +387,7 @@ export default function WhatsAppShareModal({
           {/* Modal Header */}
           <div className="bg-emerald-700 text-white p-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xl shrink-0">💬</span>
+              <MessageCircle className="w-5 h-5 shrink-0" strokeWidth={2} />
               <div className="min-w-0">
                 <h3 className="font-bold text-sm sm:text-base keep-white">Send PDF Report via WhatsApp</h3>
                 <p className="text-[11px] sm:text-xs text-emerald-100 font-arabic keep-white">
@@ -360,9 +401,9 @@ export default function WhatsAppShareModal({
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => setIsOpen(false)}
-              className="w-10 h-10 rounded-full hover:bg-white/10 text-emerald-100 hover:text-white font-bold text-lg flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-full hover:bg-white/10 text-emerald-100 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
-              ✕
+              <X className="w-4 h-4" strokeWidth={2.2} />
             </motion.button>
           </div>
 
@@ -380,14 +421,16 @@ export default function WhatsAppShareModal({
             </div>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
-                ⚠️ {errorMsg}
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" strokeWidth={2} />
+                <span>{errorMsg}</span>
               </div>
             )}
 
             {successMsg && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
-                ✓ {successMsg}
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-1.5">
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={2.5} />
+                <span>{successMsg}</span>
               </div>
             )}
 
@@ -395,7 +438,7 @@ export default function WhatsAppShareModal({
             <div className="p-3.5 rounded-xl border border-sky-200 bg-sky-50/70 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <span>☁️</span>
+                  <Cloud className="w-4 h-4 text-sky-600 shrink-0" strokeWidth={2} />
                   <span>رابط Google Drive للتقرير (يعمل للمريض من أي مكان)</span>
                 </div>
                 {googleConnected === true ? (
@@ -413,23 +456,26 @@ export default function WhatsAppShareModal({
               </div>
 
               {autoUploadingInBg && !driveShare?.webViewLink && (
-                <div className="text-[11px] font-semibold text-sky-700 bg-white border border-sky-200 rounded-lg px-2.5 py-1.5">
-                  ⏳ جاري الرفع التلقائي من عملية الحفظ الأخيرة...
+                <div className="text-[11px] font-semibold text-sky-700 bg-white border border-sky-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <span>جاري الرفع التلقائي من عملية الحفظ الأخيرة...</span>
                 </div>
               )}
 
               {driveShare?.webViewLink ? (
                 <div className="bg-white border border-emerald-200 rounded-lg p-2.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-emerald-700">
-                      ✓ رابط الـ PDF جاهز ومضاف للرسالة:
+                    <span className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                      <span>رابط الـ PDF جاهز ومضاف للرسالة:</span>
                     </span>
                     <button
                       type="button"
                       onClick={handleCopyDriveLink}
-                      className="min-h-[36px] text-[11px] font-semibold px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[36px] text-[11px] font-semibold px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1"
                     >
-                      {copiedLink ? '✓ تم نسخ الرابط' : 'نسخ الرابط'}
+                      {copiedLink && <Check className="w-3 h-3 text-emerald-600 shrink-0" strokeWidth={2.5} />}
+                      <span>{copiedLink ? 'تم نسخ الرابط' : 'نسخ الرابط'}</span>
                     </button>
                   </div>
                   <a
@@ -455,7 +501,7 @@ export default function WhatsAppShareModal({
                   onClick={handleUploadPdfToDrive}
                   className="w-full sm:w-auto sm:flex-1 min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
-                  <span>☁️</span>
+                  <Cloud className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                   <span>
                     {uploadingDrive
                       ? 'جاري تجهيز ورفع الـ PDF...'
@@ -472,7 +518,7 @@ export default function WhatsAppShareModal({
                   className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   title="تنزيل ملف PDF لإرفاقه يدوياً في واتساب ويب"
                 >
-                  <span>⬇️</span>
+                  <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                   <span>{downloadingPdf ? 'جاري التحميل...' : 'تنزيل PDF لإرفاقه'}</span>
                 </button>
 
@@ -483,7 +529,7 @@ export default function WhatsAppShareModal({
                     onClick={handleNativeSharePdf}
                     className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    <span>📤</span>
+                    <Share2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                     <span>{sharingNative ? 'جاري المشاركة...' : 'مشاركة PDF مباشرة'}</span>
                   </button>
                 )}
@@ -514,9 +560,10 @@ export default function WhatsAppShareModal({
                 <button
                   type="button"
                   onClick={handleCopyMessage}
-                  className="min-h-[36px] px-2 text-xs text-emerald-600 hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                  className="min-h-[36px] px-2 text-xs text-emerald-600 hover:underline font-semibold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
                 >
-                  {copiedMsg ? '✓ تم نسخ الرسالة' : 'نسخ النص'}
+                  {copiedMsg && <Check className="w-3 h-3 shrink-0" strokeWidth={2.5} />}
+                  <span>{copiedMsg ? 'تم نسخ الرسالة' : 'نسخ النص'}</span>
                 </button>
               </div>
               <textarea
@@ -561,7 +608,7 @@ export default function WhatsAppShareModal({
                 onClick={handleOneClickUploadAndSendWhatsApp}
                 className="min-h-[44px] sm:min-h-[38px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-pill text-xs font-bold shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                <span>⚡</span>
+                <Zap className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
                 <span>
                   {autoSending
                     ? 'جاري الرفع وفتح واتساب...'

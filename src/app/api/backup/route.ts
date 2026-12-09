@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/auth';
 import { ensureBackupSchedulerStarted } from '@/lib/backupScheduler';
 import {
   BACKUP_SETTING_KEYS,
@@ -16,6 +17,8 @@ import { uploadBackupFileToGoogleDrive } from '@/lib/googleDriveBackup';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     ensureBackupSchedulerStarted();
     const status = await getBackupPublicStatus();
@@ -30,6 +33,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     ensureBackupSchedulerStarted();
     const body = await request.json().catch(() => ({}));

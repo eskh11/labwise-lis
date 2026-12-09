@@ -3,7 +3,50 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  Cloud,
+  Microscope,
+  Pencil,
+  Save,
+  Siren,
+  Trash2,
+  X,
+  XCircle,
+  Zap,
+} from 'lucide-react';
 import { MotionModal, springSmooth, springBouncy } from '@/components/ui/Motion';
+import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
+import {
+  hasEnteredResultValue,
+  isResultPrinted,
+  summarizeOrderPrintState,
+} from '@/lib/reportHelpers';
+
+interface SavedResultPrintMeta {
+  resultValue: string;
+  printedAt: string | null;
+  printedValue: string | null;
+}
+
+function buildSavedMetaMap(testResults: any[]): Record<string, SavedResultPrintMeta> {
+  const map: Record<string, SavedResultPrintMeta> = {};
+  for (const r of testResults || []) {
+    if (!r?.testDefinitionId) continue;
+    map[r.testDefinitionId] = {
+      resultValue: r.resultValue ?? '',
+      printedAt: r.printedAt
+        ? typeof r.printedAt === 'string'
+          ? r.printedAt
+          : r.printedAt.toISOString()
+        : null,
+      printedValue: r.printedValue ?? null,
+    };
+  }
+  return map;
+}
 
 export default function ResultEntryForm({ order }: { order: any }) {
   const router = useRouter();
@@ -41,8 +84,17 @@ export default function ResultEntryForm({ order }: { order: any }) {
   });
 
   const [results, setResults] = useState(initialValues);
+  const [savedResultsMeta, setSavedResultsMeta] = useState<
+    Record<string, SavedResultPrintMeta>
+  >(() => buildSavedMetaMap(order.testResults));
+  const [printState, setPrintState] = useState(() => summarizeOrderPrintState(order));
   const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState('');
+  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    setSavedResultsMeta(buildSavedMetaMap(order.testResults));
+    setPrintState(summarizeOrderPrintState(order));
+  }, [order.testResults, order.reportPrintedAt, order.reportPrintCount]);
 
   // Modify tests modal state (Add / Delete)
   const [showModifyModal, setShowModifyModal] = useState(false);
@@ -243,7 +295,7 @@ export default function ResultEntryForm({ order }: { order: any }) {
   // Save all results to backend
   const handleSave = async () => {
     setSaving(true);
-    setSaveMessage('');
+    setSaveMessage(null);
     try {
       const payload = Object.entries(results).map(([testDefinitionId, data]) => ({
         testDefinitionId,
@@ -264,10 +316,23 @@ export default function ResultEntryForm({ order }: { order: any }) {
 
       if (res.ok) {
         const resData = await res.json().catch(() => ({}));
+        if (resData?.printSummary) {
+          setSavedResultsMeta(buildSavedMetaMap(resData.printSummary.testResults || []));
+          setPrintState({
+            isPrinted: Boolean(resData.printSummary.isPrinted),
+            reportPrintedAt: resData.printSummary.reportPrintedAt,
+            reportPrintCount: resData.printSummary.reportPrintCount ?? 0,
+            totalEnteredCount: resData.printSummary.totalEnteredCount ?? 0,
+            printedResultsCount: resData.printSummary.printedResultsCount ?? 0,
+            unprintedCount: resData.printSummary.unprintedCount ?? 0,
+            hasNewUnprintedResults: Boolean(resData.printSummary.hasNewUnprintedResults),
+          });
+        }
         if (resData?.driveAutoSync === 'queued') {
-          setSaveMessage(
-            '✅ تم حفظ النتائج بنجاح — ☁️ جاري رفع التقرير PDF تلقائياً على Google Drive...'
-          );
+          setSaveMessage({
+            type: 'success',
+            text: 'تم حفظ النتائج بنجاح — جاري رفع التقرير PDF تلقائياً على Google Drive...',
+          });
           // Poll briefly in background so the technician sees instant confirmation once Drive link is ready
           void (async () => {
             for (let attempt = 0; attempt < 8; attempt++) {
@@ -280,15 +345,17 @@ export default function ResultEntryForm({ order }: { order: any }) {
                 if (!stRes.ok) break;
                 const stData = await stRes.json();
                 if (!stData.inProgress && stData.cachedShare?.webViewLink) {
-                  setSaveMessage(
-                    '✅ تم حفظ النتائج ورفع التقرير تلقائياً على Google Drive (رابط الواتساب جاهز)'
-                  );
+                  setSaveMessage({
+                    type: 'success',
+                    text: 'تم حفظ النتائج ورفع التقرير تلقائياً على Google Drive (رابط الواتساب جاهز)',
+                  });
                   break;
                 }
                 if (!stData.inProgress && stData.lastError) {
-                  setSaveMessage(
-                    `✅ تم حفظ النتائج بنجاح (تعذر الرفع التلقائي لـ Drive: ${stData.lastError})`
-                  );
+                  setSaveMessage({
+                    type: 'success',
+                    text: `تم حفظ النتائج بنجاح (تعذر الرفع التلقائي لـ Drive: ${stData.lastError})`,
+                  });
                   break;
                 }
               } catch {
@@ -297,18 +364,84 @@ export default function ResultEntryForm({ order }: { order: any }) {
             }
           })();
         } else {
-          setSaveMessage('✅ Results saved successfully! / تم حفظ النتائج بنجاح');
+          setSaveMessage({
+            type: 'success',
+            text: 'Results saved successfully! / تم حفظ النتائج بنجاح',
+          });
         }
+        window.dispatchEvent(new CustomEvent('labwise-alerts-updated'));
         router.refresh();
       } else {
         const err = await res.json();
-        setSaveMessage('❌ Failed to save: ' + err.error);
+        setSaveMessage({ type: 'error', text: 'Failed to save: ' + err.error });
       }
     } catch (err: any) {
-      setSaveMessage('❌ Error: ' + err.message);
+      setSaveMessage({ type: 'error', text: 'Error: ' + err.message });
     } finally {
       setSaving(false);
     }
+  };
+
+  const isTestResultPrinted = (testId: string, currentVal: string) => {
+    const saved = savedResultsMeta[testId];
+    if (!saved) return false;
+    return isResultPrinted({
+      resultValue: currentVal,
+      printedAt: saved.printedAt,
+      printedValue: saved.printedValue,
+    });
+  };
+
+  const renderPrintMark = (testId: string, currentVal: string) => {
+    if (!hasEnteredResultValue(currentVal)) return null;
+    const saved = savedResultsMeta[testId];
+    if (isTestResultPrinted(testId, currentVal)) {
+      const printedLabel = saved?.printedAt
+        ? new Date(saved.printedAt).toLocaleString('ar-EG', {
+            month: 'numeric',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+      return (
+        <span
+          title={printedLabel ? `تمت طباعة هذه النتيجة في ${printedLabel}` : 'تمت طباعة هذه النتيجة'}
+          dir="rtl"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0"
+        >
+          <Check className="w-3 h-3 shrink-0" strokeWidth={2.5} />
+          <span>مطبوع</span>
+        </span>
+      );
+    }
+
+    if (printState.isPrinted) {
+      return (
+        <span
+          title="نتيجة جديدة أو معدلة لم تُطبع في آخر تقرير مطبوع"
+          dir="rtl"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0"
+        >
+          <span>●</span>
+          <span>جديد • لم يُطبع</span>
+        </span>
+      );
+    }
+
+    if (saved && saved.resultValue === currentVal) {
+      return (
+        <span
+          title="نتيجة محفوظة ولم يُطبع تقريرها بعد"
+          dir="rtl"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0"
+        >
+          <span>لم يُطبع</span>
+        </span>
+      );
+    }
+
+    return null;
   };
 
   // Check if any critical values exist in current results
@@ -329,7 +462,7 @@ export default function ResultEntryForm({ order }: { order: any }) {
             className="bg-red-600 text-white p-4 rounded-2xl shadow-xl border-2 border-red-700 flex items-center justify-between gap-4 animate-pulse"
           >
             <div className="flex items-center gap-3">
-              <span className="text-3xl">🚨</span>
+              <Siren className="w-7 h-7 shrink-0" strokeWidth={2} />
               <div>
                 <div className="font-black text-base tracking-wide keep-white">
                   تنبيه فوري: تم رصد نتائج حرجة (Critical / Panic Values)!
@@ -339,8 +472,9 @@ export default function ResultEntryForm({ order }: { order: any }) {
                 </div>
               </div>
             </div>
-            <span className="bg-white text-red-700 font-mono font-black text-xs px-3 py-1.5 rounded-lg shadow-sm shrink-0">
-              PANIC VALUE 🚨
+            <span className="bg-white text-red-700 font-mono font-black text-xs px-3 py-1.5 rounded-lg shadow-sm shrink-0 inline-flex items-center gap-1">
+              <span>PANIC VALUE</span>
+              <Siren className="w-3.5 h-3.5 shrink-0" strokeWidth={2.4} />
             </span>
           </motion.div>
         )}
@@ -353,34 +487,75 @@ export default function ResultEntryForm({ order }: { order: any }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={springSmooth}
-            className={`p-4 rounded-2xl text-sm font-semibold shadow-sm ${
-              saveMessage.includes('✅')
+            className={`p-4 rounded-2xl text-sm font-semibold shadow-sm flex items-center gap-2 ${
+              saveMessage.type === 'success'
                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                 : 'bg-red-50 text-red-800 border border-red-300'
             }`}
           >
-            {saveMessage}
+            {saveMessage.type === 'success' ? (
+              saveMessage.text.includes('Google Drive') ? (
+                <Cloud className="w-4 h-4 shrink-0 text-emerald-700" strokeWidth={2} />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" strokeWidth={2} />
+              )
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0 text-red-700" strokeWidth={2} />
+            )}
+            <span>{saveMessage.text}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Modify Tests Action Bar */}
-      <div className="glass-light-card p-4 rounded-2xl border border-white/95 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div className="text-xs text-slate-700">
-          <span className="font-bold text-slate-900">تحاليل هذا الطلب:</span>{' '}
-          <span className="font-mono font-bold text-blue-700">{order.orderTests.length}</span> باقات وفئات مسجلة
+      {/* Report Print Status & Modify Tests Action Bar */}
+      <div className="glass-panel p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ReportPrintStatusButton
+            orderId={order.id}
+            isPrinted={printState.isPrinted}
+            reportPrintedAt={printState.reportPrintedAt}
+            reportPrintCount={printState.reportPrintCount}
+            unprintedCount={printState.unprintedCount}
+            totalEnteredCount={printState.totalEnteredCount}
+            onStatusChanged={(updatedOrder) => {
+              setSavedResultsMeta(buildSavedMetaMap(updatedOrder.testResults || []));
+              setPrintState({
+                isPrinted: Boolean(updatedOrder.isPrinted),
+                reportPrintedAt: updatedOrder.reportPrintedAt,
+                reportPrintCount: updatedOrder.reportPrintCount ?? 0,
+                totalEnteredCount: updatedOrder.totalEnteredCount ?? 0,
+                printedResultsCount: updatedOrder.printedResultsCount ?? 0,
+                unprintedCount: updatedOrder.unprintedCount ?? 0,
+                hasNewUnprintedResults: Boolean(updatedOrder.hasNewUnprintedResults),
+              });
+              router.refresh();
+            }}
+          />
+
+          <div className="text-xs text-slate-600 flex flex-wrap items-center gap-2" dir="rtl">
+            <span>
+              <strong className="text-slate-900">التحاليل:</strong>{' '}
+              <span className="font-mono font-bold text-blue-700">{order.orderTests.length}</span> باقات
+            </span>
+            {printState.totalEnteredCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-semibold whitespace-nowrap">
+                مطبوع: {printState.printedResultsCount} / {printState.totalEnteredCount} نتيجة
+              </span>
+            )}
+          </div>
         </div>
+
         <motion.button
           type="button"
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.95 }}
           transition={springBouncy}
           onClick={openModifyModal}
-          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-pill shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[40px] sm:min-h-[36px] px-4 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/90 font-bold text-xs rounded-pill shadow-2xs transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           title="تعديل تحاليل الحالة (إضافة تحاليل جديدة أو حذف تحاليل مسجلة)"
         >
-          <span>✏️</span>
-          <span>تعديل التحاليل (إضافة / حذف تحاليل من الطلب)</span>
+          <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+          <span>تعديل تحاليل الطلب</span>
         </motion.button>
       </div>
 
@@ -395,7 +570,7 @@ export default function ResultEntryForm({ order }: { order: any }) {
             <div className="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
                 <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
-                  <span>🔬</span>
+                  <Microscope className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
                   {cat.name}
                   {showArabicNames && cat.nameAr && (
                     <span className="text-sm font-arabic font-normal text-slate-500">
@@ -413,10 +588,11 @@ export default function ResultEntryForm({ order }: { order: any }) {
                   whileTap={{ scale: 0.94 }}
                   transition={springBouncy}
                   onClick={() => handlePreFillCategory(cat)}
-                  className="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-pill border border-slate-300 shadow-xs transition-colors cursor-pointer"
+                  className="px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-pill border border-slate-300 shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
                   title="Auto-fills common negative/normal values"
                 >
-                  ⚡ Auto-Fill Normals / تعبئة الطبيعي
+                  <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" strokeWidth={2.2} />
+                  <span>Auto-Fill Normals / تعبئة الطبيعي</span>
                 </motion.button>
               </div>
             </div>
@@ -448,9 +624,10 @@ export default function ResultEntryForm({ order }: { order: any }) {
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className={`font-bold text-sm ${isCritical ? 'text-red-950 font-black' : 'text-slate-900'}`}>
-                          {test.name}
+                      <div className="min-w-0">
+                        <div className={`font-bold text-sm flex flex-wrap items-center gap-1.5 ${isCritical ? 'text-red-950 font-black' : 'text-slate-900'}`}>
+                          <span>{test.name}</span>
+                          {renderPrintMark(test.id, resData.value)}
                         </div>
                         {showArabicNames && test.nameAr && (
                           <div className="text-xs text-slate-500 font-arabic">{test.nameAr}</div>
@@ -458,7 +635,8 @@ export default function ResultEntryForm({ order }: { order: any }) {
                       </div>
                       {isCritical ? (
                         <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-red-600 text-white animate-pulse">
-                          🚨 CRITICAL {resData.flag === 'critical_high' ? '↑' : resData.flag === 'critical_low' ? '↓' : ''}
+                          <Siren className="w-3 h-3 shrink-0" strokeWidth={2.4} />
+                          <span>CRITICAL {resData.flag === 'critical_high' ? '↑' : resData.flag === 'critical_low' ? '↓' : ''}</span>
                         </span>
                       ) : resData.flag === 'high' ? (
                         <span className="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-300">
@@ -589,8 +767,9 @@ export default function ResultEntryForm({ order }: { order: any }) {
                       >
                         {/* Test Name */}
                         <td className="py-3 px-4">
-                          <div className={`font-semibold ${isCritical ? 'text-red-950 font-black' : 'text-slate-800'}`}>
-                            {test.name}
+                          <div className={`font-semibold flex flex-wrap items-center gap-1.5 ${isCritical ? 'text-red-950 font-black' : 'text-slate-800'}`}>
+                            <span>{test.name}</span>
+                            {renderPrintMark(test.id, resData.value)}
                           </div>
                           {showArabicNames && test.nameAr && (
                             <div className="text-xs text-slate-500 font-arabic">{test.nameAr}</div>
@@ -684,7 +863,7 @@ export default function ResultEntryForm({ order }: { order: any }) {
                         <td className="py-3 px-4 text-center">
                           {isCritical ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-red-600 text-white shadow-md animate-pulse tracking-wide">
-                              <span>🚨</span>
+                              <Siren className="w-3.5 h-3.5 shrink-0" strokeWidth={2.4} />
                               <span>
                                 CRITICAL {resData.flag === 'critical_high' ? '↑' : resData.flag === 'critical_low' ? '↓' : ''}
                               </span>
@@ -730,7 +909,7 @@ export default function ResultEntryForm({ order }: { order: any }) {
             disabled={saving}
             className="flex-1 sm:flex-none whitespace-nowrap shrink-0 min-h-[42px] px-4 sm:px-5 py-2.5 brand-blue-pill hover:brightness-105 text-white text-xs sm:text-sm font-bold rounded-pill shadow-brand-blue flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span>💾</span>
+            <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
             <span>{saving ? 'Saving...' : 'Save All Results / حفظ النتائج'}</span>
           </motion.button>
           <motion.button
@@ -769,18 +948,21 @@ export default function ResultEntryForm({ order }: { order: any }) {
                 whileTap={{ scale: 0.9 }}
                 transition={springBouncy}
                 onClick={() => setShowModifyModal(false)}
-                className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
               >
-                ×
+                <X className="w-4 h-4" strokeWidth={2.2} />
               </motion.button>
             </div>
 
             {/* Currently Registered Tests with Delete Button */}
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
-              <span className="text-xs font-bold text-slate-800 block flex items-center justify-between">
-                <span>📋 التحاليل المسجلة حالياً في هذا الطلب:</span>
+              <span className="text-xs font-bold text-slate-800 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <ClipboardList className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={2} />
+                  <span>التحاليل المسجلة حالياً في هذا الطلب:</span>
+                </span>
                 <span className="text-[11px] text-slate-400 font-normal">
-                  (انقر زر [🗑️ حذف] لإلغاء أي فحص)
+                  (انقر زر الحذف لإلغاء أي فحص)
                 </span>
               </span>
 
@@ -798,15 +980,17 @@ export default function ResultEntryForm({ order }: { order: any }) {
                         key={ot.id}
                         className="flex items-center gap-1.5 text-xs bg-white text-slate-800 border border-slate-300 px-2.5 py-1 rounded-pill font-medium shadow-2xs"
                       >
-                        <span>✓ {testLabel}</span>
+                        <Check className="w-3 h-3 text-emerald-600 shrink-0" strokeWidth={2.5} />
+                        <span>{testLabel}</span>
                         <button
                           type="button"
                           disabled={deletingTestId === ot.id}
                           onClick={() => handleRemoveTest(ot.id)}
-                          className="ml-1 text-red-500 hover:text-red-700 hover:bg-red-50 px-1 py-0.5 rounded text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
+                          className="ml-1 inline-flex items-center gap-1 text-red-500 hover:text-red-700 hover:bg-red-50 px-1.5 py-0.5 rounded text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
                           title="حذف هذا التحليل من الطلب"
                         >
-                          {deletingTestId === ot.id ? '...' : '🗑️ حذف'}
+                          <Trash2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          <span>{deletingTestId === ot.id ? '...' : 'حذف'}</span>
                         </button>
                       </div>
                     );
@@ -832,7 +1016,7 @@ export default function ResultEntryForm({ order }: { order: any }) {
                           key={c.id}
                           className="flex items-start gap-2 p-2 rounded-xl border bg-slate-100 text-slate-400 border-slate-200 text-xs opacity-60 cursor-not-allowed"
                         >
-                          <span>✓</span>
+                          <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" strokeWidth={2.5} />
                           <div>
                             <div>{c.name}</div>
                             {showArabicNames && c.nameAr && <div className="text-[10px]">{c.nameAr}</div>}

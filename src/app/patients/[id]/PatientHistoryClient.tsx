@@ -3,6 +3,13 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { LayoutGroup, motion } from 'framer-motion';
+import {
+  ClipboardList,
+  FlaskConical,
+  Pencil,
+  Printer,
+  TrendingUp,
+} from 'lucide-react';
 import { MotionModal, springBouncy, springSmooth } from '@/components/ui/Motion';
 
 interface ReferenceRange {
@@ -227,7 +234,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             onClick={() => setShowEditModal(true)}
             className="min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
           >
-            <span>✏️</span>
+            <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             <span>تعديل المريض / نقل لقسم</span>
           </motion.button>
           <motion.button
@@ -236,9 +243,10 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             whileTap={{ scale: 0.95 }}
             transition={springBouncy}
             onClick={() => window.print()}
-            className="min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+            className="min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
           >
-            🖨️ Print Cumulative Record
+            <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>Print Cumulative Record</span>
           </motion.button>
           <motion.div
             whileHover={{ scale: 1.03, y: -1 }}
@@ -347,11 +355,12 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
       <LayoutGroup id="patient-history-tabs">
         <div className="flex overflow-x-auto no-scrollbar border-b border-slate-200 gap-5 sm:gap-6 no-print">
           {[
-            { id: 'trends' as const, icon: '📈', label: 'Cumulative Trends & Progression (تتبع تطور التحاليل)' },
-            { id: 'timeline' as const, icon: '📋', label: 'Order Timeline & Reports (سجل الطلبات والتقارير)' },
-            { id: 'cultures' as const, icon: '🧫', label: 'Microbiology & Cultures (المزارع المعزولة)' },
+            { id: 'trends' as const, Icon: TrendingUp, label: 'Cumulative Trends & Progression (تتبع تطور التحاليل)' },
+            { id: 'timeline' as const, Icon: ClipboardList, label: 'Order Timeline & Reports (سجل الطلبات والتقارير)' },
+            { id: 'cultures' as const, Icon: FlaskConical, label: 'Microbiology & Cultures (المزارع المعزولة)' },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
+            const TabIcon = tab.Icon;
             return (
               <motion.button
                 key={tab.id}
@@ -363,7 +372,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
                   isActive ? 'text-teal-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <span>{tab.icon}</span>
+                <TabIcon className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>{tab.label}</span>
                 {isActive && (
                   <motion.span

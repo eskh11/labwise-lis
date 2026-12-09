@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { StaggerGrid, StaggerItem, springBouncy, springSmooth, easeApple } from '@/components/ui/Motion';
+import { BarChart3 } from 'lucide-react';
 
 interface Order {
   id: string;
@@ -128,7 +129,7 @@ export default function AnalyticsClient({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 shrink-0 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            📊
+            <BarChart3 className="w-5 h-5" strokeWidth={2} />
           </div>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Laboratory Analytics &amp; KPIs</h1>

@@ -1,6 +1,27 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Archive,
+  Calendar,
+  CalendarDays,
+  Check,
+  ClipboardList,
+  Clock,
+  Cloud,
+  Download,
+  Folder,
+  FolderOpen,
+  HardDrive,
+  KeyRound,
+  Link2,
+  MousePointerClick,
+  RefreshCw,
+  Save,
+  X,
+  Zap,
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export type BackupScheduleMode = 'manual' | 'daily' | 'weekly';
@@ -505,8 +526,8 @@ export default function BackupSettingsPanel({
       setBanner({
         type: 'success',
         message: data.email
-          ? `تم اختبار وربط Google Drive (${data.email}) بنجاح بالطريقة السريعة ⚡`
-          : 'تم اختبار وربط Google Drive بنجاح بالطريقة السريعة ⚡ (جاهز لرفع النسخ والتقارير الآن)',
+          ? `تم اختبار وربط Google Drive (${data.email}) بنجاح بالطريقة السريعة`
+          : 'تم اختبار وربط Google Drive بنجاح بالطريقة السريعة (جاهز لرفع النسخ والتقارير الآن)',
       });
     } catch (err: any) {
       setBanner({
@@ -588,17 +609,21 @@ export default function BackupSettingsPanel({
               : 'bg-red-50 text-red-800 border-red-200'
           }`}
         >
-          <span>
-            {banner.type === 'success' ? '✓ ' : '⚠️ '}
-            {banner.message}
+          <span className="inline-flex items-center gap-1.5">
+            {banner.type === 'success' ? (
+              <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+            )}
+            <span>{banner.message}</span>
           </span>
           <button
             type="button"
             aria-label="Close"
             onClick={() => setBanner(null)}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-xs opacity-70 hover:opacity-100 shrink-0"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-xs opacity-70 hover:opacity-100 shrink-0 cursor-pointer"
           >
-            ✕
+            <X className="w-4 h-4" strokeWidth={2.2} />
           </button>
         </div>
       )}
@@ -607,7 +632,10 @@ export default function BackupSettingsPanel({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5 min-w-0">
           <div className="text-xs font-semibold text-slate-500 flex items-center justify-between gap-2">
-            <span className="truncate">💾 قاعدة البيانات المحلية</span>
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <HardDrive className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={2} />
+              <span className="truncate">قاعدة البيانات المحلية</span>
+            </span>
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono whitespace-nowrap shrink-0">
               SQLite
             </span>
@@ -622,7 +650,10 @@ export default function BackupSettingsPanel({
 
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5 min-w-0">
           <div className="text-xs font-semibold text-slate-500 flex items-center justify-between gap-2">
-            <span className="truncate">⏱️ نظام النسخ الحالي</span>
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <Clock className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={2} />
+              <span className="truncate">نظام النسخ الحالي</span>
+            </span>
             <span
               className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
                 status?.schedule.mode === 'manual'
@@ -645,9 +676,12 @@ export default function BackupSettingsPanel({
 
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5 min-w-0">
           <div className="text-xs font-semibold text-slate-500 flex items-center justify-between gap-2">
-            <span className="truncate">☁️ Google Drive</span>
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <Cloud className="w-3.5 h-3.5 text-sky-600 shrink-0" strokeWidth={2} />
+              <span className="truncate">Google Drive</span>
+            </span>
             <span
-              className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
                 status?.googleDrive.connected
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                   : status?.googleDrive.localMirrorDir
@@ -655,13 +689,18 @@ export default function BackupSettingsPanel({
                   : 'bg-amber-50 text-amber-700 border border-amber-200'
               }`}
             >
-              {status?.googleDrive.connectionMethod === 'apps_script'
-                ? 'متصل (سريع ⚡)'
-                : status?.googleDrive.connectionMethod === 'oauth'
-                ? 'متصل (OAuth)'
-                : status?.googleDrive.localMirrorDir
-                ? 'مزامنة مجلد محلي'
-                : 'غير مرتبط'}
+              {status?.googleDrive.connectionMethod === 'apps_script' ? (
+                <>
+                  <Zap className="w-3 h-3 shrink-0" strokeWidth={2.2} />
+                  <span>متصل (سريع)</span>
+                </>
+              ) : status?.googleDrive.connectionMethod === 'oauth' ? (
+                'متصل (OAuth)'
+              ) : status?.googleDrive.localMirrorDir ? (
+                'مزامنة مجلد محلي'
+              ) : (
+                'غير مرتبط'
+              )}
             </span>
           </div>
           <div className="text-sm font-bold text-slate-900 truncate" dir="ltr">
@@ -697,7 +736,7 @@ export default function BackupSettingsPanel({
               disabled={actionBusy !== null}
               className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2"
             >
-              <span>💾</span>
+              <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>
                 {actionBusy === 'backup_now' ? 'جاري إنشاء النسخة...' : 'نسخة احتياطية الآن'}
               </span>
@@ -706,7 +745,7 @@ export default function BackupSettingsPanel({
               href="/api/backup/download?live=1"
               className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors flex items-center gap-2 border border-slate-200"
             >
-              <span>⬇️</span>
+              <Download className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>تحميل نسخة فورية (.db)</span>
             </a>
           </div>
@@ -718,25 +757,26 @@ export default function BackupSettingsPanel({
             [
               {
                 id: 'manual' as const,
-                icon: '🖱️',
+                Icon: MousePointerClick,
                 title: 'يدوي فقط (Manual)',
                 desc: 'يتم إنشاء النسخ الاحتياطية عند الضغط على الزر فقط بدون جدولة تلقائية.',
               },
               {
                 id: 'daily' as const,
-                icon: '📅',
+                Icon: Calendar,
                 title: 'تلقائي كل يوم (Daily)',
                 desc: 'نسخة احتياطية آلية يومياً في الساعة المحددة مع تنظيف النسخ الأقدم.',
               },
               {
                 id: 'weekly' as const,
-                icon: '🗓️',
+                Icon: CalendarDays,
                 title: 'تلقائي كل أسبوع (Weekly)',
                 desc: 'نسخة احتياطية آلية مرة كل أسبوع في اليوم والساعة المحددين.',
               },
             ] as const
           ).map((opt) => {
             const active = mode === opt.id;
+            const OptIcon = opt.Icon;
             return (
               <button
                 key={opt.id}
@@ -750,7 +790,7 @@ export default function BackupSettingsPanel({
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                    <span>{opt.icon}</span>
+                    <OptIcon className="w-4 h-4 text-sky-600 shrink-0" strokeWidth={2} />
                     <span>{opt.title}</span>
                   </span>
                   <span
@@ -846,9 +886,10 @@ export default function BackupSettingsPanel({
             type="button"
             onClick={handleSaveSchedule}
             disabled={actionBusy !== null}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            {actionBusy === 'save_schedule' ? 'جاري الحفظ...' : '✓ حفظ إعدادات الجدولة'}
+            {actionBusy !== 'save_schedule' && <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />}
+            <span>{actionBusy === 'save_schedule' ? 'جاري الحفظ...' : 'حفظ إعدادات الجدولة'}</span>
           </button>
         </div>
       </div>
@@ -858,7 +899,7 @@ export default function BackupSettingsPanel({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
-              <span>☁️</span>
+              <Cloud className="w-5 h-5 text-sky-600 shrink-0" strokeWidth={2} />
               <span>ربط Google Drive (النسخ السحابية + روابط تقارير واتساب التلقائية)</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -884,10 +925,18 @@ export default function BackupSettingsPanel({
               <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-emerald-900">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                 <span>Google Drive مرتبط وجاهز للمزامنة</span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
-                  {status.googleDrive.connectionMethod === 'apps_script'
-                    ? '⚡ Apps Script السريع'
-                    : '🔑 OAuth 2.0'}
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">
+                  {status.googleDrive.connectionMethod === 'apps_script' ? (
+                    <>
+                      <Zap className="w-3 h-3 shrink-0" strokeWidth={2.2} />
+                      <span>Apps Script السريع</span>
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound className="w-3 h-3 shrink-0" strokeWidth={2} />
+                      <span>OAuth 2.0</span>
+                    </>
+                  )}
                 </span>
               </div>
               {status.googleDrive.email && (
@@ -930,11 +979,14 @@ export default function BackupSettingsPanel({
                 type="button"
                 onClick={() => handleUploadToDrive()}
                 disabled={actionBusy !== null}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
-                {actionBusy === 'upload_latest'
-                  ? 'جاري الرفع لـ Drive...'
-                  : '☁️ رفع أحدث نسخة لـ Drive الآن'}
+                <Cloud className="w-4 h-4 shrink-0" strokeWidth={2} />
+                <span>
+                  {actionBusy === 'upload_latest'
+                    ? 'جاري الرفع لـ Drive...'
+                    : 'رفع أحدث نسخة لـ Drive الآن'}
+                </span>
               </button>
               <button
                 type="button"
@@ -951,8 +1003,11 @@ export default function BackupSettingsPanel({
         {/* Active Local Mirror Badge */}
         {status?.googleDrive.localMirrorDir && (
           <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="text-sky-900 min-w-0">
-              <span className="font-bold">📁 المزامنة المحلية التلقائية مفعّلة في: </span>
+            <div className="text-sky-900 min-w-0 flex flex-wrap items-center gap-1.5">
+              <span className="font-bold inline-flex items-center gap-1">
+                <Folder className="w-3.5 h-3.5 text-sky-600 shrink-0" strokeWidth={2} />
+                <span>المزامنة المحلية التلقائية مفعّلة في:</span>
+              </span>
               <code className="font-mono bg-white px-2 py-0.5 rounded border border-sky-200 break-all" dir="ltr">
                 {status.googleDrive.localMirrorDir}
               </code>
@@ -977,21 +1032,21 @@ export default function BackupSettingsPanel({
                 [
                   {
                     id: 'apps_script' as const,
-                    icon: '⚡',
+                    Icon: Zap,
                     badge: 'الأسهل والمُوصى به',
                     title: 'الربط السريع (Apps Script)',
                     desc: 'بدون Google Cloud أو Client ID — يدعم النسخ الاحتياطي + رابط واتساب PDF مباشرة.',
                   },
                   {
                     id: 'local_mirror' as const,
-                    icon: '📁',
+                    Icon: Folder,
                     badge: 'أوتوماتيك على الجهاز',
                     title: 'مجلد Drive للكمبيوتر',
                     desc: 'نسخ تلقائي داخل Google Drive Desktop / OneDrive بدون أي أكواد.',
                   },
                   {
                     id: 'oauth' as const,
-                    icon: '🔑',
+                    Icon: KeyRound,
                     badge: 'متقدم',
                     title: 'Google OAuth 2.0',
                     desc: 'للمطورين باستخدام Client ID و Client Secret من Google Cloud Console.',
@@ -999,6 +1054,7 @@ export default function BackupSettingsPanel({
                 ] as const
               ).map((tab) => {
                 const active = driveTab === tab.id;
+                const DriveTabIcon = tab.Icon;
                 return (
                   <button
                     key={tab.id}
@@ -1012,7 +1068,7 @@ export default function BackupSettingsPanel({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5 min-w-0">
-                        <span>{tab.icon}</span>
+                        <DriveTabIcon className="w-4 h-4 text-sky-600 shrink-0" strokeWidth={2} />
                         <span>{tab.title}</span>
                       </span>
                       <span
@@ -1036,8 +1092,9 @@ export default function BackupSettingsPanel({
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs text-slate-600 leading-relaxed">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-bold text-slate-900 text-sm">
-                      ⚡ خطوات الربط السريع في دقيقتين (مرة واحدة فقط — بدون Google Cloud Console):
+                    <div className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                      <Zap className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={2.2} />
+                      <span>خطوات الربط السريع في دقيقتين (مرة واحدة فقط — بدون Google Cloud Console):</span>
                     </div>
                     <button
                       type="button"
@@ -1084,9 +1141,14 @@ export default function BackupSettingsPanel({
                         <button
                           type="button"
                           onClick={handleCopyScriptCode}
-                          className="min-h-[34px] px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors"
+                          className="min-h-[34px] px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          {copiedScriptCode ? '✓ تم نسخ الكود بنجاح!' : '📋 نسخ الكود'}
+                          {copiedScriptCode ? (
+                            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                          ) : (
+                            <ClipboardList className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                          )}
+                          <span>{copiedScriptCode ? 'تم نسخ الكود بنجاح!' : 'نسخ الكود'}</span>
                         </button>
                       </div>
                       <pre
@@ -1121,7 +1183,7 @@ export default function BackupSettingsPanel({
                       disabled={actionBusy !== null}
                       className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors shrink-0 flex items-center justify-center gap-2 whitespace-nowrap"
                     >
-                      <span>⚡</span>
+                      <Zap className="w-4 h-4 shrink-0" strokeWidth={2} />
                       <span>
                         {actionBusy === 'connect_apps_script'
                           ? 'جاري الاختبار والربط...'
@@ -1137,14 +1199,15 @@ export default function BackupSettingsPanel({
             {driveTab === 'local_mirror' && (
               <div className="space-y-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
                 <div className="space-y-1">
-                  <div className="font-bold text-slate-900 text-sm">
-                    📁 المزامنة التلقائية مع مجلد Google Drive على الكمبيوتر (Google Drive for Desktop)
+                  <div className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                    <Folder className="w-4 h-4 text-sky-600 shrink-0" strokeWidth={2} />
+                    <span>المزامنة التلقائية مع مجلد Google Drive على الكمبيوتر (Google Drive for Desktop)</span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     عند تفعيل تطبيق Google Drive للكمبيوتر على الويندوز، اختر المجلد أو اكتب مساره وسيتم حفظ نسخة آلية من قاعدة البيانات (<code dir="ltr">.db</code>) وتقارير المرضى (<code dir="ltr">PDF</code>) داخله فور كل حفظ دون الحاجة لأي خطوات سحابية.
                   </p>
                   <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                    ملاحظة: المجلد المحلي لا يُنشئ رابط مشاركة خارجي لزر الواتساب بمفرده؛ للحصول على رابط واتساب مباشر للمريض استخدم تبويب &quot;الربط السريع ⚡&quot; (ويمكنك استخدام الطريقتين معاً).
+                    ملاحظة: المجلد المحلي لا يُنشئ رابط مشاركة خارجي لزر الواتساب بمفرده؛ للحصول على رابط واتساب مباشر للمريض استخدم تبويب &quot;الربط السريع&quot; (ويمكنك استخدام الطريقتين معاً).
                   </p>
                 </div>
 
@@ -1164,7 +1227,7 @@ export default function BackupSettingsPanel({
                               onClick={() => setLocalMirrorDir(suggested)}
                               className="min-h-[38px] px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
                             >
-                              <span>📂</span>
+                              <FolderOpen className="w-3.5 h-3.5 text-sky-600 shrink-0" strokeWidth={2} />
                               <span>{item.label}</span>
                             </button>
                           );
@@ -1190,11 +1253,14 @@ export default function BackupSettingsPanel({
                       type="button"
                       onClick={() => handleSaveLocalMirror()}
                       disabled={actionBusy !== null}
-                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-bold transition-colors shrink-0 whitespace-nowrap"
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-bold transition-colors shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      {actionBusy === 'save_local_mirror'
-                        ? 'جاري الحفظ...'
-                        : '💾 حفظ مجلد المزامنة'}
+                      {actionBusy !== 'save_local_mirror' && <Save className="w-4 h-4 shrink-0" strokeWidth={2} />}
+                      <span>
+                        {actionBusy === 'save_local_mirror'
+                          ? 'جاري الحفظ...'
+                          : 'حفظ مجلد المزامنة'}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -1236,9 +1302,12 @@ export default function BackupSettingsPanel({
                     <button
                       type="button"
                       onClick={() => handleCopy(localhostRedirectUri)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs shrink-0 inline-flex items-center gap-1 cursor-pointer"
                     >
-                      {copiedUri === localhostRedirectUri ? '✓ تم النسخ' : 'نسخ Redirect URI'}
+                      {copiedUri === localhostRedirectUri && (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={2.5} />
+                      )}
+                      <span>{copiedUri === localhostRedirectUri ? 'تم النسخ' : 'نسخ Redirect URI'}</span>
                     </button>
                   </div>
 
@@ -1295,18 +1364,19 @@ export default function BackupSettingsPanel({
                     type="button"
                     onClick={handleSaveGoogleConfig}
                     disabled={actionBusy !== null}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-sm font-semibold transition-colors"
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-sm font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    {actionBusy === 'save_gdrive_config' ? 'جاري الحفظ...' : '💾 حفظ مفاتيح OAuth'}
+                    {actionBusy !== 'save_gdrive_config' && <Save className="w-4 h-4 shrink-0" strokeWidth={2} />}
+                    <span>{actionBusy === 'save_gdrive_config' ? 'جاري الحفظ...' : 'حفظ مفاتيح OAuth'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleConnectGoogle}
                     disabled={actionBusy !== null}
-                    className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2"
+                    className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
                   >
-                    <span>🔗</span>
+                    <Link2 className="w-4 h-4 shrink-0" strokeWidth={2} />
                     <span>
                       {status?.googleDrive.connectionMethod === 'oauth'
                         ? 'إعادة ربط / تغيير حساب Google'
@@ -1335,15 +1405,18 @@ export default function BackupSettingsPanel({
           <button
             type="button"
             onClick={() => void fetchStatus()}
-            className="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg self-start sm:self-auto"
+            className="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg self-start sm:self-auto inline-flex items-center gap-1.5 cursor-pointer"
           >
-            🔄 تحديث القائمة
+            <RefreshCw className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>تحديث القائمة</span>
           </button>
         </div>
 
         {!status || status.backups.length === 0 ? (
           <div className="p-8 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 space-y-2">
-            <div className="text-2xl">🗄️</div>
+            <div className="inline-flex w-10 h-10 rounded-xl bg-slate-100 text-slate-400 items-center justify-center mx-auto">
+              <Archive className="w-5 h-5" strokeWidth={2} />
+            </div>
             <div className="text-sm font-semibold text-slate-700">
               لا توجد نسخ احتياطية محفوظة في المجلد حتى الآن
             </div>
@@ -1385,16 +1458,18 @@ export default function BackupSettingsPanel({
                       href={`/api/backup/download?file=${encodeURIComponent(b.name)}`}
                       className="min-h-[40px] flex-1 px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
                     >
-                      ⬇️ تحميل
+                      <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <span>تحميل</span>
                     </a>
                     {status.googleDrive.connected && (
                       <button
                         type="button"
                         onClick={() => handleUploadToDrive(b.name)}
                         disabled={actionBusy !== null}
-                        className="min-h-[40px] flex-1 px-3 py-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold whitespace-nowrap"
+                        className="min-h-[40px] flex-1 px-3 py-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        {actionBusy === `upload:${b.name}` ? 'جاري الرفع...' : '☁️ Drive'}
+                        <Cloud className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        <span>{actionBusy === `upload:${b.name}` ? 'جاري الرفع...' : 'Drive'}</span>
                       </button>
                     )}
                     {confirmDeleteFile === b.name ? (
@@ -1459,20 +1534,24 @@ export default function BackupSettingsPanel({
                         <div className="flex items-center justify-end gap-2">
                           <a
                             href={`/api/backup/download?file=${encodeURIComponent(b.name)}`}
-                            className="min-h-[34px] inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap"
+                            className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap"
                           >
-                            ⬇️ تحميل
+                            <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                            <span>تحميل</span>
                           </a>
                           {status.googleDrive.connected && (
                             <button
                               type="button"
                               onClick={() => handleUploadToDrive(b.name)}
                               disabled={actionBusy !== null}
-                              className="min-h-[34px] inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition-colors whitespace-nowrap"
+                              className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                             >
-                              {actionBusy === `upload:${b.name}`
-                                ? 'جاري الرفع...'
-                                : '☁️ رفع لـ Drive'}
+                              <Cloud className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                              <span>
+                                {actionBusy === `upload:${b.name}`
+                                  ? 'جاري الرفع...'
+                                  : 'رفع لـ Drive'}
+                              </span>
                             </button>
                           )}
                           {confirmDeleteFile === b.name ? (

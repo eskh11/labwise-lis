@@ -1,6 +1,6 @@
 /**
- * Pure TypeScript Code 128 (Subset B) SVG Generator
- * Generates standard, scannable Code-128 vector barcodes for thermal barcode printers and A4 labels.
+ * Pure TypeScript Code 128 (Auto Subset B + Subset C) SVG Generator
+ * Generates crisp, analyzer-grade Code-128 vector barcodes for thermal label printers and A4 labels.
  */
 
 // Code 128 pattern table (patterns of bars and spaces for values 0-106)
@@ -18,35 +18,135 @@ const CODE128_PATTERNS = [
   '114131', '311141', '411131', '211412', '211214', '211232', '2331112' // 106 is STOP pattern
 ];
 
+const CODE_C = 99;
+const CODE_B = 100;
 const START_B = 104;
+const START_C = 105;
 const STOP = 106;
 
-export function generateCode128Svg(text: string, height: number = 40, barWidth: number = 2): string {
-  if (!text) return '';
+export interface Code128SvgOptions {
+  /** Stretch bars vertically to fill container height while preserving horizontal bar/space ratios */
+  fillContainer?: boolean;
+  /** Quiet zone width on each side in narrow-bar modules (minimum 10 per ISO 15417 / analyzer specs) */
+  quietZoneModules?: number;
+}
 
-  const values: number[] = [START_B];
-  let checksum = START_B;
+/**
+ * Compresses standard LabWise order barcodes (`OBR-YYMMDD-NNN`) into a 10-digit
+ * pure numeric Code 128 Subset C payload (`YYMMDDNNNN`), halving module count (~110 modules)
+ * so narrow bars exceed analyzer optical minimums (>= 0.19 mm) on 40x25mm thermal labels.
+ */
+export function buildCompactSpecimenBarcode(orderNumber: string, fallbackBarcodeValue: string): string {
+  const match = String(orderNumber || '').trim().match(/^OBR-(\d{6})-(\d{1,4})$/i);
+  if (!match) return fallbackBarcodeValue;
+  const [, yymmdd, seq] = match;
+  return `${yymmdd}${seq.padStart(4, '0')}`;
+}
 
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i) - 32;
-    if (code >= 0 && code <= 95) {
-      values.push(code);
-      checksum += code * (i + 1);
+/**
+ * Expands a compact 9- or 10-digit specimen barcode (`YYMMDDNNN` / `YYMMDDNNNN`)
+ * back into candidate `OBR-YYMMDD-NNN` order numbers for analyzers and scanners.
+ */
+export function expandCompactSpecimenBarcode(code: string): string[] {
+  const match = String(code || '')
+    .trim()
+    .match(/^(\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(\d{3,4})$/);
+  if (!match) return [];
+  const [, yymmdd, seqDigits] = match;
+  const seqNum = parseInt(seqDigits, 10);
+  if (!Number.isFinite(seqNum) || seqNum <= 0) return [];
+  return Array.from(
+    new Set([`OBR-${yymmdd}-${String(seqNum).padStart(3, '0')}`, `OBR-${yymmdd}-${seqDigits}`])
+  );
+}
+
+function countConsecutiveDigits(text: string, start: number): number {
+  let count = 0;
+  for (let i = start; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    if (ch >= 48 && ch <= 57) {
+      count += 1;
+    } else {
+      break;
     }
   }
+  return count;
+}
 
-  const checkValue = checksum % 103;
-  values.push(checkValue);
+export function encodeCode128Values(text: string): number[] {
+  const sanitized = Array.from(text)
+    .filter((ch) => {
+      const c = ch.charCodeAt(0) - 32;
+      return c >= 0 && c <= 95;
+    })
+    .join('');
+
+  if (!sanitized) return [];
+
+  const initialDigits = countConsecutiveDigits(sanitized, 0);
+  let mode: 'B' | 'C' =
+    initialDigits >= 4 || (sanitized.length === 2 && initialDigits === 2) ? 'C' : 'B';
+
+  const values: number[] = [mode === 'C' ? START_C : START_B];
+  let i = 0;
+
+  while (i < sanitized.length) {
+    if (mode === 'C') {
+      const digits = countConsecutiveDigits(sanitized, i);
+      if (digits >= 2) {
+        values.push(parseInt(sanitized.slice(i, i + 2), 10));
+        i += 2;
+      } else {
+        values.push(CODE_B);
+        mode = 'B';
+      }
+      continue;
+    }
+
+    const digits = countConsecutiveDigits(sanitized, i);
+    const atEnd = i + digits === sanitized.length;
+    if ((digits >= 6 || (digits >= 4 && atEnd)) && !(digits % 2 === 1 && atEnd && digits >= 5)) {
+      values.push(CODE_C);
+      mode = 'C';
+      continue;
+    }
+
+    values.push(sanitized.charCodeAt(i) - 32);
+    i += 1;
+  }
+
+  let checksum = values[0];
+  for (let k = 1; k < values.length; k++) {
+    checksum += values[k] * k;
+  }
+
+  values.push(checksum % 103);
   values.push(STOP);
+  return values;
+}
+
+export function generateCode128Svg(
+  text: string,
+  height: number = 60,
+  barWidth: number = 1,
+  options: Code128SvgOptions = {}
+): string {
+  if (!text) return '';
+
+  const values = encodeCode128Values(text);
+  if (values.length === 0) return '';
 
   let patternString = '';
   for (const v of values) {
     patternString += CODE128_PATTERNS[v] || '';
   }
 
+  const quietModules = Math.max(10, options.quietZoneModules ?? 12);
+  const quietZone = quietModules * barWidth;
+
   // Convert pattern to bars (alternating bar and space)
   const rects: Array<{ x: number; width: number }> = [];
-  let currentX = 10; // Left quiet zone
+  let currentX = quietZone;
 
   for (let i = 0; i < patternString.length; i++) {
     const width = parseInt(patternString[i], 10) * barWidth;
@@ -57,11 +157,19 @@ export function generateCode128Svg(text: string, height: number = 40, barWidth: 
     currentX += width;
   }
 
-  const totalWidth = currentX + 10; // Right quiet zone
+  const totalWidth = currentX + quietZone;
 
   const svgRects = rects
-    .map((r) => `<rect x="${r.x}" y="0" width="${r.width}" height="${height}" fill="#000000" />`)
+    .map(
+      (r) =>
+        `<rect x="${r.x}" y="0" width="${r.width}" height="${height}" fill="#000000" shape-rendering="crispEdges" />`
+    )
     .join('');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${height}" class="w-full h-auto max-w-full" preserveAspectRatio="xMidYMid meet">${svgRects}</svg>`;
+  const svgClass = options.fillContainer
+    ? 'w-full h-full max-w-full block'
+    : 'w-full h-auto max-w-full block';
+  const preserveAspect = options.fillContainer ? 'none' : 'xMidYMid meet';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${height}" class="${svgClass}" preserveAspectRatio="${preserveAspect}" shape-rendering="crispEdges"><rect x="0" y="0" width="${totalWidth}" height="${height}" fill="#ffffff" />${svgRects}</svg>`;
 }

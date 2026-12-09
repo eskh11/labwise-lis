@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { springBouncy, springSmooth } from '@/components/ui/Motion';
+import { Check, FlaskConical, X, Zap } from 'lucide-react';
 
 interface Order {
   id: string;
@@ -265,7 +266,7 @@ export default function CultureClient({ initialOrders }: { initialOrders: Order[
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            🧫
+            <FlaskConical className="w-5 h-5" strokeWidth={2} />
           </div>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -432,7 +433,10 @@ export default function CultureClient({ initialOrders }: { initialOrders: Order[
                             : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
-                        ✓ Significant Growth (نمو بكتيري)
+                        <span className="inline-flex items-center justify-center gap-1.5">
+                          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                          <span>Significant Growth (نمو بكتيري)</span>
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -447,7 +451,10 @@ export default function CultureClient({ initialOrders }: { initialOrders: Order[
                             : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
-                        ✕ No Growth / Sterile (عقيم)
+                        <span className="inline-flex items-center justify-center gap-1.5">
+                          <X className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+                          <span>No Growth / Sterile (عقيم)</span>
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -572,7 +579,7 @@ export default function CultureClient({ initialOrders }: { initialOrders: Order[
                             onClick={() => handleRemoveAntibiotic(idx)}
                             className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-red-600 flex items-center justify-center shrink-0 cursor-pointer"
                           >
-                            ✕
+                            <X className="w-4 h-4" strokeWidth={2.2} />
                           </button>
                         </div>
 
@@ -731,7 +738,7 @@ export default function CultureClient({ initialOrders }: { initialOrders: Order[
                                 onClick={() => handleRemoveAntibiotic(idx)}
                                 className="w-8 h-8 rounded-full hover:bg-red-50 text-slate-400 hover:text-red-600 transition inline-flex items-center justify-center cursor-pointer"
                               >
-                                ✕
+                                <X className="w-4 h-4" strokeWidth={2.2} />
                               </button>
                             </td>
                           </tr>
@@ -775,9 +782,10 @@ export default function CultureClient({ initialOrders }: { initialOrders: Order[
                   <button
                     type="button"
                     onClick={generateDoctorComment}
-                    className="min-h-[36px] px-2.5 py-1 rounded-lg bg-teal-50 text-xs text-teal-700 hover:bg-teal-100 font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[36px] px-2.5 py-1 rounded-lg bg-teal-50 text-xs text-teal-700 hover:bg-teal-100 font-semibold whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    ⚡ Auto-Generate Comment
+                    <Zap className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    <span>Auto-Generate Comment</span>
                   </button>
                 </div>
                 <textarea

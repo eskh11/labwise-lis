@@ -1,8 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AuthSession } from '@/lib/auth';
+import { usePathname, useRouter } from 'next/navigation';
+import type { AuthSession } from '@/lib/authEdge';
 
 interface AuthContextType {
   user: AuthSession | null;
@@ -20,39 +20,62 @@ const AuthContext = createContext<AuthContextType>({
   hasRole: () => false,
 });
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthSession | null>(null);
-  const [loading, setLoading] = useState(true);
+export function AuthProvider({
+  children,
+  initialUser = null,
+  isInternalPdfRender = false,
+}: {
+  children: React.ReactNode;
+  initialUser?: AuthSession | null;
+  isInternalPdfRender?: boolean;
+}) {
+  const [user, setUser] = useState<AuthSession | null>(initialUser);
+  const [loading, setLoading] = useState(!initialUser && !isInternalPdfRender);
   const router = useRouter();
+  const pathname = usePathname();
 
-  // Load current user on initial mount
   useEffect(() => {
+    const hasPdfTokenInUrl =
+      typeof window !== 'undefined' &&
+      Boolean(pathname?.startsWith('/reports/')) &&
+      new URLSearchParams(window.location.search).has('__pdf_token');
+
+    if (isInternalPdfRender || hasPdfTokenInUrl) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
     async function loadUser() {
       try {
-        const res = await fetch('/api/auth/me');
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
+          if (cancelled) return;
           if (data.user) {
             setUser(data.user);
           } else {
-            // Default fallback to Admin for seamless demo experience
-            setUser({
-              id: 'demo-admin',
-              username: 'admin',
-              fullName: 'System Administrator',
-              fullNameAr: 'مدير النظام',
-              role: 'admin',
-            });
+            setUser(null);
+            if (pathname && pathname !== '/login') {
+              router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+            }
           }
+        } else if (!cancelled) {
+          setUser(null);
         }
       } catch (e) {
         console.error('Failed to load session:', e);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadUser();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [isInternalPdfRender, pathname, router]);
 
   const login = async (username: string, password = '') => {
     try {
@@ -78,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       setUser(null);
-      router.push('/login');
+      router.replace('/login');
       router.refresh();
     } catch (e) {
       console.error(e);
@@ -87,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const hasRole = (roles: string[]) => {
     if (!user) return false;
-    if (user.role === 'admin') return true; // Admin has all permissions
+    if (user.role === 'admin') return true;
     return roles.includes(user.role);
   };
 

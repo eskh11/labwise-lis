@@ -7,7 +7,7 @@ cls
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.PrefixOrigin -ne 'WellKnown'} | Select-Object -First 1 -ExpandProperty IPAddress); if($ip){$ip}else{'127.0.0.1'}"`) do set "LAN_IP=%%I"
 
 echo =========================================================================
-echo       LabWise LIS v1.0.0 - El-Obour Hospital Laboratory
+echo       LabWise LIS v1.1.0 - El-Obour Hospital Laboratory
 echo       El-Obour Laboratory Information System
 echo =========================================================================
 echo.
@@ -29,6 +29,8 @@ if not exist ".next" (
     call "%~dp0Install-LabWise.bat"
     exit /b %errorlevel%
 )
+
+powershell -NoProfile -Command "$envPath=Join-Path $PWD '.env'; $lines=if(Test-Path $envPath){Get-Content $envPath}else{@()}; if(-not ($lines | Where-Object {$_ -match '^\s*LABWISE_AUTH_SECRET\s*=\s*.{16,}'})){ $bytes=New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); $secret=([System.BitConverter]::ToString($bytes)-replace'-','').ToLower(); $lines=@($lines | Where-Object {$_ -notmatch '^\s*LABWISE_AUTH_SECRET\s*='}) + ('LABWISE_AUTH_SECRET=' + $secret); [System.IO.File]::WriteAllLines($envPath, [string[]]$lines) }"
 
 start http://localhost:3000
 call npm run start

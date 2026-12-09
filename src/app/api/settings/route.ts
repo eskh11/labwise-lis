@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import {
   RESTRICTED_SETTINGS_PREFIX,
   SECRET_SETTING_KEYS,
@@ -11,6 +12,8 @@ function isRestrictedSettingKey(key: string): boolean {
 }
 
 export async function GET() {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const settings = await prisma.labSetting.findMany({
       orderBy: { key: 'asc' },
@@ -23,6 +26,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     // body can be an array of { key, value, category } or a single object { [key]: value } or { key, value }

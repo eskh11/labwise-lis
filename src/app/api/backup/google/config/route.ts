@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/auth';
 import {
   BACKUP_SETTING_KEYS,
   deleteBackupSettings,
@@ -15,6 +16,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json().catch(() => ({}));
     const updates: Record<string, string> = {};

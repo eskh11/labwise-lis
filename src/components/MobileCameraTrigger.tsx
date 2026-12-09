@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Camera } from 'lucide-react';
 import { useIsMobileOrTablet } from '@/hooks/useIsMobileOrTablet';
 import { springBouncy } from '@/components/ui/Motion';
 import MobileCameraScannerModal, {
@@ -45,7 +46,7 @@ export default function MobileCameraTrigger({
         className={`min-h-[44px] px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white keep-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm whitespace-nowrap cursor-pointer ${className}`}
         aria-label={label}
       >
-        <span aria-hidden="true">📷</span>
+        <Camera className="w-4 h-4 shrink-0" strokeWidth={2.1} aria-hidden="true" />
         <span>{label}</span>
       </motion.button>
 

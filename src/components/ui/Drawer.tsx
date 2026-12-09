@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { X } from "lucide-react";
 import { springSmooth } from "./Motion";
 
 export interface DrawerProps {
@@ -71,7 +72,7 @@ export const Drawer: React.FC<DrawerProps> = ({
                   onClick={onClose}
                   className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
-                  ✕
+                  <X className="w-4 h-4" strokeWidth={2.2} />
                 </button>
               </div>
               {subtitle && <p className="text-xs sm:text-sm text-slate-500">{subtitle}</p>}

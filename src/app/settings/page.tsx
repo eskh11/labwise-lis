@@ -39,6 +39,7 @@ export default async function SettingsPage({
     requestedTab === 'backup' ||
     requestedTab === 'catalog' ||
     requestedTab === 'reports' ||
+    requestedTab === 'security' ||
     requestedTab === 'system' ||
     requestedTab === 'info'
       ? requestedTab
@@ -56,12 +57,19 @@ export default async function SettingsPage({
     : null;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-24 md:pb-16">
-      <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-800">Laboratory Settings & Test Catalog</h2>
-          <p className="text-xs text-slate-500 font-medium">
-            بيانات المعمل، إعدادات التقارير، النسخ الاحتياطي ودليل التحاليل الطبية — معمل مستشفي العبور
+    <div className="space-y-5 sm:space-y-6 max-w-6xl mx-auto pb-24 md:pb-16">
+      <div className="relative overflow-hidden glass-panel p-5 sm:p-6 md:p-7 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="relative z-10 space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Laboratory Settings &amp; Test Catalog
+            </h2>
+            <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+              معمل مستشفى العبور
+            </span>
+          </div>
+          <p className="text-xs text-slate-600 font-medium">
+            بيانات المعمل، إعدادات التقارير، النسخ الاحتياطي، ودليل التحاليل الطبية
           </p>
         </div>
       </div>

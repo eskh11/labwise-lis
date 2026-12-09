@@ -1,10 +1,14 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
+import { Tag } from 'lucide-react';
 import ReportPrintClient from './ReportPrintClient';
 import WhatsAppShareModal from '@/components/WhatsAppShareModal';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
-import { buildReportCategoryGroups } from '@/lib/reportHelpers';
+import {
+  buildReportCategoryGroups,
+  summarizeOrderPrintState,
+} from '@/lib/reportHelpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,15 +58,16 @@ export default async function OrderReportPage({
   }
 
   const categories = buildReportCategoryGroups(order.orderTests);
+  const printState = summarizeOrderPrintState(order);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-20 md:pb-16">
       {/* Action Bar (Hidden on print) */}
-      <div className="no-print bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+      <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/workstation/${order.id}`}
-            className="min-h-[40px] sm:min-h-[34px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition inline-flex items-center whitespace-nowrap"
+            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs transition inline-flex items-center whitespace-nowrap shrink-0"
           >
             ← Back to Workstation
           </Link>
@@ -82,14 +87,17 @@ export default async function OrderReportPage({
             )}
           />
           <ReportPrintClient
+            orderId={order.id}
             orderNumber={order.orderNumber}
             patientName={order.patient.name}
+            initialPrintState={printState}
           />
           <Link
             href={`/barcode/${order.id}`}
-            className="min-h-[42px] sm:min-h-[36px] px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition inline-flex items-center whitespace-nowrap"
+            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-pill shadow-xs transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            🏷️ Barcode Labels
+            <Tag className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>Barcode</span>
           </Link>
         </div>
       </div>

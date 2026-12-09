@@ -10,6 +10,29 @@ import {
   StaggerGrid,
   StaggerItem,
 } from '@/components/ui/Motion';
+import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowRight,
+  Building2,
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  FileText,
+  FlaskConical,
+  Microscope,
+  Printer,
+  Ruler,
+  Save,
+  Search,
+  Settings,
+  ShieldCheck,
+  Siren,
+  Wrench,
+  X,
+  Zap,
+} from 'lucide-react';
 
 export interface PreparedTubeLabel {
   id: string;
@@ -24,6 +47,7 @@ export interface PreparedTubeLabel {
   analyzer: string;
   barcodeSuffix: string;
   barcodeValue: string;
+  barcodeScanValue?: string;
   barcodeSvg: string;
 }
 
@@ -55,7 +79,7 @@ interface BarcodePrintClientProps {
 const MM_TO_PX = 3.7795275591;
 
 const PRESET_SIZES = [
-  { label: '40 × 25 مم ⭐ (Safe Zone)', w: 40, h: 25, s: 88, top: 2.0, side: 3.0, offset: 0 },
+  { label: '40 × 25 مم (Safe Zone)', w: 40, h: 25, s: 88, top: 2.0, side: 3.0, offset: 0 },
   { label: '50 × 25 مم', w: 50, h: 25, s: 95, top: 1.8, side: 4.5, offset: 0 },
   { label: '50 × 30 مم', w: 50, h: 30, s: 95, top: 2.0, side: 3.5, offset: 0 },
   { label: '60 × 40 مم', w: 60, h: 40, s: 100, top: 3.0, side: 4.0, offset: 0 },
@@ -118,12 +142,12 @@ function ThermalStickerCanvas({
     >
       <div className="print-barcode-inner w-full h-full flex flex-col justify-between select-none">
         {/* Line 1: Arabic Name Centered (auto-fitted to sticker width, never truncated with ellipsis) */}
-        <div className="w-full text-center pt-0 pb-[1px]" dir="rtl">
+        <div className="w-full text-center pt-0 pb-0" dir="rtl">
           <h3
-            className={`font-bold text-black text-center max-w-full py-[0.5px] ${
+            className={`font-bold text-black text-center max-w-full py-0 ${
               nameFit.wrap
-                ? 'whitespace-normal leading-[1.18] break-words'
-                : 'whitespace-nowrap leading-[1.35]'
+                ? 'whitespace-normal leading-[1.12] break-words'
+                : 'whitespace-nowrap leading-[1.22]'
             }`}
             style={{
               fontFamily: 'Tahoma, "Segoe UI", Arial, sans-serif',
@@ -134,43 +158,54 @@ function ThermalStickerCanvas({
           </h3>
         </div>
 
-        {/* Line 2: Demographics & Date/Time */}
+        {/* Line 2: Demographics, Optional Insurance ID & Date/Time */}
         <div
           dir="ltr"
-          className="flex justify-between items-center text-[6px] font-sans font-bold text-black leading-none px-0.5 mt-[0.5px] tracking-tight"
+          className="flex justify-between items-center gap-1 text-[5.8px] font-sans font-bold text-black leading-none px-0.5 tracking-tight"
         >
-          <span className="shrink-0">{orderSummary.demographicsStr}</span>
+          <span className="truncate min-w-0">
+            {orderSummary.demographicsStr}
+            {orderSummary.insuranceDisplay &&
+            orderSummary.insuranceDisplay !== orderSummary.orderNumber
+              ? ` · ${orderSummary.insuranceDisplay}`
+              : ''}
+          </span>
           <span className="font-mono text-right shrink-0 pr-0.5">
             {orderSummary.formattedDateTime}
           </span>
         </div>
 
         {/* Line 3: Dividing Rule */}
-        <div className="border-b-[1px] border-black my-[1px] w-full" />
+        <div className="border-b-[1px] border-black my-[0.5px] w-full" />
 
         {/* Line 4: Requested Tests */}
         <div
           dir="ltr"
-          className="text-left font-bold text-[7.5px] text-black font-sans leading-tight truncate px-0.5"
+          className="text-left font-bold text-[7px] text-black font-sans leading-none truncate px-0.5"
         >
           {tube.tests}
         </div>
 
-        {/* Line 5: Sharp Vector Code-128 Barcode */}
-        <div dir="ltr" className="py-[0.5px] flex justify-center items-center w-full overflow-hidden">
+        {/* Line 5: Analyzer-Grade Sharp Vector Code-128 Subset C Barcode (>= 0.27mm bars on 40x25mm, 10X Quiet Zones) */}
+        <div
+          dir="ltr"
+          className="flex-1 min-h-[30px] max-h-[42px] py-[1px] flex justify-center items-stretch w-full overflow-hidden bg-white"
+        >
           <div
-            className="w-full max-w-[98%] h-[15px] flex justify-center items-center overflow-hidden mx-auto"
+            className="w-full h-full flex justify-center items-stretch overflow-hidden mx-auto"
             dangerouslySetInnerHTML={{ __html: tube.barcodeSvg }}
           />
         </div>
 
-        {/* Line 6: Insurance/Order ID & Specimen Type */}
+        {/* Line 6: Scannable Barcode ID & Human-Readable Order ID */}
         <div
           dir="ltr"
-          className="flex justify-between items-center text-[7px] font-mono font-bold text-black leading-none px-0.5 mt-[0.5px]"
+          className="flex justify-between items-center text-[6px] font-mono font-bold text-black leading-none px-0.5 gap-1"
         >
-          <span className="tracking-tight truncate max-w-[60%] text-left">
-            {orderSummary.insuranceDisplay}
+          <span className="tracking-tight truncate max-w-[78%] text-left">
+            {tube.barcodeScanValue && tube.barcodeScanValue !== tube.barcodeValue
+              ? `${tube.barcodeScanValue} · ${tube.barcodeValue}`
+              : tube.barcodeValue}
           </span>
           <span className="font-black uppercase tracking-normal shrink-0 text-right pr-0.5">
             {tube.specimenType}
@@ -661,8 +696,9 @@ export default function BarcodePrintClient({
                     {tubes.length} {tubes.length === 1 ? 'ملصق' : 'ملصقات'}
                   </span>
                   {isStatPriority && (
-                    <span className="bg-rose-600 text-white keep-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs animate-pulse whitespace-nowrap shrink-0">
-                      🚨 {orderSummary.priority === 'stat' ? 'طوارئ STAT' : 'مستعجل Urgent'}
+                    <span className="inline-flex items-center gap-1 bg-rose-600 text-white keep-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs animate-pulse whitespace-nowrap shrink-0">
+                      <Siren className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+                      <span>{orderSummary.priority === 'stat' ? 'طوارئ STAT' : 'مستعجل Urgent'}</span>
                     </span>
                   )}
                 </div>
@@ -682,7 +718,7 @@ export default function BarcodePrintClient({
                 onClick={() => setShowSettingsModal(true)}
                 className="min-h-[40px] sm:min-h-[36px] px-3.5 py-2 bg-white/90 hover:bg-white text-slate-800 border border-slate-200/90 hover:border-blue-300 rounded-full text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>⚙️</span>
+                <Settings className="w-3.5 h-3.5 shrink-0 text-slate-600" strokeWidth={2} />
                 <span>ضبط المقاس ({widthMm}×{heightMm})</span>
               </motion.button>
 
@@ -694,7 +730,7 @@ export default function BarcodePrintClient({
                 onClick={() => setShowZebraGuide(true)}
                 className="min-h-[40px] sm:min-h-[36px] px-3.5 py-2 bg-amber-50/90 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <span>🛠️</span>
+                <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                 <span>دليل زيبرا</span>
               </motion.button>
 
@@ -703,7 +739,7 @@ export default function BarcodePrintClient({
                   href={`/workstation/${orderSummary.orderId}`}
                   className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/80 hover:bg-white text-slate-700 border border-slate-200 text-xs font-bold rounded-full transition-colors whitespace-nowrap"
                 >
-                  <span>🧪</span>
+                  <FlaskConical className="w-3.5 h-3.5 shrink-0 text-blue-600" strokeWidth={2} />
                   <span>إدخال النتائج</span>
                 </Link>
               </motion.div>
@@ -713,7 +749,7 @@ export default function BarcodePrintClient({
                   href={`/reports/${orderSummary.orderId}`}
                   className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/80 hover:bg-white text-slate-700 border border-slate-200 text-xs font-bold rounded-full transition-colors whitespace-nowrap"
                 >
-                  <span>📄</span>
+                  <FileText className="w-3.5 h-3.5 shrink-0 text-slate-600" strokeWidth={2} />
                   <span>التقرير</span>
                 </Link>
               </motion.div>
@@ -727,7 +763,7 @@ export default function BarcodePrintClient({
                 disabled={selectedTubes.length === 0}
                 className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] px-5 py-2 brand-blue-pill hover:brightness-105 disabled:opacity-50 text-white keep-white font-bold text-xs rounded-full shadow-brand-blue flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
-                <span>🖨️</span>
+                <Printer className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>
                   {selectedTubes.length === tubes.length
                     ? `طباعة كافة الملصقات (${tubes.length})`
@@ -764,8 +800,9 @@ export default function BarcodePrintClient({
                     MRN: {orderSummary.patientCode}
                   </span>
                   {orderSummary.department && (
-                    <span className="bg-teal-50 text-teal-800 border border-teal-200/70 px-2 py-0.5 rounded-full font-semibold">
-                      🏥 {orderSummary.department}
+                    <span className="inline-flex items-center gap-1 bg-teal-50 text-teal-800 border border-teal-200/70 px-2 py-0.5 rounded-full font-semibold">
+                      <Building2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+                      <span>{orderSummary.department}</span>
                     </span>
                   )}
                 </div>
@@ -781,8 +818,9 @@ export default function BarcodePrintClient({
                 <span className="text-slate-400">الرقم التأميني:</span>
                 <span className="font-mono font-bold text-blue-700">{orderSummary.insuranceDisplay}</span>
               </div>
-              <div className="bg-white/90 border border-slate-200/80 px-3 py-1.5 rounded-2xl font-mono text-[11px] font-semibold text-slate-600 shadow-2xs">
-                🕒 {orderSummary.formattedDateTime}
+              <div className="bg-white/90 border border-slate-200/80 px-3 py-1.5 rounded-2xl font-mono text-[11px] font-semibold text-slate-600 shadow-2xs inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" strokeWidth={2} />
+                <span>{orderSummary.formattedDateTime}</span>
               </div>
             </div>
           </div>
@@ -792,7 +830,10 @@ export default function BarcodePrintClient({
         <div className="glass-light-card rounded-[24px] p-3.5 border border-white/90 flex flex-wrap items-center justify-between gap-3">
           {/* Quick Size Presets */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-500 ml-1">📐 مقاس الاستيكر:</span>
+            <span className="text-[11px] font-bold text-slate-500 ml-1 inline-flex items-center gap-1">
+              <Ruler className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              <span>مقاس الاستيكر:</span>
+            </span>
             {PRESET_SIZES.map((preset) => {
               const active = widthMm === preset.w && heightMm === preset.h;
               return (
@@ -821,10 +862,11 @@ export default function BarcodePrintClient({
             <LayoutGroup id="barcode-print-mode">
               <div className="inline-flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/80 gap-0.5 max-w-full overflow-x-auto no-scrollbar">
                 {[
-                  { id: 'thermal' as const, label: '🖨️ رول حراري' },
-                  { id: 'a4' as const, label: '📄 ورقة A4' },
+                  { id: 'thermal' as const, label: 'رول حراري', Icon: Printer },
+                  { id: 'a4' as const, label: 'ورقة A4', Icon: FileText },
                 ].map((mode) => {
                   const active = printMode === mode.id;
+                  const ModeIcon = mode.Icon;
                   return (
                     <motion.button
                       key={mode.id}
@@ -843,7 +885,10 @@ export default function BarcodePrintClient({
                           className="absolute inset-0 brand-blue-pill rounded-full"
                         />
                       )}
-                      <span className="relative z-10">{mode.label}</span>
+                      <span className="relative z-10 inline-flex items-center gap-1.5">
+                        <ModeIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        <span>{mode.label}</span>
+                      </span>
                     </motion.button>
                   );
                 })}
@@ -899,9 +944,14 @@ export default function BarcodePrintClient({
                 }
                 className="min-h-[34px] px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
-                {selectedIds.length === tubes.length
-                  ? '✓ الكل محدد (إلغاء)'
-                  : `تحديد الكل (${tubes.length})`}
+                {selectedIds.length === tubes.length ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5 shrink-0 text-emerald-600" strokeWidth={2.5} />
+                    <span>الكل محدد (إلغاء)</span>
+                  </span>
+                ) : (
+                  `تحديد الكل (${tubes.length})`
+                )}
               </motion.button>
             )}
           </div>
@@ -948,8 +998,9 @@ export default function BarcodePrintClient({
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
                           <span className="font-medium">{tube.tubeName}</span>
                           <span className="text-slate-300">•</span>
-                          <span className="text-[11px] font-semibold text-teal-700 bg-teal-50/80 px-2 py-0.5 rounded-full border border-teal-200/60 whitespace-nowrap">
-                            🔬 {tube.analyzer}
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 bg-teal-50/80 px-2 py-0.5 rounded-full border border-teal-200/60 whitespace-nowrap">
+                            <Microscope className="w-3 h-3 shrink-0" strokeWidth={2} />
+                            <span>{tube.analyzer}</span>
                           </span>
                         </div>
                       </div>
@@ -967,7 +1018,14 @@ export default function BarcodePrintClient({
                           : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
                       }`}
                     >
-                      {isSelected ? '✓ مشمول للطباعة' : '+ تضمين للطباعة'}
+                      {isSelected ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                          <span>مشمول للطباعة</span>
+                        </span>
+                      ) : (
+                        '+ تضمين للطباعة'
+                      )}
                     </motion.button>
                   </div>
 
@@ -1010,17 +1068,20 @@ export default function BarcodePrintClient({
 
                       {/* Subtle Ruler / Calibration Readout below Preview */}
                       <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[10px] font-mono text-slate-500">
-                        <span className="bg-white/90 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs whitespace-nowrap">
-                          📏 {widthMm}×{heightMm} مم
+                        <span className="inline-flex items-center gap-1 bg-white/90 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs whitespace-nowrap">
+                          <Ruler className="w-3 h-3 shrink-0 text-slate-400" strokeWidth={2} />
+                          <span>{widthMm}×{heightMm} مم</span>
                         </span>
-                        <span className="bg-white/90 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs whitespace-nowrap">
-                          🔍 المحتوى: {scalePercent}%
+                        <span className="inline-flex items-center gap-1 bg-white/90 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs whitespace-nowrap">
+                          <Search className="w-3 h-3 shrink-0 text-slate-400" strokeWidth={2} />
+                          <span>المحتوى: {scalePercent}%</span>
                         </span>
                         <span
-                          className="bg-white/90 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs whitespace-nowrap"
+                          className="inline-flex items-center gap-1 bg-white/90 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs whitespace-nowrap"
                           title="إزاحة معايرة الطابعة تُطبّق عند الطباعة فقط لتوسيط الورق الحقيقي مع بقاء المعاينة متمركزة"
                         >
-                          ↔️ إزاحة الطباعة: {horizontalOffsetMm > 0 ? `+${horizontalOffsetMm}` : horizontalOffsetMm} مم
+                          <ArrowLeftRight className="w-3 h-3 shrink-0 text-slate-400" strokeWidth={2} />
+                          <span>إزاحة الطباعة: {horizontalOffsetMm > 0 ? `+${horizontalOffsetMm}` : horizontalOffsetMm} مم</span>
                         </span>
                       </div>
                     </div>
@@ -1054,7 +1115,16 @@ export default function BarcodePrintClient({
                         className="min-h-[38px] px-3 py-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 rounded-xl font-mono text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                         title="نسخ كود الباركود"
                       >
-                        <span>{isCopied ? '✓ تم النسخ:' : '📋'}</span>
+                        <span className="inline-flex items-center gap-1">
+                          {isCopied ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 shrink-0 text-emerald-600" strokeWidth={2.5} />
+                              <span>تم النسخ:</span>
+                            </>
+                          ) : (
+                            <ClipboardList className="w-3.5 h-3.5 shrink-0 text-slate-500" strokeWidth={2} />
+                          )}
+                        </span>
                         <span>{tube.barcodeValue}</span>
                       </motion.button>
 
@@ -1066,7 +1136,7 @@ export default function BarcodePrintClient({
                         onClick={() => handlePrintSingle(tube.id)}
                         className="min-h-[40px] px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white keep-white rounded-full text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <span>🖨️</span>
+                        <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                         <span>طباعة هذا الملصق فقط</span>
                       </motion.button>
                     </div>
@@ -1122,7 +1192,7 @@ export default function BarcodePrintClient({
                   <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
                     <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm min-w-0">
                       <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-base shrink-0">
-                        ⚙️
+                        <Settings className="w-4 h-4" strokeWidth={2} />
                       </span>
                       <span className="truncate">إعدادات مقاس ملصق الباركود (Thermal Label Settings)</span>
                     </div>
@@ -1135,14 +1205,14 @@ export default function BarcodePrintClient({
                       onClick={() => setShowSettingsModal(false)}
                       className="text-slate-400 hover:text-slate-800 text-base font-bold w-10 h-10 sm:w-8 sm:h-8 rounded-full hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                     >
-                      ✕
+                      <X className="w-4 h-4" strokeWidth={2.2} />
                     </motion.button>
                   </div>
 
                   {/* Presets Row */}
                   <div className="space-y-1.5 bg-slate-50/80 p-3 rounded-2xl border border-slate-200/80">
                     <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-                      <span>⚡</span>
+                      <Zap className="w-3.5 h-3.5 shrink-0 text-amber-500" strokeWidth={2} />
                       <span>مقاسات سريعة جاهزة:</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1181,7 +1251,10 @@ export default function BarcodePrintClient({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     {/* 1. Width */}
                     <div className="flex items-center justify-between bg-slate-50/80 p-3 rounded-2xl border border-slate-200/80">
-                      <span className="font-bold text-slate-800">📏 العرض (Width):</span>
+                      <span className="font-bold text-slate-800 inline-flex items-center gap-1.5">
+                        <Ruler className="w-3.5 h-3.5 shrink-0 text-slate-500" strokeWidth={2} />
+                        <span>العرض (Width):</span>
+                      </span>
                       <div className="flex items-center gap-1">
                         <div className="flex items-center">
                           <button
@@ -1213,7 +1286,10 @@ export default function BarcodePrintClient({
 
                     {/* 2. Height */}
                     <div className="flex items-center justify-between bg-slate-50/80 p-3 rounded-2xl border border-slate-200/80">
-                      <span className="font-bold text-slate-800">📐 الارتفاع (Height):</span>
+                      <span className="font-bold text-slate-800 inline-flex items-center gap-1.5">
+                        <Ruler className="w-3.5 h-3.5 shrink-0 text-slate-500 rotate-90" strokeWidth={2} />
+                        <span>الارتفاع (Height):</span>
+                      </span>
                       <div className="flex items-center gap-1">
                         <div className="flex items-center">
                           <button
@@ -1249,7 +1325,7 @@ export default function BarcodePrintClient({
                         className="font-bold text-amber-800 flex items-center gap-1"
                         title="زيادة هذا الهامش ينزل اسم المريض لأسفل بعيداً عن حافة القطع"
                       >
-                        <span>⬇️</span>
+                        <ArrowDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
                         <span>الهامش العلوي (نزول):</span>
                       </span>
                       <div className="flex items-center gap-1">
@@ -1288,7 +1364,7 @@ export default function BarcodePrintClient({
                         className="font-bold text-blue-800 flex items-center gap-1"
                         title="زيادة هذا الهامش يُدخل الكلام لجوه لمنع قطع أطراف الحروف"
                       >
-                        <span>↔️</span>
+                        <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
                         <span>الهامش الجانبي:</span>
                       </span>
                       <div className="flex items-center gap-1">
@@ -1327,7 +1403,7 @@ export default function BarcodePrintClient({
                         className="font-bold text-emerald-800 flex items-center gap-1"
                         title="تحريك المحتوى بالكامل لليمين (+) أو لليسار (-)"
                       >
-                        <span>➡️</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
                         <span>إزاحة أفقية (توسيط):</span>
                       </span>
                       <div className="flex items-center gap-1">
@@ -1362,7 +1438,10 @@ export default function BarcodePrintClient({
 
                     {/* 6. Content Zoom / Scale */}
                     <div className="flex items-center justify-between bg-slate-50/80 p-3 rounded-2xl border border-slate-200/80">
-                      <span className="font-bold text-slate-800">🔍 حجم الخط والمحتوى:</span>
+                      <span className="font-bold text-slate-800 inline-flex items-center gap-1.5">
+                        <Search className="w-3.5 h-3.5 shrink-0 text-slate-500" strokeWidth={2} />
+                        <span>حجم الخط والمحتوى:</span>
+                      </span>
                       <div className="flex items-center gap-1">
                         <div className="flex items-center">
                           <button
@@ -1389,19 +1468,23 @@ export default function BarcodePrintClient({
 
                   {/* Active Settings Summary inside Modal */}
                   <div className="p-3 bg-blue-50/80 text-blue-900 rounded-2xl border border-blue-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-bold">
-                      🛡️ Safe Zone: {widthMm}×{heightMm} مم | علوي: {topOffsetMm} مم | سفلي:{' '}
-                      {Math.max(1.8, Math.min(2.5, topOffsetMm > 0 ? topOffsetMm : 1.8))} مم | جانبي:{' '}
-                      {sideMarginMm} مم | إزاحة:{' '}
-                      {horizontalOffsetMm > 0 ? `+${horizontalOffsetMm}` : horizontalOffsetMm} مم (
-                      {scalePercent}%)
+                    <span className="font-mono font-bold inline-flex items-center gap-1.5 flex-wrap">
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-blue-700" strokeWidth={2} />
+                      <span>
+                        Safe Zone: {widthMm}×{heightMm} مم | علوي: {topOffsetMm} مم | سفلي:{' '}
+                        {Math.max(1.8, Math.min(2.5, topOffsetMm > 0 ? topOffsetMm : 1.8))} مم | جانبي:{' '}
+                        {sideMarginMm} مم | إزاحة:{' '}
+                        {horizontalOffsetMm > 0 ? `+${horizontalOffsetMm}` : horizontalOffsetMm} مم (
+                        {scalePercent}%)
+                      </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowZebraGuide(true)}
-                      className="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                      className="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1"
                     >
-                      🛠️ دليل زيبرا
+                      <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <span>دليل زيبرا</span>
                     </button>
                   </div>
 
@@ -1421,7 +1504,11 @@ export default function BarcodePrintClient({
                             : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
                         }`}
                       >
-                        <span>{isSaved ? '✓' : '💾'}</span>
+                        {isSaved ? (
+                          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                        ) : (
+                          <Save className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        )}
                         <span>{isSaved ? 'تم الحفظ كافتراضي دائم!' : 'حفظ كإعداد افتراضي دائم'}</span>
                       </motion.button>
 
@@ -1433,7 +1520,7 @@ export default function BarcodePrintClient({
                         onClick={handlePrintBatch}
                         className="min-h-[42px] sm:min-h-[38px] px-4 py-2 brand-blue-pill hover:brightness-105 text-white keep-white font-bold text-xs rounded-full shadow-brand-blue flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
-                        <span>🖨️</span>
+                        <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                         <span>تجربة الطباعة الآن</span>
                       </motion.button>
                     </div>
@@ -1485,7 +1572,7 @@ export default function BarcodePrintClient({
                   <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
                     <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm min-w-0">
                       <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base shrink-0">
-                        🛠️
+                        <Wrench className="w-4 h-4" strokeWidth={2} />
                       </span>
                       <span className="truncate">دليل حل مشاكل طباعة الباركود (زيبرا)</span>
                     </div>
@@ -1498,14 +1585,14 @@ export default function BarcodePrintClient({
                       onClick={() => setShowZebraGuide(false)}
                       className="text-slate-400 hover:text-slate-800 text-base font-bold w-10 h-10 sm:w-8 sm:h-8 rounded-full hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                     >
-                      ✕
+                      <X className="w-4 h-4" strokeWidth={2.2} />
                     </motion.button>
                   </div>
 
                   <div className="text-xs text-slate-600 space-y-3 leading-relaxed">
                     <div className="bg-blue-50/80 p-3.5 rounded-2xl border border-blue-200 space-y-1.5">
                       <h4 className="font-bold text-blue-900 flex items-center gap-1.5 text-xs">
-                        <span>🟢</span>
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" strokeWidth={2} />
                         <span>الخطوة الأهم في نافذة طباعة الكروم:</span>
                       </h4>
                       <div className="text-[11px] text-slate-700 space-y-1">
@@ -1526,7 +1613,7 @@ export default function BarcodePrintClient({
 
                     <div className="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80 space-y-1.5">
                       <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
-                        <span>⚙️</span>
+                        <Settings className="w-4 h-4 shrink-0 text-slate-600" strokeWidth={2} />
                         <span>إعدادات طابعة زيبرا في الويندوز (Zebra Preferences):</span>
                       </h4>
                       <div className="text-[11px] text-slate-600 space-y-1 pr-2">
@@ -1543,6 +1630,24 @@ export default function BarcodePrintClient({
                         </div>
                         <div>
                           • <strong>منطقة الأمان (Safe Zone):</strong> السيستم يطبع المحتوى داخل إطار أمان بعيد عن الحواف الأربعة حتى لو كان مقاس الطابعة مضبوطاً 40×25 بالضبط.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200 space-y-1.5">
+                      <h4 className="font-bold text-emerald-900 flex items-center gap-1.5 text-xs">
+                        <FlaskConical className="w-4 h-4 shrink-0 text-emerald-700" strokeWidth={2} />
+                        <span>قراءة الأنبوبة في راك أجهزة التحليل (مثل Celltac G MEK-9100):</span>
+                      </h4>
+                      <div className="text-[11px] text-slate-700 space-y-1 pr-2">
+                        <div>
+                          • <strong>نوع الكود:</strong> راك الأجهزة يقرأ <strong>الباركود الخطي Code-128</strong> فقط ولا يقرأ مربعات QR.
+                        </div>
+                        <div>
+                          • <strong>طريقة لصق الاستيكر:</strong> الصق الاستيكر <strong>طولياً (رأسياً بمحاذاة طول الأنبوبة)</strong> بحيث تمتد خطوط الباركود بطول الأنبوبة ولا تلتف حول قطرها، وبحيث يظهر الباركود بوضوح أمام فتحة الراك بدون تجاعيد.
+                        </div>
+                        <div>
+                          • <strong>إعداد الجهاز:</strong> تأكد من تفعيل <strong>Code 128</strong> في إعدادات الباركود بالجهاز.
                         </div>
                       </div>
                     </div>

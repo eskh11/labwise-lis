@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { LayoutGroup, motion } from 'framer-motion';
 import { MotionModal, springBouncy, springSmooth } from '@/components/ui/Motion';
+import { X } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -604,7 +605,7 @@ export default function InventoryClient({ initialItems }: Props) {
                 onClick={() => setShowAddModal(false)}
                 className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={2.2} />
               </motion.button>
             </div>
             <form onSubmit={handleAddItem} className="p-4 sm:p-6 space-y-4 text-sm">
@@ -782,7 +783,7 @@ export default function InventoryClient({ initialItems }: Props) {
                 onClick={() => setShowAdjustModal(false)}
                 className="w-10 h-10 rounded-full hover:bg-white/10 text-teal-100 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={2.2} />
               </motion.button>
             </div>
             <form onSubmit={handleAdjustStock} className="p-4 sm:p-6 space-y-4 text-sm">
@@ -880,7 +881,7 @@ export default function InventoryClient({ initialItems }: Props) {
                 onClick={() => setShowHistoryModal(false)}
                 className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={2.2} />
               </motion.button>
             </div>
             <div className="p-4 sm:p-6 flex-1 min-h-0 max-h-[55dvh] overflow-y-auto">

@@ -1,5 +1,5 @@
 @echo off
-title LabWise LIS v1.0.0 - Automated Installer
+title LabWise LIS v1.1.0 - Automated Installer
 color 0B
 cls
 echo Launching LabWise LIS automated Windows setup...

@@ -155,6 +155,9 @@ model Order {
   discountAmount     Float     @default(0)
   paidAmount         Float     @default(0)
   paymentStatus      String    @default("unpaid")     // unpaid, partial, paid
+  reportPrintedAt    DateTime?
+  reportPrintedBy    String?
+  reportPrintCount   Int       @default(0)
   createdAt          DateTime  @default(now())
   completedAt        DateTime?
 
@@ -205,6 +208,11 @@ model TestResult {
   verifiedById     String?
   enteredAt        DateTime  @default(now())
   verifiedAt       DateTime?
+  alertNotifiedAt  DateTime?
+  alertNotifiedBy  String?
+  printedAt        DateTime?
+  printedBy        String?
+  printedValue     String?
 
   order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   orderTest      OrderTest?     @relation(fields: [orderTestId], references: [id])
@@ -215,6 +223,8 @@ model TestResult {
   @@index([orderId])
   @@index([flag])
   @@index([orderId, testDefinitionId])
+  @@index([orderId, printedAt])
+  @@index([flag, alertNotifiedAt, enteredAt])
 }
 
 model Invoice {
@@ -316,12 +326,46 @@ model LabSetting {
   updatedAt DateTime @updatedAt
 }
 
+model AnalyzerDevice {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  name             String
+  maker            String
+  department       String    @default("hematology")
+  transport        String    @default("tcp_server") // tcp_server, tcp_client, serial, folder
+  protocol         String    @default("auto")       // auto, hl7, astm, erma_pce210, text
+  host             String    @default("0.0.0.0")
+  port             Int       @default(5800)
+  serialPort       String    @default("COM1")
+  baudRate         Int       @default(115200)
+  dataBits         Int       @default(8)
+  parity           String    @default("none")       // none, even, odd
+  stopBits         Int       @default(1)
+  watchDir         String?
+  isEnabled        Boolean   @default(false)
+  autoSave         Boolean   @default(true)
+  codeMappingsJson String    @default("{}")
+  lastStatus       String?
+  lastSeenAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
 model AnalyzerLog {
-  id           String   @id @default(cuid())
-  analyzerName String   // Cobas c311, Cobas e411, Sysmex XN-550, Celltac G, Tosoh, GEM
-  sampleBarcode String?
-  status       String   @default("received") // received, processed, matched, error
-  rawData      String
-  parsedData   String?  // JSON string
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  deviceId       String?
+  analyzerName   String   // e.g. ERMA PCE-210N, Cobas c311, Sysmex XN-550
+  protocol       String?  // hl7, astm, erma_pce210, text
+  sampleBarcode  String?
+  matchedOrderId String?
+  savedCount     Int      @default(0)
+  status         String   @default("received") // received, matched, unmatched, error
+  rawData        String
+  parsedData     String?  // JSON string
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([analyzerName])
 }

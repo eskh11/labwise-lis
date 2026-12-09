@@ -1,11 +1,11 @@
-﻿# LabWise LIS — Automated Windows Setup & Prerequisites Installer (v1.0.0)
+﻿# LabWise LIS — Automated Windows Setup & Prerequisites Installer (v1.1.0)
 $ErrorActionPreference = 'Stop'
 
 $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
 
 Write-Host '==========================================================================' -ForegroundColor Cyan
-Write-Host '  LabWise LIS v1.0.0 — El-Obour Hospital Laboratory Setup' -ForegroundColor Cyan
+Write-Host '  LabWise LIS v1.1.0 — El-Obour Hospital Laboratory Setup' -ForegroundColor Cyan
 Write-Host '  Automated Dependency Check, Database Bootstrap & Production Build' -ForegroundColor Gray
 Write-Host '==========================================================================' -ForegroundColor Cyan
 Write-Host ''
@@ -71,6 +71,18 @@ Write-Host '[5/6] Bootstrapping initial LabWise database & test catalog...' -For
 & node prisma/bootstrap-seed.js
 if ($LASTEXITCODE -ne 0) { throw "bootstrap-seed.js failed with exit code $LASTEXITCODE" }
 
+# 5.5 Ensure LABWISE_AUTH_SECRET exists in .env
+$envPath = Join-Path $RootDir '.env'
+$envLines = if (Test-Path $envPath) { Get-Content $envPath } else { @() }
+if (-not ($envLines | Where-Object { $_ -match '^\s*LABWISE_AUTH_SECRET\s*=\s*.{16,}' })) {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $secret = ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLower()
+    $envLines = @($envLines | Where-Object { $_ -notmatch '^\s*LABWISE_AUTH_SECRET\s*=' }) + "LABWISE_AUTH_SECRET=$secret"
+    [System.IO.File]::WriteAllLines($envPath, [string[]]$envLines)
+    Write-Host '[INFO] Generated LABWISE_AUTH_SECRET in .env for signed login sessions.' -ForegroundColor Green
+}
+
 # 6. Build production Next.js bundle
 Write-Host '[6/6] Building production Next.js application (npm run build)...' -ForegroundColor Cyan
 & npm run build
@@ -87,7 +99,7 @@ if (-not $lanIp) { $lanIp = '<YOUR-SERVER-IP>' }
 
 Write-Host ''
 Write-Host '==========================================================================' -ForegroundColor Green
-Write-Host '  [SUCCESS] LabWise LIS v1.0.0 is installed and ready!' -ForegroundColor Green
+Write-Host '  [SUCCESS] LabWise LIS v1.1.0 is installed and ready!' -ForegroundColor Green
 Write-Host '==========================================================================' -ForegroundColor Green
 Write-Host "  Local URL         : http://localhost:3000" -ForegroundColor White
 Write-Host "  Hospital LAN URL  : http://${lanIp}:3000" -ForegroundColor White

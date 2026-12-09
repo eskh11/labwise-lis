@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { MotionModal, springBouncy } from '@/components/ui/Motion';
+import { Printer, Receipt } from 'lucide-react';
 
 export default function BillingClientView({ invoices }: { invoices: any[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
@@ -59,7 +60,7 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
               onClick={() => setSelectedInvoice(inv)}
               className="w-full min-h-[44px] bg-slate-900 text-white keep-white font-bold text-xs rounded-full flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <span>🧾</span>
+              <Receipt className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>عرض / طباعة الإيصال</span>
             </button>
           </div>
@@ -125,9 +126,10 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
                     whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.94 }}
                     transition={springBouncy}
-                    className="min-h-[36px] px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded border transition-colors whitespace-nowrap cursor-pointer"
+                    className="min-h-[36px] px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded border transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    🧾 Receipt / إيصال
+                    <Receipt className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    <span>Receipt / إيصال</span>
                   </motion.button>
                 </td>
               </tr>
@@ -198,9 +200,10 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
                 whileTap={{ scale: 0.96 }}
                 transition={springBouncy}
                 onClick={() => window.print()}
-                className="flex-1 min-h-[44px] py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg text-xs shadow transition-colors whitespace-nowrap cursor-pointer"
+                className="flex-1 min-h-[44px] py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg text-xs shadow transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
-                🖨️ Print Receipt
+                <Printer className="w-4 h-4 shrink-0" strokeWidth={2} />
+                <span>Print Receipt</span>
               </motion.button>
               <motion.button
                 type="button"

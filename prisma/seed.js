@@ -60,7 +60,11 @@ async function main() {
   for (const u of users) {
     await prisma.user.upsert({
       where: { username: u.username },
-      update: u,
+      update: {
+        fullName: u.fullName,
+        fullNameAr: u.fullNameAr,
+        role: u.role,
+      },
       create: u,
     });
   }

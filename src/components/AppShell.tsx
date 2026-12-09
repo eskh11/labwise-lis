@@ -8,7 +8,13 @@ import { usePathname } from 'next/navigation';
 import { MotionConfig, motion } from 'framer-motion';
 import { springSmooth, easeApple } from '@/components/ui/Motion';
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({
+  children,
+  isInternalPdfRender = false,
+}: {
+  children: React.ReactNode;
+  isInternalPdfRender?: boolean;
+}) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = usePathname();
 
@@ -39,8 +45,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If printing, render pure children without sidebar or header
-  if (pathname?.startsWith('/barcode') || pathname?.startsWith('/reports/print')) {
+  // If printing or rendering internal PDF, render pure children without sidebar or header
+  if (isInternalPdfRender || pathname?.startsWith('/barcode') || pathname?.startsWith('/reports/print')) {
     return (
       <MotionConfig transition={springSmooth} reducedMotion="user">
         <main>{children}</main>

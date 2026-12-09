@@ -5,6 +5,22 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { springBouncy, springSmooth } from '@/components/ui/Motion';
+import {
+  Camera,
+  Check,
+  FileText,
+  FlaskConical,
+  Flashlight,
+  Lightbulb,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+  Tag,
+  User,
+  X,
+  ZoomIn,
+} from 'lucide-react';
 
 export interface ScanLookupResponse {
   found: boolean;
@@ -491,7 +507,7 @@ export default function MobileCameraScannerModal({
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl brand-blue-pill text-white flex items-center justify-center text-xl shadow-brand-blue shrink-0">
-                  📷
+                  <Camera className="w-5 h-5" strokeWidth={2} />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-sm sm:text-base text-slate-900 leading-snug">
@@ -508,7 +524,7 @@ export default function MobileCameraScannerModal({
                 onClick={onClose}
                 className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-base flex items-center justify-center shrink-0 cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={2.2} />
               </motion.button>
             </div>
 
@@ -528,7 +544,9 @@ export default function MobileCameraScannerModal({
 
                   {!cameraActive && !startingCamera && (
                     <div className="p-5 text-center space-y-3 text-slate-200 max-w-sm">
-                      <div className="text-3xl">📱</div>
+                      <div className="flex justify-center">
+                        <Smartphone className="w-8 h-8 text-blue-300" strokeWidth={1.75} />
+                      </div>
                       <p className="text-xs leading-relaxed text-slate-300">
                         {cameraError || 'اضغط بالأسفل للتصوير بالكاميرا أو تفعيل البث المباشر'}
                       </p>
@@ -538,14 +556,14 @@ export default function MobileCameraScannerModal({
                             href={httpsSwitchUrl}
                             className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-2.5 rounded-full brand-blue-pill text-white keep-white font-bold text-xs shadow-brand-blue"
                           >
-                            <span>🔒</span>
+                            <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
                             <span>فتح البث المباشر عبر HTTPS (:3443)</span>
                           </a>
                           <a
                             href="/api/mobile-cert"
                             className="inline-flex items-center justify-center gap-2 w-full min-h-[40px] px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 border border-white/20 font-semibold text-[11px]"
                           >
-                            <span>📜</span>
+                            <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                             <span>تحميل شهادة الأمان للأندرويد (.crt)</span>
                           </a>
                         </div>
@@ -558,7 +576,7 @@ export default function MobileCameraScannerModal({
                 {cameraActive && zoomRange && (
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100/90 border border-slate-200 rounded-2xl px-3 py-2">
                     <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                      <span>🔍</span>
+                      <ZoomIn className="w-3.5 h-3.5 shrink-0 text-slate-500" strokeWidth={2} />
                       <span>تقريب العدسة (للملصقات الصغيرة):</span>
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -593,7 +611,7 @@ export default function MobileCameraScannerModal({
                     onClick={() => fileInputRef.current?.click()}
                     className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white keep-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
-                    <span>📸</span>
+                    <Camera className="w-4 h-4 shrink-0" strokeWidth={2} />
                     <span>{photoScanning ? 'جاري قراءة الصورة...' : 'التقاط صورة بالكاميرا'}</span>
                   </button>
 
@@ -607,7 +625,7 @@ export default function MobileCameraScannerModal({
                           : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
                       }`}
                     >
-                      <span>🔦</span>
+                      <Flashlight className="w-4 h-4 shrink-0" strokeWidth={2} />
                       <span>{torchEnabled ? 'إطفاء الفلاش' : 'تشغيل الفلاش'}</span>
                     </button>
                   ) : (
@@ -617,7 +635,7 @@ export default function MobileCameraScannerModal({
                       disabled={startingCamera}
                       className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                     >
-                      <span>🔄</span>
+                      <RefreshCw className="w-4 h-4 shrink-0" strokeWidth={2} />
                       <span>إعادة تشغيل الكاميرا</span>
                     </button>
                   )}
@@ -634,7 +652,8 @@ export default function MobileCameraScannerModal({
 
                 {isInsecureOrigin && (
                   <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-2xl p-3 leading-relaxed">
-                    💡 <strong>ملاحظة للموبايل:</strong> زر <strong>التقاط صورة بالكاميرا</strong> يعمل حتى على{' '}
+                    <Lightbulb className="w-3.5 h-3.5 inline-block ml-1 text-amber-500 align-text-bottom" strokeWidth={2} />
+                    <strong>ملاحظة للموبايل:</strong> زر <strong>التقاط صورة بالكاميرا</strong> يعمل حتى على{' '}
                     <span className="font-mono">http://</span> العادي. ولتشغيل المسح الفوري المستمر بدون توقف، شغّل{' '}
                     <span className="font-mono text-slate-700">npm run dev:https</span> وافتح المنفذ{' '}
                     <span className="font-mono text-slate-700">3443</span> (أو فعّل الرابط في{' '}
@@ -646,8 +665,9 @@ export default function MobileCameraScannerModal({
               /* Scanned Result Touch Card */
               <div className="space-y-3 bg-slate-50/90 border border-slate-200 rounded-2xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-                    ✓ تمت القراءة بنجاح
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+                    <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                    <span>تمت القراءة بنجاح</span>
                   </span>
                   <span className="font-mono text-xs font-bold text-slate-700 truncate max-w-[60%]" dir="ltr">
                     {lastScannedText}
@@ -683,7 +703,7 @@ export default function MobileCameraScannerModal({
                             onClick={onClose}
                             className="min-h-[46px] px-4 py-2.5 rounded-2xl brand-blue-pill text-white keep-white font-bold text-xs flex items-center justify-center gap-2 shadow-brand-blue"
                           >
-                            <span>🧪</span>
+                            <FlaskConical className="w-4 h-4 shrink-0" strokeWidth={2} />
                             <span>إدخال النتائج</span>
                           </Link>
                           <Link
@@ -691,7 +711,7 @@ export default function MobileCameraScannerModal({
                             onClick={onClose}
                             className="min-h-[46px] px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white keep-white font-bold text-xs flex items-center justify-center gap-2"
                           >
-                            <span>📄</span>
+                            <FileText className="w-4 h-4 shrink-0" strokeWidth={2} />
                             <span>فتح التقرير</span>
                           </Link>
                           <Link
@@ -699,7 +719,7 @@ export default function MobileCameraScannerModal({
                             onClick={onClose}
                             className="min-h-[44px] px-4 py-2 rounded-2xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center gap-2"
                           >
-                            <span>🏷️</span>
+                            <Tag className="w-4 h-4 shrink-0 text-slate-600" strokeWidth={2} />
                             <span>ملصقات الباركود</span>
                           </Link>
                         </>
@@ -709,7 +729,7 @@ export default function MobileCameraScannerModal({
                         onClick={onClose}
                         className="min-h-[44px] px-4 py-2 rounded-2xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center gap-2"
                       >
-                        <span>👤</span>
+                        <User className="w-4 h-4 shrink-0 text-slate-600" strokeWidth={2} />
                         <span>ملف المريض</span>
                       </Link>
                     </div>
@@ -725,7 +745,7 @@ export default function MobileCameraScannerModal({
                   onClick={() => void startCamera()}
                   className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white keep-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>📷</span>
+                  <Camera className="w-4 h-4 shrink-0" strokeWidth={2} />
                   <span>مسح باركود أو QR آخر</span>
                 </button>
               </div>

@@ -1,6 +1,8 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import {
   formatReportCategoryTitle,
+  hasEnteredResultValue,
   type ReportCategoryGroup,
 } from '@/lib/reportHelpers';
 
@@ -21,18 +23,32 @@ export function ReportCategoryRows({
   skipEmptyTests = true,
   bannerStyle = 'underline',
 }: ReportResultsRowsProps) {
+  const preparedCategories = categories
+    .map(({ category: cat, tests }) => {
+      const visibleTests = tests.filter((test: any) => {
+        if (!skipEmptyTests) return true;
+        const res = order.testResults.find(
+          (r: any) => r.testDefinitionId === test.id
+        );
+        return Boolean(res && hasEnteredResultValue(res.resultValue));
+      });
+      return { cat, visibleTests };
+    })
+    .filter(({ visibleTests }) => visibleTests.length > 0);
+
+  if (preparedCategories.length === 0 && !(order.cultureResults && order.cultureResults.length > 0)) {
+    return (
+      <tr className="block sm:table-row print:table-row">
+        <td className="block sm:table-cell print:table-cell py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+          لم يتم تسجيل نتائج مخبرية لهذا الطلب بعد — لا تُطبع الفحوصات الفارغة
+        </td>
+      </tr>
+    );
+  }
+
   return (
     <>
-      {categories.map(({ category: cat, tests }) => {
-        const visibleTests = tests.filter((test: any) => {
-          if (!skipEmptyTests) return true;
-          const res = order.testResults.find(
-            (r: any) => r.testDefinitionId === test.id
-          );
-          return Boolean(res || test.defaultValues);
-        });
-
-        if (visibleTests.length === 0) return null;
+      {preparedCategories.map(({ cat, visibleTests }) => {
 
         return (
           <tr key={cat.id} className="report-category-outer-row block sm:table-row print:table-row">
@@ -85,7 +101,10 @@ export function ReportCategoryRows({
                       const res = order.testResults.find(
                         (r: any) => r.testDefinitionId === test.id
                       );
-                      const val = res ? res.resultValue : test.defaultValues || '—';
+                      const val =
+                        res && hasEnteredResultValue(res.resultValue)
+                          ? res.resultValue
+                          : '—';
                       const flag = res ? res.flag || 'normal' : 'normal';
 
                       const gender = order.patient.gender || 'both';
@@ -95,6 +114,9 @@ export function ReportCategoryRows({
                         test.referenceRanges[0];
 
                       const flagLower = flag.toLowerCase();
+                      const isCritical = flagLower.includes('critical') || flagLower === 'panic';
+                      const isLow = flagLower === 'low' || flagLower === 'critical_low';
+                      const isHigh = flagLower === 'high' || flagLower === 'critical_high';
 
                       return (
                         <tr key={test.id} className="report-row-keep leading-normal">
@@ -108,24 +130,31 @@ export function ReportCategoryRows({
                           </td>
                           <td className="py-1.5 print:py-1 px-2 text-center font-bold break-words">
                             <span
-                              className={`inline-block px-1.5 py-0.5 rounded ${
-                                flagLower.includes('critical') && showCriticalInReport
-                                  ? 'text-white bg-red-600 font-black px-2 py-0.5 rounded-md shadow-xs'
-                                  : flagLower.includes('critical') || flag === 'high'
+                              className={`report-pdf-result-pill inline-flex items-center justify-center gap-1 leading-tight px-2 py-0.5 rounded ${
+                                isCritical && showCriticalInReport
+                                  ? 'text-white bg-red-600 font-black px-2.5 py-1 rounded-md shadow-xs'
+                                  : isCritical || isHigh
                                   ? 'text-red-700 bg-red-50 font-black'
-                                  : flag === 'low'
+                                  : isLow
                                   ? 'text-blue-700 bg-blue-50 font-black'
                                   : 'text-slate-900'
                               }`}
                             >
-                              {val}{' '}
-                              {flagLower.includes('critical') && showCriticalInReport
-                                ? '🚨 CRITICAL'
-                                : flagLower.includes('critical') || flag === 'high'
-                                ? '↑'
-                                : flag === 'low'
-                                ? '↓'
-                                : ''}
+                              <span>{val}</span>
+                              {(isCritical || isHigh || isLow) && (
+                                <span className="font-sans inline-flex items-center gap-1">
+                                  {isCritical && showCriticalInReport ? (
+                                    <>
+                                      <AlertTriangle className="w-3 h-3 text-red-700 shrink-0" strokeWidth={2.5} />
+                                      <span>CRITICAL</span>
+                                    </>
+                                  ) : isLow ? (
+                                    '↓'
+                                  ) : (
+                                    '↑'
+                                  )}
+                                </span>
+                              )}
                             </span>
                           </td>
                           <td className="py-1.5 print:py-1 px-2 text-center text-slate-500 font-mono break-words">

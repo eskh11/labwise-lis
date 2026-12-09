@@ -10,6 +10,7 @@ import {
   saveBufferToLocalMirror,
 } from '@/lib/backupService';
 import { buildSafeReportPdfFilename } from '@/lib/reportFilename';
+import { createInternalPdfTokenEdge } from '@/lib/authEdge';
 import {
   getPatientReportDriveStatus,
   uploadPatientReportPdfToGoogleDrive,
@@ -85,7 +86,8 @@ export async function renderOrderReportPdfBuffer(
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'labwise-report-pdf-'));
   const userDataDir = path.join(tmpRoot, 'profile');
   const outPdfPath = path.join(tmpRoot, 'report.pdf');
-  const reportUrl = `http://127.0.0.1:${port}/reports/${encodeURIComponent(orderId)}`;
+  const pdfToken = await createInternalPdfTokenEdge(orderId);
+  const reportUrl = `http://127.0.0.1:${port}/reports/${encodeURIComponent(orderId)}?__pdf_token=${encodeURIComponent(pdfToken)}`;
 
   try {
     await execFileAsync(

@@ -4,6 +4,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  AlertTriangle,
+  Check,
+  FileText,
+  FlaskConical,
+  Pencil,
+  Phone,
+  RefreshCw,
+  Search,
+  Sparkles,
+  TrendingUp,
+  X,
+  Zap,
+} from 'lucide-react';
 import { springSmooth, springBouncy } from '@/components/ui/Motion';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
@@ -406,7 +420,7 @@ export default function PatientsPage() {
                 onChange={(e) => setScanQuery(e.target.value)}
                 className="w-full min-h-[44px] pl-3 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-mono tracking-wide transition-all shadow-xs"
               />
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+              <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
             </div>
             <motion.button
               type="submit"
@@ -440,8 +454,8 @@ export default function PatientsPage() {
               /* Case 1: Patient Already Exists */
               <div className="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center text-xl font-bold">
-                    ✓
+                  <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Check className="w-5 h-5" strokeWidth={2.5} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -481,13 +495,15 @@ export default function PatientsPage() {
                         href={`/workstation/${scanResult.matchedOrder.id}`}
                         className="px-4 py-2 brand-blue-pill text-white keep-white font-bold rounded-full text-xs shadow-brand-blue transition active:scale-95 flex items-center gap-1.5"
                       >
-                        <span>🧪</span> نتائج {scanResult.matchedOrder.orderNumber}
+                        <FlaskConical className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        <span>نتائج {scanResult.matchedOrder.orderNumber}</span>
                       </Link>
                       <Link
                         href={`/reports/${scanResult.matchedOrder.id}`}
-                        className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-full text-xs font-semibold border border-slate-200 transition active:scale-95 shadow-xs"
+                        className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-full text-xs font-semibold border border-slate-200 transition active:scale-95 shadow-xs inline-flex items-center gap-1.5"
                       >
-                        📄 التقرير
+                        <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                        <span>التقرير</span>
                       </Link>
                     </>
                   )}
@@ -505,10 +521,11 @@ export default function PatientsPage() {
                   </Link>
                   <button
                     type="button"
+                    aria-label="إغلاق"
                     onClick={() => setScanResult(null)}
-                    className="px-2 py-2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+                    className="p-2 text-slate-400 hover:text-slate-700 cursor-pointer inline-flex items-center justify-center"
                   >
-                    ✕
+                    <X className="w-4 h-4" strokeWidth={2.2} />
                   </button>
                 </div>
               </div>
@@ -529,8 +546,9 @@ export default function PatientsPage() {
 
                     {scanResult.isNationalId && scanResult.decoded ? (
                       <div className="mt-1">
-                        <p className="text-xs text-emerald-700 font-medium">
-                          ✨ تم استخراج البيانات تلقائياً من الرقم القومي المصري:
+                        <p className="text-xs text-emerald-700 font-medium inline-flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                          <span>تم استخراج البيانات تلقائياً من الرقم القومي المصري:</span>
                         </p>
                         <div className="flex flex-wrap gap-3 text-xs text-slate-600 mt-1">
                           <span>تاريخ الميلاد: <b className="text-slate-900">{scanResult.decoded.birthDateFormatted}</b></span>
@@ -560,10 +578,11 @@ export default function PatientsPage() {
                   </button>
                   <button
                     type="button"
+                    aria-label="إغلاق"
                     onClick={() => setScanResult(null)}
-                    className="px-2 py-2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+                    className="p-2 text-slate-400 hover:text-slate-700 cursor-pointer inline-flex items-center justify-center"
                   >
-                    ✕
+                    <X className="w-4 h-4" strokeWidth={2.2} />
                   </button>
                 </div>
               </div>
@@ -676,9 +695,10 @@ export default function PatientsPage() {
                         {p.phone && (
                           <a
                             href={`tel:${p.phone}`}
-                            className="text-blue-700 font-mono underline whitespace-nowrap"
+                            className="text-blue-700 font-mono underline whitespace-nowrap inline-flex items-center gap-1"
                           >
-                            📞 {p.phone}
+                            <Phone className="w-3 h-3 shrink-0" strokeWidth={2} />
+                            <span>{p.phone}</span>
                           </a>
                         )}
                       </div>
@@ -716,7 +736,8 @@ export default function PatientsPage() {
                       href={`/patients/${p.id}`}
                       className="min-h-[44px] bg-white text-slate-700 border border-slate-200 font-bold text-[11px] rounded-full flex items-center justify-center gap-1 whitespace-nowrap px-2"
                     >
-                      <span>📈 السجل</span>
+                      <TrendingUp className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <span>السجل</span>
                     </Link>
                     <button
                       type="button"
@@ -727,7 +748,8 @@ export default function PatientsPage() {
                       }}
                       className="min-h-[44px] bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[11px] rounded-full flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap px-2"
                     >
-                      <span>✏️ تعديل</span>
+                      <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <span>تعديل</span>
                     </button>
                   </div>
                 </div>
@@ -808,17 +830,19 @@ export default function PatientsPage() {
                             setEditCustomDeptMode(false);
                             setEditCustomDeptName('');
                           }}
-                          className="inline-block px-2 2xl:px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-xs rounded-full border border-amber-200/80 transition-colors cursor-pointer shadow-xs"
+                          className="inline-flex items-center gap-1 px-2 2xl:px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-xs rounded-full border border-amber-200/80 transition-colors cursor-pointer shadow-xs"
                           title="تعديل بيانات المريض / نقل لقسم آخر"
                         >
-                          ✏️ تعديل
+                          <Pencil className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          <span>تعديل</span>
                         </motion.button>
                         <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
                           <Link
                             href={`/patients/${p.id}`}
-                            className="inline-block px-2 2xl:px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-full border border-slate-200 transition-colors shadow-xs"
+                            className="inline-flex items-center gap-1 px-2 2xl:px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-full border border-slate-200 transition-colors shadow-xs"
                           >
-                            📈 السجل
+                            <TrendingUp className="w-3 h-3 shrink-0" strokeWidth={2} />
+                            <span>السجل</span>
                           </Link>
                         </motion.div>
                         <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
@@ -892,16 +916,27 @@ export default function PatientsPage() {
                     className="w-full px-3.5 py-2.5 text-base font-semibold border border-blue-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-900 shadow-xs"
                   />
                   {isTransliterating && (
-                    <span className="absolute left-3 top-3 text-xs text-blue-600 animate-pulse font-medium">
-                      ✨ جاري الترجمة...
+                    <span className="absolute left-3 top-3 text-xs text-blue-600 animate-pulse font-medium inline-flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} />
+                      <span>جاري الترجمة...</span>
                     </span>
                   )}
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-slate-600">
                   <span>اكتب الاسم بالعربي وسيتم تحويله فوراً بالذكاء الاصطناعي للإنجليزي</span>
                   {transliterationSource && (
-                    <span className="font-mono bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-blue-200">
-                      {transliterationSource === 'gemini-ai' ? '🤖 Gemini AI' : '⚡ Phonetic Engine'}
+                    <span className="font-mono bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-blue-200 inline-flex items-center gap-1">
+                      {transliterationSource === 'gemini-ai' ? (
+                        <>
+                          <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          <span>Gemini AI</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          <span>Phonetic Engine</span>
+                        </>
+                      )}
                     </span>
                   )}
                 </div>
@@ -917,9 +952,10 @@ export default function PatientsPage() {
                     type="button"
                     onClick={() => handleArabicNameChange(formData.nameAr)}
                     disabled={!formData.nameAr}
-                    className="text-[11px] text-blue-600 hover:underline font-semibold disabled:opacity-40 cursor-pointer"
+                    className="text-[11px] text-blue-600 hover:underline font-semibold disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
                   >
-                    🔄 إعادة الترجمة
+                    <RefreshCw className="w-3 h-3 shrink-0" strokeWidth={2} />
+                    <span>إعادة الترجمة</span>
                   </button>
                 </div>
                 <input
@@ -1105,9 +1141,10 @@ export default function PatientsPage() {
               {formError && (
                 <div
                   role="alert"
-                  className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold"
+                  className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-1.5"
                 >
-                  ⚠️ {formError}
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={2.2} />
+                  <span>{formError}</span>
                 </div>
               )}
 
@@ -1134,7 +1171,7 @@ export default function PatientsPage() {
                   transition={springBouncy}
                   className="min-h-[44px] sm:min-h-[38px] px-6 py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-60 text-white rounded-full text-xs font-bold shadow-brand-blue flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>✓</span>
+                  <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
                   <span>{savingPatient ? 'جاري الحفظ...' : 'حفظ وتسجيل المريض'}</span>
                 </motion.button>
               </div>

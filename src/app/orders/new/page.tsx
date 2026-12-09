@@ -4,6 +4,26 @@ import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import {
+  Building2,
+  Check,
+  CheckCircle2,
+  Circle,
+  CircleDot,
+  ClipboardList,
+  Layers,
+  Lightbulb,
+  Pencil,
+  Search,
+  ShoppingCart,
+  Siren,
+  Sparkles,
+  Star,
+  Trash2,
+  User,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { MotionModal, springSmooth, springBouncy, easeApple } from '@/components/ui/Motion';
 import { OrderBuilderSkeleton } from '@/components/ui/Skeleton';
 import { transliterateArabicName } from '@/lib/transliterate';
@@ -473,13 +493,13 @@ function NewOrderForm() {
       setSelectedPatientId(found.id);
       setScanMessage({
         type: 'success',
-        text: `✅ تم العثور على المريض: ${found.nameAr || found.name} (${found.patientCode}) - ${found.department ? `القسم: ${found.department}` : 'بدون قسم'}`,
+        text: `تم العثور على المريض: ${found.nameAr || found.name} (${found.patientCode}) - ${found.department ? `القسم: ${found.department}` : 'بدون قسم'}`,
       });
       setBarcodeScanQuery('');
     } else {
       setScanMessage({
         type: 'error',
-        text: `❌ لم يتم العثور على مريض بالبحث "${query}" في قاعدة بيانات المستشفى`,
+        text: `لم يتم العثور على مريض بالبحث "${query}" في قاعدة بيانات المستشفى`,
       });
     }
 
@@ -738,7 +758,8 @@ function NewOrderForm() {
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-bold text-slate-600 flex items-center gap-1">
-                  <span>👤</span> اختيار المريض:
+                  <User className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <span>اختيار المريض:</span>
                 </span>
                 <LayoutGroup id="order-patient-filter">
                   <div className="flex items-center bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-[10px] font-bold">
@@ -790,7 +811,7 @@ function NewOrderForm() {
                 )}
                 {selectedPatient && !displayedPatients.some((p) => p.id === selectedPatient.id) && (
                   <option value={selectedPatient.id}>
-                    ★ {selectedPatient.patientCode} — {selectedPatient.nameAr || selectedPatient.name} {selectedPatient.department ? `[${selectedPatient.department}]` : ''}
+                    {selectedPatient.patientCode} — {selectedPatient.nameAr || selectedPatient.name} {selectedPatient.department ? `[${selectedPatient.department}]` : ''}
                   </option>
                 )}
               </select>
@@ -836,7 +857,7 @@ function NewOrderForm() {
                     className="flex items-center gap-1 text-xs bg-white hover:bg-slate-50 text-blue-700 border border-slate-200 px-3 py-1 rounded-pill font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
                     title="تعديل بيانات المريض بالكامل (الاسم، السن، القسم، الرقم التأميني...)"
                   >
-                    <span>✏️</span>
+                    <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                     <span>تعديل البيانات</span>
                   </motion.button>
                 </div>
@@ -845,7 +866,7 @@ function NewOrderForm() {
                 <div className="flex items-center gap-2 flex-wrap text-xs">
                   {/* Department Badge (Large & Prominent) */}
                   <div className="bg-blue-50 text-blue-700 font-bold px-2.5 py-0.5 rounded-pill border border-blue-200 flex items-center gap-1 shadow-2xs">
-                    <span>🏥</span>
+                    <Building2 className="w-3 h-3 shrink-0" strokeWidth={2} />
                     <span>القسم: {selectedPatient.department || 'عام'}</span>
                   </div>
 
@@ -867,7 +888,7 @@ function NewOrderForm() {
               </div>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center py-2 text-slate-400">
-                <span className="text-xl">👤</span>
+                <User className="w-6 h-6 mb-1" strokeWidth={1.8} />
                 <span className="text-xs font-bold text-slate-800">لم يتم اختيار مريض بعد</span>
                 <span className="text-[10px] text-slate-500">اختر مريضاً من القائمة أو امسح الباركود للبدء</span>
               </div>
@@ -890,10 +911,11 @@ function NewOrderForm() {
               </motion.div>
               {!enablePricing && (
                 <span
-                  className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-pill font-bold border border-emerald-200 shrink-0"
+                  className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-pill font-bold border border-emerald-200 shrink-0 inline-flex items-center gap-1"
                   title="معمل مستشفى العبور (خدمة مجانية)"
                 >
-                  🏥 مجاني
+                  <Building2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+                  <span>مجاني</span>
                 </span>
               )}
             </div>
@@ -907,9 +929,9 @@ function NewOrderForm() {
               <LayoutGroup id="order-priority">
                 <div className="grid grid-cols-3 gap-1 bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-xs">
                   {[
-                    { key: 'routine', label: 'عادي' },
-                    { key: 'urgent', label: 'عاجل' },
-                    { key: 'stat', label: '🚨 STAT' },
+                    { key: 'routine', label: 'عادي', urgentIcon: false },
+                    { key: 'urgent', label: 'عاجل', urgentIcon: false },
+                    { key: 'stat', label: 'STAT', urgentIcon: true },
                   ].map((item) => {
                     const active = priority === item.key;
                     return (
@@ -934,7 +956,10 @@ function NewOrderForm() {
                             }`}
                           />
                         )}
-                        <span className="relative z-10">{item.label}</span>
+                        <span className="relative z-10 inline-flex items-center justify-center gap-1">
+                          {item.urgentIcon && <Siren className="w-3 h-3 shrink-0" strokeWidth={2.2} />}
+                          <span>{item.label}</span>
+                        </span>
                       </button>
                     );
                   })}
@@ -952,13 +977,18 @@ function NewOrderForm() {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
-              className={`mt-2 text-xs py-1.5 px-3 rounded-xl font-semibold overflow-hidden ${
+              className={`mt-2 text-xs py-1.5 px-3 rounded-xl font-semibold overflow-hidden flex items-center gap-1.5 ${
                 scanMessage.type === 'success'
                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                   : 'bg-rose-50 text-rose-800 border border-rose-200'
               }`}
             >
-              {scanMessage.text}
+              {scanMessage.type === 'success' ? (
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              ) : (
+                <XCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              )}
+              <span>{scanMessage.text}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -975,10 +1005,10 @@ function NewOrderForm() {
           {/* Basket Header */}
           <div className="shrink-0 p-3 bg-white/60 border-b border-slate-200/80 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-base">🛒</span>
+              <ShoppingCart className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
               <div>
                 <h3 className="font-bold text-xs text-slate-900">سلة التحاليل المطلوبة</h3>
-                <span className="text-[10px] text-slate-500 font-medium">فحوصات مفردة مع زر الحذف [✕]</span>
+                <span className="text-[10px] text-slate-500 font-medium">فحوصات مفردة مع زر الحذف</span>
               </div>
             </div>
 
@@ -1012,10 +1042,10 @@ function NewOrderForm() {
           <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 no-scrollbar">
             {basket.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
-                <span className="text-3xl">🛒</span>
+                <ShoppingCart className="w-8 h-8 text-slate-300" strokeWidth={1.6} />
                 <p className="text-xs font-bold text-slate-800">السلة فارغة حالياً</p>
                 <p className="text-[11px] text-slate-500 max-w-[240px]">
-                  اختر فحصاً فردياً أو باقة مخصصة لتنزل تحاليلها في السلة، ويمكنك حذف أي فحص منفرد بالضغط على زر [✕].
+                  اختر فحصاً فردياً أو باقة مخصصة لتنزل تحاليلها في السلة، ويمكنك حذف أي فحص منفرد لاحقاً.
                 </p>
               </div>
             ) : (
@@ -1068,7 +1098,7 @@ function NewOrderForm() {
                         className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-rose-500 hover:text-white text-slate-500 border border-slate-200 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
                         title={`حذف فحص ${item.name} من السلة`}
                       >
-                        ✕
+                        <X className="w-3.5 h-3.5" strokeWidth={2.2} />
                       </motion.button>
                     </div>
                   </motion.div>
@@ -1103,8 +1133,9 @@ function NewOrderForm() {
               </div>
             ) : (
               <div className="bg-emerald-50 px-2.5 py-1.5 rounded-pill border border-emerald-200 text-center">
-                <span className="text-[11px] text-emerald-700 font-bold block">
-                  ✓ تحاليل مجانية لمرضى مستشفى العبور
+                <span className="text-[11px] text-emerald-700 font-bold inline-flex items-center justify-center gap-1">
+                  <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                  <span>تحاليل مجانية لمرضى مستشفى العبور</span>
                 </span>
               </div>
             )}
@@ -1121,7 +1152,7 @@ function NewOrderForm() {
                 'جاري تسجيل الطلب...'
               ) : (
                 <>
-                  <span>✓</span>
+                  <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
                   <span>تأكيد التحليل والانتقال للورك استيشن فوراً →</span>
                 </>
               )}
@@ -1145,7 +1176,7 @@ function NewOrderForm() {
                   onChange={(e) => setTestSearchQuery(e.target.value)}
                   className="w-full pl-3 pr-8 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 bg-white text-slate-900 placeholder-slate-400"
                 />
-                <span className="absolute right-2.5 top-2 text-slate-400 text-xs">🔍</span>
+                <Search className="w-3.5 h-3.5 absolute right-2.5 top-2 text-slate-400 pointer-events-none" strokeWidth={2} />
               </div>
 
               {testSearchQuery && (
@@ -1198,11 +1229,12 @@ function NewOrderForm() {
               <LayoutGroup id="order-catalog-tabs">
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5">
                   {[
-                    { key: 'grouped' as const, icon: '📑', label: 'الأقسام المخبرية (Grouped)' },
-                    { key: 'all' as const, icon: '📋', label: `جميع الفحوصات (All - ${filteredCatalog.length})` },
-                    { key: 'custom' as const, icon: '⭐', label: `باقات مخصصة (Custom - ${customPanels.length})` },
+                    { key: 'grouped' as const, Icon: Layers, label: 'الأقسام المخبرية (Grouped)' },
+                    { key: 'all' as const, Icon: ClipboardList, label: `جميع الفحوصات (All - ${filteredCatalog.length})` },
+                    { key: 'custom' as const, Icon: Star, label: `باقات مخصصة (Custom - ${customPanels.length})` },
                   ].map((tab) => {
                     const active = activeTab === tab.key;
+                    const TabIcon = tab.Icon;
                     return (
                       <motion.button
                         key={tab.key}
@@ -1223,7 +1255,7 @@ function NewOrderForm() {
                             className="absolute inset-0 brand-blue-pill rounded-pill pointer-events-none"
                           />
                         )}
-                        <span className="relative z-10">{tab.icon}</span>
+                        <TabIcon className="w-3.5 h-3.5 relative z-10 shrink-0" strokeWidth={2} />
                         <span className="relative z-10">{tab.label}</span>
                       </motion.button>
                     );
@@ -1306,8 +1338,12 @@ function NewOrderForm() {
                               >
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className={`text-xs ${isSelected ? 'text-white font-bold' : 'text-slate-400'}`}>
-                                      {isSelected ? '✓' : '○'}
+                                    <span className={`inline-flex items-center ${isSelected ? 'text-white' : 'text-slate-400'}`}>
+                                      {isSelected ? (
+                                        <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                                      ) : (
+                                        <Circle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                                      )}
                                     </span>
                                     <span className="text-xs font-bold truncate">{test.name}</span>
                                   </div>
@@ -1389,8 +1425,12 @@ function NewOrderForm() {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className={`text-xs ${isSelected ? 'text-white font-bold' : 'text-slate-400'}`}>
-                                {isSelected ? '✓' : '○'}
+                              <span className={`inline-flex items-center ${isSelected ? 'text-white' : 'text-slate-400'}`}>
+                                {isSelected ? (
+                                  <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
+                                ) : (
+                                  <Circle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                                )}
                               </span>
                               <span className="text-xs font-bold truncate">{test.name}</span>
                             </div>
@@ -1429,7 +1469,7 @@ function NewOrderForm() {
               >
                 <div className="bg-blue-50/70 p-3 rounded-2xl border border-blue-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0 sm:min-w-[240px]">
-                    <span className="text-base">💡</span>
+                    <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={2} />
                     <span>
                       باقات مخصصة لأقسام المستشفى (الأورام، الطوارئ، السكر...) — عند الضغط على الباقة تنزل تحاليلها مفردة في السلة بالترتيب، ويمكنك حذف أي تحليل منفرد بعد ذلك أو تعديل الباقة.
                     </span>
@@ -1477,11 +1517,17 @@ function NewOrderForm() {
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5 min-w-0 flex-1">
                               <span
-                                className={`text-xs font-bold ${
+                                className={`inline-flex items-center justify-center shrink-0 ${
                                   active ? 'text-white' : count > 0 ? 'text-amber-600' : 'text-slate-400'
                                 }`}
                               >
-                                {active ? '✓' : count > 0 ? '◐' : '○'}
+                                {active ? (
+                                  <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                ) : count > 0 ? (
+                                  <CircleDot className="w-3.5 h-3.5" strokeWidth={2.2} />
+                                ) : (
+                                  <Circle className="w-3.5 h-3.5" strokeWidth={2} />
+                                )}
                               </span>
                               <h4 className={`font-bold text-xs truncate ${active ? 'text-white' : 'text-slate-900'}`}>
                                 {panel.nameAr || panel.name}
@@ -1517,14 +1563,15 @@ function NewOrderForm() {
                               whileTap={{ scale: 0.92 }}
                               transition={springBouncy}
                               onClick={(e) => openEditCustomPanelModal(panel, e)}
-                              className={`px-2 py-0.5 rounded-pill border font-bold transition-colors cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-pill border font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
                                 active
                                   ? 'bg-white/20 hover:bg-white/30 text-white border-white/30'
                                   : 'bg-slate-100 hover:bg-slate-200 text-blue-700 border-slate-200'
                               }`}
                               title="تعديل اسم الباقة والتحاليل المندرجة تحتها"
                             >
-                              ✏️ تعديل
+                              <Pencil className="w-3 h-3 shrink-0" strokeWidth={2} />
+                              <span>تعديل</span>
                             </motion.button>
                             <motion.button
                               type="button"
@@ -1532,14 +1579,14 @@ function NewOrderForm() {
                               whileTap={{ scale: 0.92 }}
                               transition={springBouncy}
                               onClick={(e) => handleDeleteCustomPanel(panel, e)}
-                              className={`px-2 py-0.5 rounded-pill border font-bold transition-colors cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-pill border font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
                                 active
                                   ? 'bg-white/20 hover:bg-rose-500 text-white border-white/30'
                                   : 'bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 border-rose-200'
                               }`}
                               title="حذف هذه الباقة من السيستم"
                             >
-                              🗑️
+                              <Trash2 className="w-3 h-3 shrink-0" strokeWidth={2} />
                             </motion.button>
                           </div>
                         </div>
@@ -1580,7 +1627,10 @@ function NewOrderForm() {
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <div>
                 <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
-                  <span className="p-1 rounded-lg bg-blue-50 text-blue-600 text-sm">✏️</span> تعديل بيانات المريض
+                  <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 inline-flex items-center justify-center">
+                    <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
+                  </span>
+                  <span>تعديل بيانات المريض</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   كود المريض: <span className="font-mono font-bold text-blue-700">{selectedPatient.patientCode}</span>
@@ -1628,10 +1678,11 @@ function NewOrderForm() {
                           setEditPatientName(transliterateArabicName(editPatientNameAr.trim()));
                         }
                       }}
-                      className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
+                      className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer inline-flex items-center gap-1"
                       title="توليد الاسم بالإنجليزي تلقائياً من العربي"
                     >
-                      🤖 توليد بالإنجليزي
+                      <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} />
+                      <span>توليد بالإنجليزي</span>
                     </button>
                   </div>
                   <input
@@ -1700,8 +1751,9 @@ function NewOrderForm() {
               {/* Row 3: Medical Department */}
               <div className="bg-blue-50/70 p-3 rounded-2xl border border-blue-200/80 space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="block text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                    <span>🏥</span> القسم الطبي المحول منه المريض:
+                  <label className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    <span>القسم الطبي المحول منه المريض:</span>
                   </label>
                   <button
                     type="button"
@@ -2007,7 +2059,10 @@ function NewOrderForm() {
         <div className="flex justify-between items-center border-b border-slate-200 pb-3">
           <div>
             <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
-              <span className="p-1 rounded-lg bg-blue-50 text-blue-600 text-sm">✏️</span> تعديل الباقة المخصصة
+              <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 inline-flex items-center justify-center">
+                <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
+              </span>
+              <span>تعديل الباقة المخصصة</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               تعديل اسم الباقة، القسم المستهدف، والتحاليل المندرجة تحتها

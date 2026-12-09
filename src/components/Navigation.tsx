@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import { Bell, Check, ChevronDown, Plus, Siren, X } from 'lucide-react';
 import { springSmooth, springBouncy, easeApple } from '@/components/ui/Motion';
+import { useAuth } from '@/context/AuthContext';
 
 interface NavigationProps {
   isMobileOpen?: boolean;
@@ -22,10 +24,23 @@ interface AlertItem {
   value: string;
   unit: string;
   flag: string;
+  enteredAt?: string;
+}
+
+function formatAlertAge(iso?: string): string {
+  if (!iso) return '';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diffMs) || diffMs < 0) return 'الآن';
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'الآن';
+  if (mins < 60) return `منذ ${mins} د`;
+  const hrs = Math.floor(mins / 60);
+  return `منذ ${hrs} س`;
 }
 
 export default function Navigation({ isMobileOpen = false, onMobileClose }: NavigationProps) {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMoreExpanded, setIsMoreExpanded] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -34,6 +49,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
   // Live Alerts State
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [criticalCount, setCriticalCount] = useState(0);
+  const [notifyingIds, setNotifyingIds] = useState<Record<string, boolean>>({});
   const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
   const [popoverCoords, setPopoverCoords] = useState<{ top: number; left: number; width: number }>({
     top: 70,
@@ -80,28 +96,76 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
     };
   }, []);
 
-  // Fetch real-time critical laboratory alerts (skip when tab hidden)
-  useEffect(() => {
-    const fetchAlerts = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        return;
+  const fetchAlerts = async () => {
+    if (!user) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return;
+    }
+    try {
+      const res = await fetch('/api/alerts', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setAlerts(data.alerts || []);
+        setCriticalCount(data.criticalCount || 0);
       }
-      try {
-        const res = await fetch('/api/alerts');
-        if (res.ok) {
-          const data = await res.json();
-          setAlerts(data.alerts || []);
-          setCriticalCount(data.criticalCount || 0);
-        }
-      } catch (err) {
-        console.error('Failed to load lab alerts:', err);
-      }
-    };
+    } catch (err) {
+      console.error('Failed to load lab alerts:', err);
+    }
+  };
 
+  // Fetch real-time critical laboratory alerts (skip when tab hidden or unauthenticated)
+  useEffect(() => {
+    if (!user) return;
     fetchAlerts();
     const interval = setInterval(fetchAlerts, 25000);
-    return () => clearInterval(interval);
-  }, []);
+    const handleAlertsEvent = () => {
+      void fetchAlerts();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchAlerts();
+      }
+    };
+    window.addEventListener('labwise-alerts-updated', handleAlertsEvent);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('labwise-alerts-updated', handleAlertsEvent);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [user]);
+
+  const handleMarkNotified = async (alertId: string) => {
+    if (notifyingIds[alertId]) return;
+    setNotifyingIds((prev) => ({ ...prev, [alertId]: true }));
+
+    // Optimistic hide after brief check feedback
+    const prevAlerts = alerts;
+    const prevCount = criticalCount;
+
+    try {
+      const res = await fetch('/api/alerts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: alertId }),
+      });
+      if (!res.ok) throw new Error('Failed to acknowledge alert');
+
+      setAlerts((curr) => curr.filter((a) => a.id !== alertId));
+      setCriticalCount((curr) => Math.max(0, curr - 1));
+      void fetchAlerts();
+    } catch (err) {
+      console.error('Failed to mark alert notified:', err);
+      setAlerts(prevAlerts);
+      setCriticalCount(prevCount);
+    } finally {
+      setNotifyingIds((prev) => {
+        const copy = { ...prev };
+        delete copy[alertId];
+        return copy;
+      });
+    }
+  };
 
   // Compute portal popover position cleanly when opened or sidebar toggles
   const updatePopoverPosition = () => {
@@ -112,13 +176,13 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       setPopoverCoords({
         top: Math.max(12, rect.top),
         left: rect.right + 14,
-        width: 320,
+        width: 340,
       });
     } else {
       setPopoverCoords({
         top: rect.bottom + 8,
         left: rect.left,
-        width: Math.max(rect.width, 300),
+        width: Math.max(rect.width, 330),
       });
     }
   };
@@ -304,46 +368,91 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
             }}
             className="glass-popover-solid rounded-2xl p-3.5"
           >
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80 text-xs">
-              <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <span>🚨</span>
-                <span>النتائج الحرجة والتنبيهات</span>
-              </span>
-              <span className="text-[10px] bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full font-bold">
+            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-200/80 text-xs">
+              <div>
+                <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <Siren className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={2} />
+                  <span>النتائج الحرجة والتنبيهات</span>
+                </span>
+                <p className="text-[10px] text-slate-500 mt-0.5">
+                  تختفي تلقائياً بعد 24 ساعة أو عند تأكيد التبليغ
+                </p>
+              </div>
+              <span className="text-[10px] bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full font-bold shrink-0">
                 {criticalCount} عاجل
               </span>
             </div>
 
-            <div className="py-2.5 space-y-2 max-h-64 overflow-y-auto no-scrollbar">
+            <div className="py-2.5 space-y-2 max-h-72 overflow-y-auto no-scrollbar">
               {alerts.length === 0 ? (
                 <div className="py-5 text-center text-xs text-slate-500 font-medium">
-                  لا توجد نتائج حرجة حالياً، جميع الفحوصات في النطاق الطبيعي.
+                  لا توجد نتائج حرجة غير مبلّغ عنها خلال آخر 24 ساعة.
                 </div>
               ) : (
-                alerts.map((alt) => (
-                  <Link
-                    key={alt.id}
-                    href={`/workstation/${alt.orderId}`}
-                    onClick={() => {
-                      setShowAlertsDropdown(false);
-                      if (onMobileClose) onMobileClose();
-                    }}
-                    className="block p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors text-xs shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-slate-900 truncate">{alt.patientName}</span>
-                      <span className="text-[10px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded-md uppercase font-mono flex-shrink-0">
-                        {alt.flag}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-rose-900 font-semibold mt-1 flex items-center justify-between gap-2">
-                      <span className="truncate">{alt.testName}</span>
-                      <span className="font-bold font-mono flex-shrink-0">
-                        {alt.value} {alt.unit}
-                      </span>
-                    </div>
-                  </Link>
-                ))
+                <AnimatePresence initial={false}>
+                  {alerts.map((alt) => {
+                    const isMarking = Boolean(notifyingIds[alt.id]);
+                    return (
+                      <motion.div
+                        key={alt.id}
+                        layout
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, x: 16, height: 0, marginBottom: 0 }}
+                        transition={{ duration: 0.16 }}
+                        className="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 transition-colors text-xs shadow-2xs"
+                      >
+                        <Link
+                          href={`/workstation/${alt.orderId}`}
+                          onClick={() => {
+                            setShowAlertsDropdown(false);
+                            if (onMobileClose) onMobileClose();
+                          }}
+                          className="block"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900 truncate">{alt.patientName}</span>
+                            <span className="text-[10px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded-md uppercase font-mono flex-shrink-0">
+                              {alt.flag}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-rose-900 font-semibold mt-1 flex items-center justify-between gap-2">
+                            <span className="truncate">{alt.testName}</span>
+                            <span className="font-bold font-mono flex-shrink-0">
+                              {alt.value} {alt.unit}
+                            </span>
+                          </div>
+                        </Link>
+
+                        <div className="mt-2 pt-1.5 border-t border-rose-200/70 flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono text-slate-500 truncate">
+                            {alt.orderNumber}
+                            {alt.enteredAt ? ` · ${formatAlertAge(alt.enteredAt)}` : ''}
+                          </span>
+
+                          <label
+                            onClick={(e) => e.stopPropagation()}
+                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors select-none cursor-pointer shrink-0 ${
+                              isMarking
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-700 opacity-75'
+                                : 'bg-white hover:bg-emerald-50 border-rose-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isMarking}
+                              disabled={isMarking}
+                              onChange={() => handleMarkNotified(alt.id)}
+                              aria-label={`تم التبليغ لنتيجة ${alt.testName}`}
+                              className="w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                            />
+                            <span>تم التبليغ</span>
+                          </label>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               )}
             </div>
 
@@ -379,7 +488,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
             aria-label="إغلاق القائمة الجانبية"
             className="min-h-[36px] px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <span>✕</span>
+            <X className="w-3.5 h-3.5" strokeWidth={2.2} />
             <span>إغلاق</span>
           </button>
         </div>
@@ -408,7 +517,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
             >
               {/* Fixed 44x44 Left Anchor Icon Box - Never Jumps! */}
               <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 relative">
-                <span className="text-base">🔔</span>
+                <Bell className="w-4 h-4" strokeWidth={2} />
                 {criticalCount > 0 && (
                   <span
                     className={`absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-xs ${
@@ -429,10 +538,20 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                     transition={{ duration: 0.18, ease: easeApple }}
                     className="flex-1 flex items-center justify-between pr-3 overflow-hidden whitespace-nowrap"
                   >
-                    <span className="truncate text-[11px]">
-                      {criticalCount > 0 ? `🚨 ${criticalCount} نتائج حرجة` : '✓ حالة المعمل مستقرة'}
+                    <span className="inline-flex items-center gap-1 truncate text-[11px]">
+                      {criticalCount > 0 ? (
+                        <>
+                          <Siren className="w-3.5 h-3.5 text-rose-600 shrink-0" strokeWidth={2.2} />
+                          <span>{criticalCount} نتائج حرجة</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" strokeWidth={2.4} />
+                          <span>حالة المعمل مستقرة</span>
+                        </>
+                      )}
                     </span>
-                    <span className="text-[10px] opacity-70 ml-1">▾</span>
+                    <ChevronDown className="w-3.5 h-3.5 opacity-70 ml-1 shrink-0" strokeWidth={2} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -447,8 +566,8 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                 title="طلب فحص جديد (New Order)"
               >
                 {/* Fixed 44x44 Icon Box */}
-                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 text-xl font-black leading-none">
-                  +
+                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0">
+                  <Plus className="w-5 h-5" strokeWidth={2.4} />
                 </div>
 
                 <AnimatePresence initial={false}>

@@ -128,7 +128,7 @@ async function start() {
   const lanIps = getLanIpv4Addresses();
   const { key, cert, caCertPath } = await ensureCertificates(lanIps);
 
-  const server = https.createServer({ key, cert }, (clientReq, clientRes) => {
+  const httpsServer = https.createServer({ key, cert }, (clientReq, clientRes) => {
     if (clientReq.url === '/__labwise-ca.crt') {
       const caBytes = fs.readFileSync(caCertPath);
       clientRes.writeHead(200, {
@@ -140,8 +140,11 @@ async function start() {
       return;
     }
 
+    const clientIp = clientReq.socket?.remoteAddress || '';
+    const existingForwardedFor = clientReq.headers['x-forwarded-for'];
     const proxyHeaders = {
       ...clientReq.headers,
+      'x-forwarded-for': existingForwardedFor ? `${existingForwardedFor}, ${clientIp}` : clientIp,
       'x-forwarded-proto': 'https',
       'x-forwarded-host': clientReq.headers.host || '',
     };
@@ -170,8 +173,12 @@ async function start() {
     clientReq.pipe(proxyReq, { end: true });
   });
 
+  httpsServer.on('tlsClientError', (err, tlsSocket) => {
+    console.warn(`[LabWise HTTPS Proxy] TLS warning from ${tlsSocket?.remoteAddress || 'client'}: ${err.message}`);
+  });
+
   // Tunnel WebSocket upgrades (Next.js HMR / live reload)
-  server.on('upgrade', (req, clientSocket, head) => {
+  httpsServer.on('upgrade', (req, clientSocket, head) => {
     const upstreamSocket = net.connect(TARGET_PORT, TARGET_HOST, () => {
       const headerLines = [`${req.method} ${req.url} HTTP/${req.httpVersion}`];
       for (let i = 0; i < req.rawHeaders.length; i += 2) {
@@ -187,17 +194,89 @@ async function start() {
     clientSocket.on('error', () => upstreamSocket.destroy());
   });
 
-  server.listen(HTTPS_PORT, '0.0.0.0', () => {
-    console.log(`\n[LabWise Mobile HTTPS Proxy] Listening on https://0.0.0.0:${HTTPS_PORT} -> http://${TARGET_HOST}:${TARGET_PORT}`);
-    if (lanIps.length > 0) {
-      console.log('Open on your phone/tablet:');
-      lanIps.forEach((ip) => console.log(`  - https://${ip}:${HTTPS_PORT}`));
-      console.log(`CA Certificate download: https://${lanIps[0]}:${HTTPS_PORT}/api/mobile-cert\n`);
-    }
+  // Listen with httpsServer on an internal loopback ephemeral port so tcpMuxServer
+  // can sniff byte 0 without corrupting Node's C++ TLSWrap stream state.
+  await new Promise((resolve, reject) => {
+    httpsServer.once('error', reject);
+    httpsServer.listen(0, '127.0.0.1', () => {
+      httpsServer.removeListener('error', reject);
+      resolve();
+    });
+  });
+
+  const internalHttpsAddress = httpsServer.address();
+  const internalHttpsPort = typeof internalHttpsAddress === 'object' && internalHttpsAddress
+    ? internalHttpsAddress.port
+    : 0;
+
+  // Sniff the first byte on port 3443 so plain http:// requests auto-redirect to https://
+  // instead of dropping with ERR_EMPTY_RESPONSE ("didn't send any data").
+  const tcpMuxServer = net.createServer({ pauseOnConnect: true }, (socket) => {
+    socket.on('error', () => {});
+    socket.setTimeout(10000, () => {
+      socket.destroy();
+    });
+
+    socket.once('data', (firstChunk) => {
+      socket.setTimeout(0);
+      if (firstChunk.length > 0 && firstChunk[0] === 0x16) {
+        socket.pause();
+        const upstream = net.connect(internalHttpsPort, '127.0.0.1', () => {
+          upstream.write(firstChunk);
+          socket.pipe(upstream);
+          upstream.pipe(socket);
+          socket.resume();
+        });
+        upstream.on('error', () => socket.destroy());
+        socket.on('close', () => upstream.destroy());
+        upstream.on('close', () => socket.destroy());
+        return;
+      }
+
+      const rawText = firstChunk.toString('latin1');
+      const reqLine = rawText.split(/\r?\n/)[0] || '';
+      const pathMatch = reqLine.match(/^[A-Z]+\s+(\S+)\s+HTTP\//i);
+      const reqPath = pathMatch && pathMatch[1]?.startsWith('/') ? pathMatch[1] : '/';
+      const hostMatch = rawText.match(/^Host:\s*([^\r\n]+)/im);
+      const rawHost = hostMatch ? hostMatch[1].trim() : `${lanIps[0] || 'localhost'}:${HTTPS_PORT}`;
+      const safeHost = /^[a-zA-Z0-9._:\[\]-]+$/.test(rawHost)
+        ? rawHost
+        : `${lanIps[0] || 'localhost'}:${HTTPS_PORT}`;
+      const location = `https://${safeHost}${reqPath}`;
+      socket.end(
+        `HTTP/1.1 302 Found\r\nLocation: ${location}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`
+      );
+    });
+
+    socket.resume();
+  });
+
+  tcpMuxServer.on('close', () => {
+    try {
+      httpsServer.close();
+    } catch {}
+  });
+
+  return new Promise((resolve, reject) => {
+    tcpMuxServer.once('error', reject);
+    tcpMuxServer.listen(HTTPS_PORT, '0.0.0.0', () => {
+      tcpMuxServer.removeListener('error', reject);
+      console.log(`\n[LabWise Mobile HTTPS Proxy] Listening on https://0.0.0.0:${HTTPS_PORT} -> http://${TARGET_HOST}:${TARGET_PORT}`);
+      if (lanIps.length > 0) {
+        console.log('Open on your phone/tablet/2nd PC:');
+        lanIps.forEach((ip) => console.log(`  - https://${ip}:${HTTPS_PORT}`));
+        console.log(`CA Certificate download: https://${lanIps[0]}:${HTTPS_PORT}/api/mobile-cert\n`);
+      }
+      resolve({ server: tcpMuxServer, lanIps, httpsPort: HTTPS_PORT });
+    });
   });
 }
 
-start().catch((err) => {
-  console.error('Failed to start LabWise HTTPS proxy:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  start().catch((err) => {
+    console.error('Failed to start LabWise HTTPS proxy:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { startHttpsProxy: start };

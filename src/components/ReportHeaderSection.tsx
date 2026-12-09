@@ -85,19 +85,20 @@ export default function ReportHeaderSection({
             Blood: {patient.bloodGroup || '—'}
           </span>
           {patient.insuranceNumber && (
-            <span className="text-amber-800 font-mono block text-[11px]">
-              تأمين: {patient.insuranceNumber}
+            <span className="text-amber-800 block text-[11px] mt-0.5">
+              <span>تأمين:</span>{' '}
+              <span className="font-mono font-semibold">{patient.insuranceNumber}</span>
             </span>
           )}
         </div>
 
         <div className="min-w-0 break-words">
           <span className="text-slate-500 block text-[11px]">Order # & Date:</span>
-          <strong className="font-mono text-teal-800 flex flex-wrap items-center gap-1.5 mt-0.5">
-            <span className="inline-block bg-teal-600 text-white px-1.5 py-0.5 leading-snug rounded text-[11px] font-black align-middle">
+          <strong className="text-teal-800 flex flex-wrap items-center gap-1.5 mt-0.5 leading-normal">
+            <span className="report-pdf-badge inline-flex items-center justify-center bg-teal-600 text-white px-2 py-0.5 leading-tight rounded text-[11px] font-black font-sans">
               #{dailyNum}
             </span>
-            <span>{order.orderNumber}</span>
+            <span className="font-mono leading-tight">{order.orderNumber}</span>
           </strong>
           <span className="text-slate-600 block mt-0.5">
             {formattedDate} {formattedTime}

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import { isHttpsRequest, requireAdminSession } from '@/lib/auth';
 import { BACKUP_SETTING_KEYS, setBackupSetting } from '@/lib/backupService';
 import {
   GDRIVE_STATE_COOKIE,
@@ -10,6 +11,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   const origin = resolvePublicOrigin(request);
 
   try {
@@ -20,6 +23,7 @@ export async function GET(request: Request) {
     const response = NextResponse.redirect(authUrl);
     response.cookies.set(GDRIVE_STATE_COOKIE, state, {
       httpOnly: true,
+      secure: isHttpsRequest(request),
       sameSite: 'lax',
       path: '/',
       maxAge: 600,

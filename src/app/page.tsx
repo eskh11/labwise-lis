@@ -1,11 +1,22 @@
 import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
+import {
+  Building2,
+  ClipboardList,
+  Clock,
+  Cpu,
+  FlaskConical,
+  Plus,
+  Users,
+} from 'lucide-react';
 import { Card, Button, Badge, StatCard, StaggerGrid, StaggerItem } from '@/components/ui';
+import { ensureBridgeBootedOnce } from '@/lib/analyzerBridge';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
+  ensureBridgeBootedOnce();
   const [patientCount, orderCount, pendingResultsCount, recentOrders] = await Promise.all([
     prisma.patient.count(),
     prisma.order.count(),
@@ -60,8 +71,9 @@ export default async function DashboardPage() {
         <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5 sm:gap-6">
           <div className="space-y-2 w-full min-w-0">
             <div className="flex flex-wrap items-center gap-2 max-w-full">
-              <Badge variant="blue" dot={false} className="font-mono text-[11px] sm:text-xs max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-snug">
-                🏥 El-Obour Hospital Laboratory Information System
+              <Badge variant="blue" dot={false} className="font-mono text-[11px] sm:text-xs max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-snug gap-1.5">
+                <Building2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                <span>El-Obour Hospital Laboratory Information System</span>
               </Badge>
               <Badge variant="completed" dot={true} className="text-xs shrink-0">
                 LIS Online
@@ -78,13 +90,13 @@ export default async function DashboardPage() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link href="/orders/new">
               <Button variant="primary" size="md" className="gap-2">
-                <span className="text-base font-bold leading-none">+</span>
+                <Plus className="w-4 h-4 shrink-0" strokeWidth={2.4} />
                 <span>طلب فحص جديد (New Order)</span>
               </Button>
             </Link>
             <Link href="/workstation">
               <Button variant="secondary" size="md" className="gap-2">
-                <span>🧪</span>
+                <FlaskConical className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>محطة العمل (Workstation)</span>
               </Button>
             </Link>
@@ -98,7 +110,7 @@ export default async function DashboardPage() {
           <StatCard
             title="Registered Patients / المرضى المسجلين"
             value={patientCount}
-            icon={<span className="text-xl">👥</span>}
+            icon={<Users className="w-5 h-5" strokeWidth={2} />}
             iconBgColor="rgba(37, 99, 235, 0.12)"
             iconColor="#2563EB"
             trend={{ value: '12%', isUp: true }}
@@ -108,7 +120,7 @@ export default async function DashboardPage() {
           <StatCard
             title="Total Orders / إجمالي الفحوصات"
             value={orderCount}
-            icon={<span className="text-xl">📋</span>}
+            icon={<ClipboardList className="w-5 h-5" strokeWidth={2} />}
             iconBgColor="rgba(14, 165, 233, 0.12)"
             iconColor="#0284C7"
             trend={{ value: '8%', isUp: true }}
@@ -118,7 +130,7 @@ export default async function DashboardPage() {
           <StatCard
             title="Pending Workstation / قيد التحليل"
             value={pendingResultsCount}
-            icon={<span className="text-xl">⏳</span>}
+            icon={<Clock className="w-5 h-5" strokeWidth={2} />}
             iconBgColor="rgba(245, 158, 11, 0.12)"
             iconColor="#D97706"
           />
@@ -127,7 +139,7 @@ export default async function DashboardPage() {
           <StatCard
             title="Connected Analyzers / الأجهزة المتصلة"
             value="6 / 6"
-            icon={<span className="text-xl">🔌</span>}
+            icon={<Cpu className="w-5 h-5" strokeWidth={2} />}
             iconBgColor="rgba(16, 185, 129, 0.12)"
             iconColor="#059669"
             trend={{ value: '100%', isUp: true }}

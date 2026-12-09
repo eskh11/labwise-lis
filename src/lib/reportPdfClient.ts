@@ -135,6 +135,7 @@ export async function generateReportPdfBlob({
     const sourceBody = element.querySelector('[data-pdf-body="true"]') as HTMLElement | null;
 
     offscreenStage = document.createElement('div');
+    offscreenStage.className = 'labwise-pdf-offscreen';
     offscreenStage.style.position = 'fixed';
     offscreenStage.style.left = '-99999px';
     offscreenStage.style.top = '0';
@@ -143,6 +144,32 @@ export async function generateReportPdfBlob({
     offscreenStage.style.color = '#0f172a';
     offscreenStage.style.zIndex = '-1';
     offscreenStage.style.pointerEvents = 'none';
+
+    // Compensate html2canvas v1.4.1 text-baseline downward shift inside inline pills & monospace spans
+    const pdfStageStyle = document.createElement('style');
+    pdfStageStyle.textContent = `
+      .labwise-pdf-offscreen,
+      .labwise-pdf-offscreen * {
+        font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
+      }
+      .labwise-pdf-offscreen .font-mono {
+        font-family: "Segoe UI", Arial, sans-serif !important;
+        font-variant-numeric: tabular-nums !important;
+      }
+      .labwise-pdf-offscreen .report-pdf-badge {
+        display: inline-block !important;
+        line-height: 1.2 !important;
+        padding: 2px 7px 4px 7px !important;
+        vertical-align: middle !important;
+      }
+      .labwise-pdf-offscreen .report-pdf-result-pill {
+        display: inline-block !important;
+        line-height: 1.25 !important;
+        padding: 2px 8px 4px 8px !important;
+        vertical-align: middle !important;
+      }
+    `;
+    offscreenStage.appendChild(pdfStageStyle);
 
     const headerWrap = document.createElement('div');
     headerWrap.style.width = '756px';

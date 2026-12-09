@@ -2,6 +2,7 @@ import React from 'react';
 import prisma from '@/lib/prisma';
 import ResultEntryForm from './ResultEntryForm';
 import Link from 'next/link';
+import { ArrowLeft, FileText, Tag } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ export default async function OrderWorkstationPage({
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
       {/* Top Patient Header Bar */}
-      <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+      <div className="glass-panel p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <span className="font-mono text-sm font-black bg-teal-600 text-white px-2.5 py-0.5 rounded-lg shadow-2xs">
@@ -91,26 +92,27 @@ export default async function OrderWorkstationPage({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
           <Link
             href="/workstation"
-            className="min-h-[40px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg border border-slate-300 transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-pill border border-slate-200/90 transition inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
           >
-            <span>←</span>
-            <span>الورك استيشن (Back)</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+            <span>الورك ستيشن</span>
           </Link>
           <Link
             href={`/reports/${order.id}`}
-            className="min-h-[40px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shadow-brand-blue transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            <span>📄</span>
-            View / Print Report
+            <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>عرض وطباعة التقرير</span>
           </Link>
           <Link
             href={`/barcode/${order.id}`}
-            className="min-h-[40px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg border transition flex items-center whitespace-nowrap"
+            className="min-h-[40px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-pill border border-slate-200 transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            🏷️ Barcode
+            <Tag className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            <span>الباركود</span>
           </Link>
         </div>
       </div>

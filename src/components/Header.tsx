@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { Menu, Microscope, Search, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Badge } from '@/components/ui';
 import { springSmooth, springBouncy } from '@/components/ui/Motion';
@@ -80,7 +81,11 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
               }`}
               title={isMobileMenuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
             >
-              {isMobileMenuOpen ? '✕' : '☰'}
+              {isMobileMenuOpen ? (
+                <X className="w-5 h-5" strokeWidth={2.2} />
+              ) : (
+                <Menu className="w-5 h-5" strokeWidth={2.2} />
+              )}
             </motion.button>
           )}
 
@@ -104,9 +109,9 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
             <motion.div
               whileHover={{ scale: 1.08, rotate: 6 }}
               transition={springBouncy}
-              className="w-9 h-9 shrink-0 rounded-xl brand-blue-pill flex items-center justify-center text-white text-base shadow-brand-blue"
+              className="w-9 h-9 shrink-0 rounded-xl brand-blue-pill flex items-center justify-center text-white shadow-brand-blue"
             >
-              🔬
+              <Microscope className="w-5 h-5" strokeWidth={2} />
             </motion.div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -132,9 +137,7 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
             transition={springSmooth}
             className="w-full relative"
           >
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-              🔍
-            </span>
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
             <input
               type="text"
               placeholder="Search patients, MRN, sample barcode... (Press ⌘K)"
@@ -163,7 +166,7 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
             className="hidden md:flex xl:hidden w-10 h-10 rounded-full items-center justify-center bg-white/80 hover:bg-white border border-slate-200/80 text-slate-600 text-xs shadow-2xs cursor-pointer shrink-0"
             title="Search (⌘K)"
           >
-            🔍
+            <Search className="w-4 h-4" strokeWidth={2} />
           </button>
 
           {/* Phone & Tablet Camera Scanner (hidden on desktop) */}
@@ -192,10 +195,10 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200/70">
             <div className="text-right hidden sm:block">
               <div className="text-xs font-bold text-slate-900 leading-tight whitespace-nowrap">
-                {user?.fullName || user?.username || 'Administrator'}
+                {user?.fullNameAr || user?.fullName || user?.username || '...'}
               </div>
               <div className="text-[10px] font-semibold text-blue-600 capitalize">
-                {user?.role || 'admin'}
+                {user?.role || '...'}
               </div>
             </div>
 
