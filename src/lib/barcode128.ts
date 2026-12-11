@@ -125,39 +125,56 @@ export function encodeCode128Values(text: string): number[] {
   return values;
 }
 
-export function generateCode128Svg(
-  text: string,
-  height: number = 60,
-  barWidth: number = 1,
-  options: Code128SvgOptions = {}
-): string {
-  if (!text) return '';
+export interface Code128BarLayout {
+  bars: Array<{ x: number; width: number }>;
+  totalWidth: number;
+}
 
+export function getCode128BarLayout(
+  text: string,
+  barWidth: number = 1,
+  quietZoneModules: number = 12
+): Code128BarLayout | null {
+  if (!text) return null;
   const values = encodeCode128Values(text);
-  if (values.length === 0) return '';
+  if (values.length === 0) return null;
 
   let patternString = '';
   for (const v of values) {
     patternString += CODE128_PATTERNS[v] || '';
   }
 
-  const quietModules = Math.max(10, options.quietZoneModules ?? 12);
+  const quietModules = Math.max(10, quietZoneModules);
   const quietZone = quietModules * barWidth;
 
-  // Convert pattern to bars (alternating bar and space)
-  const rects: Array<{ x: number; width: number }> = [];
+  const bars: Array<{ x: number; width: number }> = [];
   let currentX = quietZone;
 
   for (let i = 0; i < patternString.length; i++) {
     const width = parseInt(patternString[i], 10) * barWidth;
     const isBar = i % 2 === 0;
     if (isBar) {
-      rects.push({ x: currentX, width });
+      bars.push({ x: currentX, width });
     }
     currentX += width;
   }
 
-  const totalWidth = currentX + quietZone;
+  return {
+    bars,
+    totalWidth: currentX + quietZone,
+  };
+}
+
+export function generateCode128Svg(
+  text: string,
+  height: number = 60,
+  barWidth: number = 1,
+  options: Code128SvgOptions = {}
+): string {
+  const layout = getCode128BarLayout(text, barWidth, options.quietZoneModules ?? 12);
+  if (!layout) return '';
+
+  const { bars: rects, totalWidth } = layout;
 
   const svgRects = rects
     .map(

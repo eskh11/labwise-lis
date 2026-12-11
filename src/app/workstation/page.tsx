@@ -30,6 +30,7 @@ import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
 import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
+import AddOrderTestsModal from '@/components/AddOrderTestsModal';
 import {
   hasEnteredResultValue,
   summarizeOrderPrintState,
@@ -140,7 +141,6 @@ export default function WorkstationQueuePage() {
   const [selectedDate, setSelectedDate] = useState<string>(getTodayString());
   const [showAllDates, setShowAllDates] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -161,9 +161,6 @@ export default function WorkstationQueuePage() {
 
   // Edit Tests (Add / Remove Tests) to Existing Order Modal State
   const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
-  const [selectedNewCatIds, setSelectedNewCatIds] = useState<string[]>([]);
-  const [savingNewTests, setSavingNewTests] = useState(false);
-  const [deletingTestId, setDeletingTestId] = useState<string | null>(null);
 
   const loadOrders = async (date: string, all: boolean) => {
     setLoading(true);
@@ -179,30 +176,24 @@ export default function WorkstationQueuePage() {
     }
   };
 
-  const loadCategoriesAndSettings = async () => {
+  const loadSettings = async () => {
     try {
-      const [catRes, settingsRes] = await Promise.all([
-        fetch('/api/categories'),
-        fetch('/api/settings'),
-      ]);
-      const cats = await catRes.json();
+      const settingsRes = await fetch('/api/settings');
       const settings = await settingsRes.json();
-
-      setCategories(Array.isArray(cats) ? cats : []);
 
       if (Array.isArray(settings)) {
         const sMap: Record<string, string> = {};
         settings.forEach((s: any) => (sMap[s.key] = s.value));
-        setShowArabicNames(sMap['show_arabic_test_names'] === 'true');
+        setShowArabicNames(sMap['show_arabic_test_names'] !== 'false');
       }
     } catch (err) {
-      console.error('Failed to load categories/settings:', err);
+      console.error('Failed to load settings:', err);
     }
   };
 
   useEffect(() => {
     loadOrders(selectedDate, showAllDates);
-    loadCategoriesAndSettings();
+    loadSettings();
   }, [selectedDate, showAllDates]);
 
   // Global Keyboard Shortcuts (Escape to dismiss, Ctrl+Alt+Del for Developer Delete)
@@ -255,72 +246,6 @@ export default function WorkstationQueuePage() {
     setShowAllDates(false);
     setSelectedDate(getTodayString());
     setSelectedOrderIds([]);
-  };
-
-  // Remove a test from the currently edited order
-  const handleRemoveTestFromOrder = async (orderTestId: string) => {
-    if (!orderToEdit) return;
-    const confirmed = window.confirm('هل أنت متأكد من حذف هذا التحليل من هذا الطلب؟');
-    if (!confirmed) return;
-
-    setDeletingTestId(orderTestId);
-    try {
-      const res = await fetch(`/api/orders/${orderToEdit.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          removeOrderTestIds: [orderTestId],
-        }),
-      });
-
-      if (res.ok) {
-        const updated = await res.json();
-        setOrderToEdit(updated);
-        // Refresh orders list
-        loadOrders(selectedDate, showAllDates);
-      } else {
-        const err = await res.json();
-        alert(`فشل حذف التحليل: ${err.error || 'Unknown error'}`);
-      }
-    } catch (err) {
-      console.error(err);
-      alert('حدث خطأ أثناء حذف التحليل');
-    } finally {
-      setDeletingTestId(null);
-    }
-  };
-
-  // Handle adding new selected tests to existing order
-  const handleAddTestsToOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!orderToEdit || selectedNewCatIds.length === 0) return;
-
-    setSavingNewTests(true);
-    try {
-      const res = await fetch(`/api/orders/${orderToEdit.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          addCategoryIds: selectedNewCatIds,
-        }),
-      });
-
-      if (res.ok) {
-        const updated = await res.json();
-        setOrderToEdit(updated);
-        setSelectedNewCatIds([]);
-        // Reload current queue
-        loadOrders(selectedDate, showAllDates);
-      } else {
-        const err = await res.json();
-        alert(`Error: ${err.error || 'Failed to add tests'}`);
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Network error while adding tests');
-    } finally {
-      setSavingNewTests(false);
-    }
   };
 
   // Secret Developer Delete: Delete selected orders permanently
@@ -870,10 +795,7 @@ export default function WorkstationQueuePage() {
                         </Link>
                         <button
                           type="button"
-                          onClick={() => {
-                            setOrderToEdit(ord);
-                            setSelectedNewCatIds([]);
-                          }}
+                          onClick={() => setOrderToEdit(ord)}
                           className="min-h-[44px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
@@ -1138,10 +1060,7 @@ export default function WorkstationQueuePage() {
                             whileHover={{ scale: 1.03 }}
                             whileTap={{ scale: 0.95 }}
                             transition={springBouncy}
-                            onClick={() => {
-                              setOrderToEdit(ord);
-                              setSelectedNewCatIds([]);
-                            }}
+                            onClick={() => setOrderToEdit(ord)}
                             className="inline-flex items-center justify-center gap-1 h-8 px-2.5 2xl:px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs rounded-pill border border-amber-200/90 shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                             title="تعديل تحاليل الحالة"
                           >
@@ -1288,181 +1207,18 @@ export default function WorkstationQueuePage() {
       </AnimatePresence>
 
       {/* ========================================================= */}
-      {/* MODAL: MODIFY TESTS IN EXISTING ORDER                     */}
+      {/* MODAL: MODIFY / ADD TESTS IN EXISTING ORDER               */}
       {/* ========================================================= */}
-      <AnimatePresence>
-        {orderToEdit && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              transition={springSmooth}
-              className="glass-popover-solid rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-6 my-auto max-h-[90dvh] overflow-y-auto space-y-4 text-slate-900"
-            >
-              <div className="flex justify-between items-start gap-2 border-b border-slate-200 pb-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-black px-2.5 py-0.5 brand-blue-pill text-white rounded-xl font-mono shadow-xs shrink-0">
-                      {getDailyDisplayNumber(orderToEdit.orderNumber)}
-                    </span>
-                    <h3 className="font-bold text-base sm:text-lg text-slate-900">
-                      تعديل تحاليل الطلب ({orderToEdit.orderNumber})
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1 truncate">
-                    المريض: {orderToEdit.patient.nameAr || orderToEdit.patient.name} ({orderToEdit.patient.patientCode})
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => setOrderToEdit(null)}
-                  className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer flex items-center justify-center shrink-0"
-                >
-                  ×
-                </button>
-              </div>
-
-              {/* 1. Existing Tests with Delete Option */}
-              <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
-                <span className="text-xs font-bold text-slate-900 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ClipboardList className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={2} />
-                    <span>التحاليل المسجلة حالياً في هذا الطلب:</span>
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-normal">
-                    (انقر زر الحذف لإلغاء أي فحص)
-                  </span>
-                </span>
-
-                {orderToEdit.orderTests.length === 0 ? (
-                  <div className="text-xs text-slate-500 py-2 text-center">لا توجد تحاليل مسجلة حالياً</div>
-                ) : (
-                  <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-1">
-                    {orderToEdit.orderTests.map((ot) => {
-                      const testLabel = showArabicNames
-                        ? (ot.testDefinition?.nameAr || ot.testDefinition?.name || ot.category?.nameAr || ot.category?.name)
-                        : (ot.testDefinition?.name || ot.testDefinition?.nameAr || ot.category?.name || ot.category?.nameAr);
-
-                      return (
-                        <div
-                          key={ot.id}
-                          className="flex items-center gap-1.5 text-xs bg-white text-slate-800 border border-slate-200 px-2.5 py-1 rounded-pill font-medium shadow-2xs"
-                        >
-                          <Check className="w-3 h-3 text-emerald-600 shrink-0" strokeWidth={2.5} />
-                          <span>{testLabel}</span>
-                          <button
-                            type="button"
-                            disabled={deletingTestId === ot.id}
-                            onClick={() => handleRemoveTestFromOrder(ot.id)}
-                            className="ml-1 inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-1.5 py-0.5 rounded text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
-                            title="حذف هذا التحليل من الطلب"
-                          >
-                            <Trash2 className="w-3 h-3 shrink-0" strokeWidth={2} />
-                            <span>{deletingTestId === ot.id ? '...' : 'حذف'}</span>
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* 2. Available Categories to Add */}
-              <form onSubmit={handleAddTestsToOrder} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-900">
-                    + اختر تحاليل أو باقات إضافية لإضافتها للطلب:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto border border-slate-200 p-2.5 rounded-2xl bg-slate-50">
-                    {categories.map((c) => {
-                      const alreadyInOrder = orderToEdit.orderTests.some((ot) => ot.categoryId === c.id);
-                      const isChecked = selectedNewCatIds.includes(c.id);
-
-                      if (alreadyInOrder) {
-                        return (
-                          <div
-                            key={c.id}
-                            className="flex items-start gap-2 p-2 rounded-xl border bg-slate-100 text-slate-400 border-slate-200 text-xs opacity-70 cursor-not-allowed"
-                          >
-                            <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" strokeWidth={2.5} />
-                            <div>
-                              <div>{c.name}</div>
-                              {showArabicNames && c.nameAr && <div className="text-[10px]">{c.nameAr}</div>}
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <label
-                          key={c.id}
-                          className={`flex items-start gap-2 p-2 rounded-xl border text-xs cursor-pointer transition ${
-                            isChecked
-                              ? 'brand-blue-pill border-blue-600 font-bold text-white shadow-brand-blue'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => {
-                              setSelectedNewCatIds((prev) =>
-                                prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
-                              );
-                            }}
-                            className="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                          />
-                          <div>
-                            <div>{c.name}</div>
-                            {showArabicNames && c.nameAr && (
-                              <div className={`text-[10px] ${isChecked ? 'text-white/80' : 'text-slate-500'}`}>
-                                {c.nameAr}
-                              </div>
-                            )}
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-2 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setOrderToEdit(null)}
-                    className="min-h-[44px] sm:min-h-[38px] px-4 py-2 border border-slate-200 rounded-pill text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium transition cursor-pointer active:scale-95 whitespace-nowrap"
-                  >
-                    إغلاق (Esc)
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingNewTests || selectedNewCatIds.length === 0}
-                    className="min-h-[44px] sm:min-h-[38px] px-5 py-2 brand-blue-pill hover:brightness-105 disabled:opacity-40 text-white rounded-pill text-xs font-bold shadow-brand-blue transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
-                  >
-                    {savingNewTests ? (
-                      'جاري الحفظ...'
-                    ) : (
-                      <>
-                        <span>+</span>
-                        <span>تأكيد إضافة ({selectedNewCatIds.length}) تحاليل للطلب</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AddOrderTestsModal
+        isOpen={Boolean(orderToEdit)}
+        onClose={() => setOrderToEdit(null)}
+        order={orderToEdit}
+        showArabicNames={showArabicNames}
+        onOrderUpdated={(updated) => {
+          setOrderToEdit(updated);
+          loadOrders(selectedDate, showAllDates);
+        }}
+      />
     </div>
   );
 }

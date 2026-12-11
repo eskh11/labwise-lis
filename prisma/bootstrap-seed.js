@@ -27,14 +27,31 @@ async function main() {
     `📊 Current DB counts -> Users: ${userCount}, Categories: ${categoryCount}, Departments: ${deptCount}, Custom Panels: ${panelCount}, Inventory: ${inventoryCount}`
   );
 
+  const realLabMarker = await prisma.testDefinition.findUnique({
+    where: { code: 'U_VOL' },
+    select: { id: true },
+  });
+  const realLabUpgradesMarker = await prisma.testDefinition.findUnique({
+    where: { code: 'PREG_SERUM' },
+    select: { id: true },
+  });
+
   // Disconnect before spawning child Prisma scripts so SQLite locks stay clean
   await prisma.$disconnect();
 
   if (userCount === 0 || categoryCount === 0) {
     runScript('prisma/seed.js');
     runScript('prisma/seed_reallab_panels.js');
+    runScript('prisma/seed_reallab_sync.js');
+    runScript('prisma/seed_reallab_upgrades.js');
   } else {
     console.log('✓ Core users and test catalog already present — skipping core catalog seed.');
+    if (!realLabMarker) {
+      runScript('prisma/seed_reallab_sync.js');
+    }
+    if (!realLabUpgradesMarker) {
+      runScript('prisma/seed_reallab_upgrades.js');
+    }
   }
 
   if (deptCount === 0) {

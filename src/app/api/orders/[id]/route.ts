@@ -116,28 +116,43 @@ export async function PATCH(
     if (Array.isArray(addItems) && addItems.length > 0) {
       for (const it of addItems) {
         if (Array.isArray(it.testParameterIds) && it.testParameterIds.length > 0) {
-          for (const paramId of it.testParameterIds) {
-            // Check if already in order
-            const exists = await prisma.orderTest.findFirst({
-              where: {
-                orderId: params.id,
-                categoryId: it.categoryId,
-                testDefinitionId: paramId,
-              },
-            });
-            if (!exists) {
-              await prisma.orderTest.create({
-                data: {
+          const wholeCatExists = await prisma.orderTest.findFirst({
+            where: {
+              orderId: params.id,
+              categoryId: it.categoryId,
+              testDefinitionId: null,
+            },
+          });
+          if (!wholeCatExists) {
+            for (const paramId of it.testParameterIds) {
+              const exists = await prisma.orderTest.findFirst({
+                where: {
                   orderId: params.id,
                   categoryId: it.categoryId,
                   testDefinitionId: paramId,
-                  status: 'pending',
-                  price: it.price ? it.price / it.testParameterIds.length : 0,
                 },
               });
+              if (!exists) {
+                await prisma.orderTest.create({
+                  data: {
+                    orderId: params.id,
+                    categoryId: it.categoryId,
+                    testDefinitionId: paramId,
+                    status: 'pending',
+                    price: it.price ? it.price / it.testParameterIds.length : 0,
+                  },
+                });
+              }
             }
           }
         } else if (it.testDefinitionId) {
+          const wholeCatExists = await prisma.orderTest.findFirst({
+            where: {
+              orderId: params.id,
+              categoryId: it.categoryId,
+              testDefinitionId: null,
+            },
+          });
           const exists = await prisma.orderTest.findFirst({
             where: {
               orderId: params.id,
@@ -145,7 +160,7 @@ export async function PATCH(
               testDefinitionId: it.testDefinitionId,
             },
           });
-          if (!exists) {
+          if (!wholeCatExists && !exists) {
             await prisma.orderTest.create({
               data: {
                 orderId: params.id,
@@ -157,7 +172,7 @@ export async function PATCH(
             });
           }
         } else {
-          // Whole category profile
+          // Whole category profile: remove any partial discrete tests for this category and ensure single whole-category row
           const exists = await prisma.orderTest.findFirst({
             where: {
               orderId: params.id,
@@ -166,6 +181,13 @@ export async function PATCH(
             },
           });
           if (!exists) {
+            await prisma.orderTest.deleteMany({
+              where: {
+                orderId: params.id,
+                categoryId: it.categoryId,
+                NOT: { testDefinitionId: null },
+              },
+            });
             await prisma.orderTest.create({
               data: {
                 orderId: params.id,
@@ -270,10 +292,19 @@ export async function PATCH(
       where: { id: params.id },
       data: updateData,
       include: {
+        referralDoctor: true,
         orderTests: {
           include: {
-            category: true,
             testDefinition: true,
+            category: {
+              include: {
+                tests: {
+                  include: {
+                    referenceRanges: true,
+                  },
+                },
+              },
+            },
           },
         },
         patient: true,

@@ -6,19 +6,32 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Check,
   CheckCircle2,
-  ClipboardList,
   Cloud,
   Microscope,
   Pencil,
   Save,
   Siren,
-  Trash2,
-  X,
   XCircle,
   Zap,
 } from 'lucide-react';
-import { MotionModal, springSmooth, springBouncy } from '@/components/ui/Motion';
+import { springSmooth, springBouncy } from '@/components/ui/Motion';
 import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
+import RealLabUrineForm from './components/RealLabUrineForm';
+import RealLabStoolForm from './components/RealLabStoolForm';
+import AddOrderTestsModal from '@/components/AddOrderTestsModal';
+import WheelSelect from '@/components/ui/WheelSelect';
+import QualitativeComboInput, {
+  COMBO_ELIGIBLE_CATEGORIES,
+} from '@/components/QualitativeComboInput';
+import { getDepartmentTheme } from '@/lib/clinicalCatalog';
+import {
+  AUTO_CALCULATED_TARGET_CODES,
+  computeAutoCalculations,
+} from '@/lib/autoCalculations';
+import {
+  evaluateResultFlag,
+  selectMatchingReferenceRange,
+} from '@/lib/referenceRangeHelper';
 import {
   hasEnteredResultValue,
   isResultPrinted,
@@ -48,62 +61,94 @@ function buildSavedMetaMap(testResults: any[]): Record<string, SavedResultPrintM
   return map;
 }
 
-export default function ResultEntryForm({ order }: { order: any }) {
+export default function ResultEntryForm({ order: initialOrder }: { order: any }) {
   const router = useRouter();
+  const [order, setOrder] = useState<any>(initialOrder);
 
   // Language settings: Show Arabic vs Pure English
   const [showArabicNames, setShowArabicNames] = useState(true);
+  const [ptControlDefault, setPtControlDefault] = useState<number>(13);
+  const [ptIsiDefault, setPtIsiDefault] = useState<number>(1.0);
+  const [calcNotes, setCalcNotes] = useState<Record<string, string>>({});
 
-  // Initialize values map from existing saved results or defaults
-  const initialValues: Record<string, { value: string; flag: string; comment: string }> = {};
+  // Build initial values map from existing saved results or RealLab defaults
+  const buildInitialMap = (ord: any, ctrlDef: number) => {
+    const map: Record<string, { value: string; flag: string; comment: string }> = {};
+    (ord.orderTests || []).forEach((ot: any) => {
+      const cat = ot.category;
+      if (!cat) return;
+      const testsToAdd = ot.testDefinitionId
+        ? (cat.tests || []).filter((t: any) => t.id === ot.testDefinitionId)
+        : cat.tests || [];
+
+      const catHasSavedResults = testsToAdd.some((t: any) =>
+        (ord.testResults || []).some(
+          (r: any) => r.testDefinitionId === t.id && hasEnteredResultValue(r.resultValue)
+        )
+      );
+      const isUrineAutoInit = cat.code === 'URINE' && !catHasSavedResults;
+
+      testsToAdd.forEach((t: any) => {
+        const existing = (ord.testResults || []).find(
+          (r: any) => r.testDefinitionId === t.id
+        );
+        let autoDef = isUrineAutoInit && t.defaultValues ? t.defaultValues : '';
+        if (!existing && String(t.code).toUpperCase() === 'PT_CONTROL') {
+          autoDef = String(t.defaultValues || ctrlDef || 13);
+        }
+        map[t.id] = {
+          value: existing ? existing.resultValue : autoDef,
+          flag: existing ? existing.flag : 'normal',
+          comment: existing ? existing.comment || '' : '',
+        };
+      });
+    });
+    return map;
+  };
 
   // Group order tests by category so only requested tests are presented
   const categoryMap = new Map<string, { category: any; tests: any[] }>();
 
-  order.orderTests.forEach((ot: any) => {
+  (order.orderTests || []).forEach((ot: any) => {
     const cat = ot.category;
+    if (!cat) return;
     if (!categoryMap.has(cat.id)) {
       categoryMap.set(cat.id, { category: cat, tests: [] });
     }
     const entry = categoryMap.get(cat.id)!;
     const testsToAdd = ot.testDefinitionId
-      ? cat.tests.filter((t: any) => t.id === ot.testDefinitionId)
-      : cat.tests;
+      ? (cat.tests || []).filter((t: any) => t.id === ot.testDefinitionId)
+      : cat.tests || [];
 
     testsToAdd.forEach((t: any) => {
       if (!entry.tests.some((et) => et.id === t.id)) {
         entry.tests.push(t);
       }
-      const existing = order.testResults.find((r: any) => r.testDefinitionId === t.id);
-      initialValues[t.id] = {
-        value: existing ? existing.resultValue : '',
-        flag: existing ? existing.flag : 'normal',
-        comment: existing ? existing.comment || '' : '',
-      };
     });
   });
 
-  const [results, setResults] = useState(initialValues);
+  const [results, setResults] = useState<
+    Record<string, { value: string; flag: string; comment: string }>
+  >(() => buildInitialMap(initialOrder, 13));
+  const [urineViewMode, setUrineViewMode] = useState<'reallab' | 'table'>('reallab');
+  const [stoolViewMode, setStoolViewMode] = useState<'reallab' | 'table'>('reallab');
   const [savedResultsMeta, setSavedResultsMeta] = useState<
     Record<string, SavedResultPrintMeta>
-  >(() => buildSavedMetaMap(order.testResults));
-  const [printState, setPrintState] = useState(() => summarizeOrderPrintState(order));
+  >(() => buildSavedMetaMap(initialOrder.testResults));
+  const [printState, setPrintState] = useState(() => summarizeOrderPrintState(initialOrder));
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    setSavedResultsMeta(buildSavedMetaMap(order.testResults));
-    setPrintState(summarizeOrderPrintState(order));
-  }, [order.testResults, order.reportPrintedAt, order.reportPrintCount]);
+    setOrder(initialOrder);
+    setSavedResultsMeta(buildSavedMetaMap(initialOrder.testResults));
+    setPrintState(summarizeOrderPrintState(initialOrder));
+  }, [initialOrder]);
 
   // Modify tests modal state (Add / Delete)
   const [showModifyModal, setShowModifyModal] = useState(false);
-  const [allCategories, setAllCategories] = useState<any[]>([]);
-  const [selectedNewCats, setSelectedNewCats] = useState<string[]>([]);
-  const [modifyingTests, setModifyingTests] = useState(false);
-  const [deletingTestId, setDeletingTestId] = useState<string | null>(null);
 
-  // Load lab settings (Arabic vs English)
+  // Load lab settings (Arabic vs English, PT Control & ISI defaults)
   useEffect(() => {
     async function loadSettings() {
       try {
@@ -112,13 +157,45 @@ export default function ResultEntryForm({ order }: { order: any }) {
         if (Array.isArray(settings)) {
           const sMap: Record<string, string> = {};
           settings.forEach((s: any) => (sMap[s.key] = s.value));
-          setShowArabicNames(sMap['show_arabic_test_names'] === 'true');
+          setShowArabicNames(sMap['show_arabic_test_names'] !== 'false');
+
+          const ctrl = parseFloat(sMap['pt_control_default'] || '13');
+          if (Number.isFinite(ctrl) && ctrl > 0) {
+            setPtControlDefault(ctrl);
+            // If PT_CONTROL has no saved DB value yet and still equals fallback/empty, apply configured default
+            setResults((prev) => {
+              const allOrderTests = Array.from(categoryMap.values()).flatMap((g) => g.tests);
+              const ptCtrlTest = allOrderTests.find(
+                (t: any) => String(t.code).toUpperCase() === 'PT_CONTROL'
+              );
+              if (!ptCtrlTest) return prev;
+              const saved = (order.testResults || []).find(
+                (r: any) => r.testDefinitionId === ptCtrlTest.id
+              );
+              if (!saved && (!prev[ptCtrlTest.id]?.value || prev[ptCtrlTest.id]?.value === '13')) {
+                return {
+                  ...prev,
+                  [ptCtrlTest.id]: {
+                    value: String(ctrl),
+                    flag: 'normal',
+                    comment: prev[ptCtrlTest.id]?.comment || '',
+                  },
+                };
+              }
+              return prev;
+            });
+          }
+          const isi = parseFloat(sMap['pt_isi_default'] || '1.0');
+          if (Number.isFinite(isi) && isi > 0) {
+            setPtIsiDefault(isi);
+          }
         }
       } catch (e) {
         console.error('Failed to load settings:', e);
       }
     }
     loadSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Listen for Escape key to dismiss modals
@@ -151,141 +228,119 @@ export default function ResultEntryForm({ order }: { order: any }) {
     }
   };
 
-  const openModifyModal = async () => {
+  const openModifyModal = () => {
     setShowModifyModal(true);
-    setSelectedNewCats([]);
-    if (allCategories.length === 0) {
-      try {
-        const res = await fetch('/api/categories');
-        const data = await res.json();
-        setAllCategories(Array.isArray(data) ? data : []);
-      } catch (e) {
-        console.error(e);
-      }
-    }
   };
 
-  // Remove a test directly from this order
-  const handleRemoveTest = async (orderTestId: string) => {
-    const confirmed = window.confirm('هل أنت متأكد من حذف هذا التحليل من هذا الطلب؟');
-    if (!confirmed) return;
+  const handleOrderTestsUpdated = (updatedOrder: any) => {
+    setOrder(updatedOrder);
+    // Merge newly added tests into current results without wiping unsaved edits
+    setResults((prev) => {
+      const defaultsForUpdated = buildInitialMap(updatedOrder, ptControlDefault);
+      const merged: Record<string, { value: string; flag: string; comment: string }> = {
+        ...defaultsForUpdated,
+      };
+      for (const [id, val] of Object.entries(prev)) {
+        if (merged[id] !== undefined) {
+          merged[id] = val;
+        }
+      }
+      return merged;
+    });
+    router.refresh();
+  };
 
-    setDeletingTestId(orderTestId);
-    try {
-      const res = await fetch(`/api/orders/${order.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          removeOrderTestIds: [orderTestId],
-        }),
-      });
+  // Evaluate normal/high/low/critical flag based on age + gender reference range
+  const calculateFlag = (test: any, valStr: string) =>
+    evaluateResultFlag(test, valStr, order.patient.gender, order.patient.ageYears);
 
-      if (res.ok) {
-        window.location.reload();
+  const handleValueChange = (test: any, val: string, overrideIsi?: number) => {
+    const allOrderTests = Array.from(categoryMap.values()).flatMap((g) => g.tests);
+    const testByCode = new Map<string, any>();
+    for (const t of allOrderTests) {
+      testByCode.set(String(t.code).toUpperCase(), t);
+    }
+
+    setResults((prev) => {
+      const next = {
+        ...prev,
+        [test.id]: {
+          ...prev[test.id],
+          value: val,
+          flag: calculateFlag(test, val),
+        },
+      };
+
+      const valuesByCode: Record<string, string> = {};
+      const availableCodes = new Set<string>();
+      for (const t of allOrderTests) {
+        const c = String(t.code).toUpperCase();
+        availableCodes.add(c);
+        valuesByCode[c] = next[t.id]?.value ?? '';
+      }
+
+      const { updates, notes } = computeAutoCalculations(
+        test.code,
+        valuesByCode,
+        availableCodes,
+        {
+          patientGender: order.patient.gender,
+          patientAgeYears: order.patient.ageYears,
+          ptControlDefault,
+          ptIsiDefault: overrideIsi ?? ptIsiDefault,
+        }
+      );
+
+      for (const [targetCode, computedVal] of Object.entries(updates)) {
+        const targetTest = testByCode.get(targetCode);
+        if (targetTest) {
+          next[targetTest.id] = {
+            ...next[targetTest.id],
+            value: computedVal,
+            flag: calculateFlag(targetTest, computedVal),
+            comment: next[targetTest.id]?.comment || '',
+          };
+        }
+      }
+
+      if (Object.keys(notes).length > 0) {
+        setCalcNotes((prevNotes) => ({ ...prevNotes, ...notes }));
       } else {
-        const err = await res.json();
-        alert(`فشل حذف التحليل: ${err.error || 'Unknown error'}`);
+        setCalcNotes((prevNotes) => {
+          if (Object.keys(prevNotes).length === 0) return prevNotes;
+          const copy = { ...prevNotes };
+          if (test.code.toUpperCase() === 'TRIG') delete copy.LDL;
+          if (test.code.toUpperCase() === 'CREAT') delete copy.EGFR;
+          return copy;
+        });
       }
-    } catch (err) {
-      console.error(err);
-      alert('حدث خطأ أثناء حذف التحليل');
-    } finally {
-      setDeletingTestId(null);
-    }
-  };
 
-  // Add new selected tests to this order
-  const handleConfirmAddTests = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedNewCats.length === 0) return;
-    setModifyingTests(true);
-    try {
-      const res = await fetch(`/api/orders/${order.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ addCategoryIds: selectedNewCats }),
-      });
-      if (res.ok) {
-        window.location.reload();
-      } else {
-        alert('Failed to add tests');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Error adding tests');
-    } finally {
-      setModifyingTests(false);
-    }
-  };
-
-  // Evaluate normal/high/low/critical flag based on reference range
-  const calculateFlag = (test: any, valStr: string) => {
-    if (!valStr || test.resultType !== 'numeric') return 'normal';
-    const val = parseFloat(valStr);
-    if (isNaN(val)) return 'normal';
-
-    const gender = order.patient.gender || 'both';
-    const range =
-      test.referenceRanges.find((r: any) => r.gender === gender) ||
-      test.referenceRanges.find((r: any) => r.gender === 'both') ||
-      test.referenceRanges[0];
-
-    if (!range) return 'normal';
-
-    // 1. Explicit Critical Limits (Panic Values)
-    if (range.criticalLow !== null && range.criticalLow !== undefined && val <= range.criticalLow) {
-      return 'critical_low';
-    }
-    if (range.criticalHigh !== null && range.criticalHigh !== undefined && val >= range.criticalHigh) {
-      return 'critical_high';
-    }
-
-    // 2. Generic Clinical Panic heuristic if extreme deviation (> 2.5x upper limit or < 0.5x lower limit)
-    if (range.lowValue && range.lowValue > 0 && val <= range.lowValue * 0.5) {
-      return 'critical_low';
-    }
-    if (range.highValue && range.highValue > 0 && val >= range.highValue * 2.5) {
-      return 'critical_high';
-    }
-
-    // 3. Standard High / Low
-    if (range.lowValue !== null && range.lowValue !== undefined && val < range.lowValue) {
-      return 'low';
-    }
-    if (range.highValue !== null && range.highValue !== undefined && val > range.highValue) {
-      return 'high';
-    }
-    return 'normal';
-  };
-
-  const handleValueChange = (test: any, val: string) => {
-    const flag = calculateFlag(test, val);
-    setResults((prev) => ({
-      ...prev,
-      [test.id]: {
-        ...prev[test.id],
-        value: val,
-        flag,
-      },
-    }));
+      return next;
+    });
   };
 
   // Quick pre-fill all tests in a category with default normal values
   const handlePreFillCategory = (category: any) => {
     const updated = { ...results };
     category.tests.forEach((t: any) => {
-      if (t.resultType === 'select' && t.selectOptions) {
+      if (t.defaultValues !== null && t.defaultValues !== undefined && t.defaultValues !== '') {
+        updated[t.id] = { value: t.defaultValues, flag: 'normal', comment: updated[t.id]?.comment || '' };
+      } else if (t.resultType === 'select' && t.selectOptions) {
         try {
           const opts = JSON.parse(t.selectOptions);
-          updated[t.id] = { value: opts[0], flag: 'normal', comment: '' };
+          if (Array.isArray(opts) && opts[0]) {
+            updated[t.id] = { value: opts[0], flag: 'normal', comment: updated[t.id]?.comment || '' };
+          }
         } catch {}
-      } else if (t.defaultValues) {
-        updated[t.id] = { value: t.defaultValues, flag: 'normal', comment: '' };
       } else if (t.resultType === 'numeric') {
-        const range = t.referenceRanges[0];
-        if (range && range.lowValue !== null && range.highValue !== null) {
+        const range = selectMatchingReferenceRange(
+          t.referenceRanges,
+          order.patient.gender,
+          order.patient.ageYears
+        );
+        if (range && range.lowValue !== null && range.lowValue !== undefined && range.highValue !== null && range.highValue !== undefined) {
           const mid = ((range.lowValue + range.highValue) / 2).toFixed(1);
-          updated[t.id] = { value: String(mid), flag: 'normal', comment: '' };
+          updated[t.id] = { value: String(mid), flag: 'normal', comment: updated[t.id]?.comment || '' };
         }
       }
     });
@@ -297,13 +352,25 @@ export default function ResultEntryForm({ order }: { order: any }) {
     setSaving(true);
     setSaveMessage(null);
     try {
-      const payload = Object.entries(results).map(([testDefinitionId, data]) => ({
-        testDefinitionId,
-        resultValue: data.value,
-        numericValue: !isNaN(parseFloat(data.value)) ? parseFloat(data.value) : null,
-        flag: data.flag,
-        comment: data.comment,
-      }));
+      const payload = Object.entries(results).map(([testDefinitionId, data]) => {
+        const strVal = String(data.value ?? '').trim();
+        let parsedNumeric: number | null = null;
+        if (/^-?\d+(\.\d+)?$/.test(strVal)) {
+          parsedNumeric = parseFloat(strVal);
+        } else {
+          const comboNumMatch = strVal.match(/\((\d+(?:\.\d+)?)\)$/);
+          if (comboNumMatch) {
+            parsedNumeric = parseFloat(comboNumMatch[1]);
+          }
+        }
+        return {
+          testDefinitionId,
+          resultValue: data.value,
+          numericValue: parsedNumeric,
+          flag: data.flag,
+          comment: data.comment,
+        };
+      });
 
       const res = await fetch('/api/results', {
         method: 'POST',
@@ -449,6 +516,96 @@ export default function ResultEntryForm({ order }: { order: any }) {
     r.flag && r.flag.toLowerCase().includes('critical')
   );
 
+  // Shared helper to render the right input control (QualitativeComboInput, WheelSelect, textarea, or numeric)
+  const renderResultInput = (
+    test: any,
+    resData: { value: string; flag: string; comment: string },
+    isCritical: boolean,
+    options: string[],
+    categoryCode: string,
+    isMobile: boolean
+  ) => {
+    const isComboCategory = COMBO_ELIGIBLE_CATEGORIES.has(String(categoryCode).toUpperCase());
+    if (isComboCategory && options.length > 0) {
+      return (
+        <QualitativeComboInput
+          testId={test.id}
+          categoryCode={categoryCode}
+          testCode={test.code}
+          value={resData.value}
+          options={options}
+          flag={resData.flag}
+          unit={test.unit}
+          onChangeValue={(nextVal) => handleValueChange(test, nextVal)}
+          onKeyDownEnter={handleKeyDownEnter}
+        />
+      );
+    }
+
+    if (test.resultType === 'select' && options.length > 0) {
+      return (
+        <WheelSelect
+          value={resData.value}
+          options={options}
+          placeholderOption="-- Select / اختر --"
+          onChangeValue={(nextVal) => handleValueChange(test, nextVal)}
+          onKeyDown={handleKeyDownEnter}
+          className={`semantic-field result-entry-input w-full ${
+            isMobile ? 'min-h-[44px] py-2' : 'py-1.5'
+          } px-3 text-sm font-semibold border rounded-xl ${
+            isCritical
+              ? 'border-2 border-red-600 bg-red-50 text-red-950 font-bold focus:ring-red-500'
+              : resData.flag === 'high'
+              ? 'border-rose-400 bg-rose-50/70 text-rose-900 focus:ring-rose-400'
+              : 'border-slate-300 bg-white text-slate-900 focus:ring-blue-500'
+          }`}
+        />
+      );
+    }
+
+    if (test.resultType === 'text') {
+      return (
+        <textarea
+          rows={2}
+          value={resData.value}
+          onKeyDown={handleKeyDownEnter}
+          onChange={(e) =>
+            setResults((prev) => ({
+              ...prev,
+              [test.id]: { ...prev[test.id], value: e.target.value },
+            }))
+          }
+          className={`result-entry-input w-full px-3 py-1.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 ${
+            isMobile ? 'text-sm' : 'text-xs'
+          }`}
+          placeholder="Enter observation or comment..."
+        />
+      );
+    }
+
+    return (
+      <input
+        type="text"
+        inputMode={isMobile ? 'decimal' : undefined}
+        value={resData.value}
+        onKeyDown={handleKeyDownEnter}
+        onChange={(e) => handleValueChange(test, e.target.value)}
+        placeholder="Enter value"
+        className={`semantic-field result-entry-input w-full px-3.5 ${
+          isMobile ? 'min-h-[44px] py-2 text-base' : 'py-1.5 text-sm'
+        } rounded-xl border focus:ring-2 focus:outline-none transition ${
+          isCritical
+            ? 'border-2 border-red-600 bg-red-100 text-red-950 font-black ring-2 ring-red-400 focus:ring-red-600 animate-pulse'
+            : resData.flag === 'high'
+            ? 'border-red-400 bg-red-50/60 text-red-900 focus:ring-red-500 font-bold'
+            : resData.flag === 'low'
+            ? 'border-blue-400 bg-blue-50/60 text-blue-900 focus:ring-blue-500 font-bold'
+            : 'border-slate-300 bg-white text-slate-900 focus:ring-blue-500 font-semibold'
+        }`}
+      />
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Critical / Panic Values Banner */}
@@ -564,24 +721,115 @@ export default function ResultEntryForm({ order }: { order: any }) {
         .sort((a, b) => (a.category.sortOrder ?? 999) - (b.category.sortOrder ?? 999))
         .map(({ category: cat, tests }) => {
           tests.sort((a: any, b: any) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+          const theme = getDepartmentTheme(cat.department);
+          const hasPtTests =
+            cat.code === 'COAG' &&
+            tests.some((t: any) => ['PT_PATIENT', 'PT_CONTROL'].includes(String(t.code).toUpperCase()));
+
         return (
-          <div key={cat.id} className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
-            {/* Category Header */}
-            <div className="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-              <div>
-                <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
-                  <Microscope className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
-                  {cat.name}
+          <div key={cat.id} className={`rounded-2xl border ${theme.headerBorderClass} bg-white/95 shadow-sm overflow-hidden`}>
+            {/* Colorful Department-Themed Category Header */}
+            <div className={`${theme.headerBgClass} border-b ${theme.headerBorderClass} px-5 py-3.5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 relative`}>
+              <span className={`absolute top-0 bottom-0 right-0 w-1.5 ${theme.accentBarClass}`} />
+              <div className="pr-1">
+                <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-2 flex-wrap">
+                  <Microscope className={`w-4 h-4 shrink-0 ${theme.tagTextClass}`} strokeWidth={2.2} />
+                  <span>{cat.name}</span>
                   {showArabicNames && cat.nameAr && (
-                    <span className="text-sm font-arabic font-normal text-slate-500">
+                    <span className="text-sm font-arabic font-semibold text-slate-600">
                       ({cat.nameAr})
                     </span>
                   )}
                 </h3>
-                <span className="text-xs text-teal-700 font-semibold">{cat.reportTitle}</span>
+                <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-pill ${theme.badgeClass}`}>
+                    {cat.reportTitle}
+                  </span>
+                  {hasPtTests && (
+                    <div className="inline-flex items-center gap-2 bg-white/90 border border-rose-200 rounded-pill px-2.5 py-0.5 text-[11px] font-bold text-rose-900">
+                      <span>Control: {ptControlDefault}s</span>
+                      <span className="text-slate-300">|</span>
+                      <label className="inline-flex items-center gap-1">
+                        <span>ISI:</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.5"
+                          max="3"
+                          value={ptIsiDefault}
+                          onChange={(e) => {
+                            const nextIsi = parseFloat(e.target.value);
+                            if (Number.isFinite(nextIsi) && nextIsi > 0) {
+                              setPtIsiDefault(nextIsi);
+                              const ptTest = tests.find(
+                                (t: any) => String(t.code).toUpperCase() === 'PT_PATIENT'
+                              );
+                              if (ptTest && results[ptTest.id]?.value) {
+                                handleValueChange(ptTest, results[ptTest.id].value, nextIsi);
+                              }
+                            }
+                          }}
+                          className="w-12 px-1 py-0 text-center font-mono text-[11px] border border-rose-200 rounded bg-rose-50/60 focus:outline-none"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {cat.code === 'URINE' && (
+                  <div className="inline-flex rounded-pill border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setUrineViewMode('reallab')}
+                      className={`px-2.5 py-0.5 rounded-pill transition-colors cursor-pointer ${
+                        urineViewMode === 'reallab'
+                          ? 'bg-sky-700 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      نموذج RealLab
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUrineViewMode('table')}
+                      className={`px-2.5 py-0.5 rounded-pill transition-colors cursor-pointer ${
+                        urineViewMode === 'table'
+                          ? 'bg-sky-700 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      جدول
+                    </button>
+                  </div>
+                )}
+                {cat.code === 'STOOL' && (
+                  <div className="inline-flex rounded-pill border border-slate-300 bg-white p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setStoolViewMode('reallab')}
+                      className={`px-2.5 py-0.5 rounded-pill transition-colors cursor-pointer ${
+                        stoolViewMode === 'reallab'
+                          ? 'bg-emerald-700 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      نموذج RealLab
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStoolViewMode('table')}
+                      className={`px-2.5 py-0.5 rounded-pill transition-colors cursor-pointer ${
+                        stoolViewMode === 'table'
+                          ? 'bg-emerald-700 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      جدول
+                    </button>
+                  </div>
+                )}
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.03 }}
@@ -597,40 +845,87 @@ export default function ResultEntryForm({ order }: { order: any }) {
               </div>
             </div>
 
+            {cat.code === 'URINE' && urineViewMode === 'reallab' ? (
+              <RealLabUrineForm
+                tests={tests}
+                patientGender={order.patient.gender}
+                results={results}
+                onUpdateField={(test, val, flag, comment) => {
+                  setResults((prev) => ({
+                    ...prev,
+                    [test.id]: {
+                      value: val,
+                      flag: flag ?? prev[test.id]?.flag ?? 'normal',
+                      comment: comment !== undefined ? comment : prev[test.id]?.comment || '',
+                    },
+                  }));
+                }}
+                onResetDefaults={() => handlePreFillCategory(cat)}
+              />
+            ) : cat.code === 'STOOL' && stoolViewMode === 'reallab' ? (
+              <RealLabStoolForm
+                tests={tests}
+                results={results}
+                onUpdateField={(test, val, flag, comment) => {
+                  setResults((prev) => ({
+                    ...prev,
+                    [test.id]: {
+                      value: val,
+                      flag: flag ?? prev[test.id]?.flag ?? 'normal',
+                      comment: comment !== undefined ? comment : prev[test.id]?.comment || '',
+                    },
+                  }));
+                }}
+                onResetDefaults={() => handlePreFillCategory(cat)}
+              />
+            ) : (
+            <>
             {/* Mobile Result Entry Cards (< md) */}
             <div className="md:hidden p-3 space-y-3 bg-slate-50/40">
               {tests.map((test: any) => {
                 const resData = results[test.id] || { value: '', flag: 'normal', comment: '' };
                 const isCritical = resData.flag.toLowerCase().includes('critical');
                 let options: string[] = [];
-                if (test.resultType === 'select' && test.selectOptions) {
+                if (test.selectOptions) {
                   try {
                     options = JSON.parse(test.selectOptions);
                   } catch {}
                 }
-                const gender = order.patient.gender || 'both';
-                const range =
-                  test.referenceRanges.find((r: any) => r.gender === gender) ||
-                  test.referenceRanges.find((r: any) => r.gender === 'both') ||
-                  test.referenceRanges[0];
+                const range = selectMatchingReferenceRange(
+                  test.referenceRanges,
+                  order.patient.gender,
+                  order.patient.ageYears
+                );
+                const codeUpper = String(test.code).toUpperCase();
+                const isAutoTarget = AUTO_CALCULATED_TARGET_CODES.has(codeUpper);
+                const calcNote = calcNotes[codeUpper];
 
                 return (
                   <div
                     key={test.id}
-                    className={`rounded-2xl p-3.5 border space-y-2.5 bg-white shadow-2xs ${
+                    className={`rounded-2xl p-3.5 border space-y-2.5 shadow-2xs ${
                       isCritical
                         ? 'border-red-500 bg-red-50/80 ring-1 ring-red-400'
-                        : 'border-slate-200/90'
+                        : `${theme.cardClass}`
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className={`font-bold text-sm flex flex-wrap items-center gap-1.5 ${isCritical ? 'text-red-950 font-black' : 'text-slate-900'}`}>
                           <span>{test.name}</span>
+                          {isAutoTarget && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                              <Zap className="w-2.5 h-2.5" />
+                              <span>تلقائي</span>
+                            </span>
+                          )}
                           {renderPrintMark(test.id, resData.value)}
                         </div>
                         {showArabicNames && test.nameAr && (
-                          <div className="text-xs text-slate-500 font-arabic">{test.nameAr}</div>
+                          <div className="text-xs text-slate-600 font-arabic">{test.nameAr}</div>
+                        )}
+                        {calcNote && (
+                          <div className="text-[11px] text-amber-700 font-semibold mt-0.5">{calcNote}</div>
                         )}
                       </div>
                       {isCritical ? (
@@ -653,69 +948,10 @@ export default function ResultEntryForm({ order }: { order: any }) {
                       ) : null}
                     </div>
 
-                    {test.resultType === 'select' && options.length > 0 ? (
-                      <select
-                        value={resData.value}
-                        onKeyDown={handleKeyDownEnter}
-                        onChange={(e) =>
-                          setResults((prev) => ({
-                            ...prev,
-                            [test.id]: {
-                              ...prev[test.id],
-                              value: e.target.value,
-                              flag:
-                                e.target.value.toLowerCase().includes('positive') ||
-                                e.target.value.toLowerCase().includes('reactive')
-                                  ? 'high'
-                                  : 'normal',
-                            },
-                          }))
-                        }
-                        className="result-entry-input w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
-                      >
-                        <option value="">-- Select / اختر --</option>
-                        {options.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    ) : test.resultType === 'text' ? (
-                      <textarea
-                        rows={2}
-                        value={resData.value}
-                        onKeyDown={handleKeyDownEnter}
-                        onChange={(e) =>
-                          setResults((prev) => ({
-                            ...prev,
-                            [test.id]: { ...prev[test.id], value: e.target.value },
-                          }))
-                        }
-                        className="result-entry-input w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
-                        placeholder="Enter observation or comment..."
-                      />
-                    ) : (
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={resData.value}
-                        onKeyDown={handleKeyDownEnter}
-                        onChange={(e) => handleValueChange(test, e.target.value)}
-                        placeholder="Enter value"
-                        className={`result-entry-input w-full min-h-[44px] px-3.5 py-2 text-base rounded-xl border focus:ring-2 focus:outline-none font-bold ${
-                          isCritical
-                            ? 'border-2 border-red-600 bg-red-100 text-red-950'
-                            : resData.flag === 'high'
-                            ? 'border-red-400 bg-red-50/50 text-red-900'
-                            : resData.flag === 'low'
-                            ? 'border-blue-400 bg-blue-50/50 text-blue-900'
-                            : 'border-slate-300 bg-white text-slate-900'
-                        }`}
-                      />
-                    )}
+                    {renderResultInput(test, resData, isCritical, options, cat.code, true)}
 
                     <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                      <span className="font-mono bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                      <span className="font-mono bg-white/80 px-2 py-0.5 rounded border border-slate-200">
                         Ref: {range ? range.displayText : test.defaultValues || '—'}
                       </span>
                       {test.unit && <span className="font-mono font-semibold">{test.unit}</span>}
@@ -728,10 +964,10 @@ export default function ResultEntryForm({ order }: { order: any }) {
             {/* Test Parameters Grid / Table (Desktop md+) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
-                <thead className="bg-slate-100/60 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <thead className="bg-slate-100/75 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
                   <tr>
-                    <th className="py-2.5 px-4 w-1/3">Test Name / التحليل</th>
-                    <th className="py-2.5 px-4 w-1/4">Result Value / النتيجة</th>
+                    <th className="py-2.5 px-4 w-[32%]">Test Name / التحليل</th>
+                    <th className="py-2.5 px-4 w-[30%]">Result Value / النتيجة</th>
                     <th className="py-2.5 px-4 w-20">Unit</th>
                     <th className="py-2.5 px-4 w-1/5">Reference Range (المدى الطبيعي)</th>
                     <th className="py-2.5 px-4 w-28 text-center">Flag</th>
@@ -743,18 +979,21 @@ export default function ResultEntryForm({ order }: { order: any }) {
                     const isCritical = resData.flag.toLowerCase().includes('critical');
 
                     let options: string[] = [];
-                    if (test.resultType === 'select' && test.selectOptions) {
+                    if (test.selectOptions) {
                       try {
                         options = JSON.parse(test.selectOptions);
                       } catch {}
                     }
 
-                    // Matching reference range for gender
-                    const gender = order.patient.gender || 'both';
-                    const range =
-                      test.referenceRanges.find((r: any) => r.gender === gender) ||
-                      test.referenceRanges.find((r: any) => r.gender === 'both') ||
-                      test.referenceRanges[0];
+                    // Matching age + gender reference range
+                    const range = selectMatchingReferenceRange(
+                      test.referenceRanges,
+                      order.patient.gender,
+                      order.patient.ageYears
+                    );
+                    const codeUpper = String(test.code).toUpperCase();
+                    const isAutoTarget = AUTO_CALCULATED_TARGET_CODES.has(codeUpper);
+                    const calcNote = calcNotes[codeUpper];
 
                     return (
                       <tr
@@ -762,85 +1001,35 @@ export default function ResultEntryForm({ order }: { order: any }) {
                         className={`transition ${
                           isCritical
                             ? 'bg-red-50/90 border-r-4 border-r-red-600'
-                            : 'hover:bg-slate-50/60'
+                            : 'hover:bg-slate-50/80'
                         }`}
                       >
                         {/* Test Name */}
                         <td className="py-3 px-4">
-                          <div className={`font-semibold flex flex-wrap items-center gap-1.5 ${isCritical ? 'text-red-950 font-black' : 'text-slate-800'}`}>
+                          <div className={`font-bold text-sm flex flex-wrap items-center gap-1.5 ${isCritical ? 'text-red-950 font-black' : 'text-slate-900'}`}>
                             <span>{test.name}</span>
+                            {isAutoTarget && (
+                              <span
+                                title="يحسب تلقائياً عند إدخال القيم المرتبطة"
+                                className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"
+                              >
+                                <Zap className="w-2.5 h-2.5" />
+                                <span>تلقائي</span>
+                              </span>
+                            )}
                             {renderPrintMark(test.id, resData.value)}
                           </div>
                           {showArabicNames && test.nameAr && (
-                            <div className="text-xs text-slate-500 font-arabic">{test.nameAr}</div>
+                            <div className="text-xs text-slate-600 font-arabic mt-0.5">{test.nameAr}</div>
+                          )}
+                          {calcNote && (
+                            <div className="text-[11px] text-amber-700 font-semibold mt-0.5">{calcNote}</div>
                           )}
                         </td>
 
                         {/* Result Input Field with Critical Highlight */}
                         <td className="py-3 px-4">
-                          {test.resultType === 'select' && options.length > 0 ? (
-                            <select
-                              value={resData.value}
-                              onKeyDown={handleKeyDownEnter}
-                              onChange={(e) =>
-                                setResults((prev) => ({
-                                  ...prev,
-                                  [test.id]: {
-                                    ...prev[test.id],
-                                    value: e.target.value,
-                                    flag:
-                                      e.target.value.toLowerCase().includes('positive') ||
-                                      e.target.value.toLowerCase().includes('reactive')
-                                        ? 'high'
-                                        : 'normal',
-                                  },
-                                }))
-                              }
-                              className={`result-entry-input w-full px-3 py-1.5 text-sm border rounded-lg focus:ring-2 bg-white ${
-                                isCritical
-                                  ? 'border-2 border-red-600 bg-red-50 text-red-950 font-bold'
-                                  : 'border-slate-300 focus:ring-teal-500'
-                              }`}
-                            >
-                              <option value="">-- Select / اختر --</option>
-                              {options.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          ) : test.resultType === 'text' ? (
-                            <textarea
-                              rows={2}
-                              value={resData.value}
-                              onKeyDown={handleKeyDownEnter}
-                              onChange={(e) =>
-                                setResults((prev) => ({
-                                  ...prev,
-                                  [test.id]: { ...prev[test.id], value: e.target.value },
-                                }))
-                              }
-                              className="result-entry-input w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500"
-                              placeholder="Enter observation or comment..."
-                            />
-                          ) : (
-                            <input
-                              type="text"
-                              value={resData.value}
-                              onKeyDown={handleKeyDownEnter}
-                              onChange={(e) => handleValueChange(test, e.target.value)}
-                              placeholder="Enter value"
-                              className={`result-entry-input w-full px-3 py-1.5 text-sm rounded-lg border focus:ring-2 focus:outline-none transition ${
-                                isCritical
-                                  ? 'border-2 border-red-600 bg-red-100 text-red-950 font-black ring-2 ring-red-400 focus:ring-red-600 animate-pulse'
-                                  : resData.flag === 'high'
-                                  ? 'border-red-400 bg-red-50/50 text-red-900 focus:ring-red-500 font-bold'
-                                  : resData.flag === 'low'
-                                  ? 'border-blue-400 bg-blue-50/50 text-blue-900 focus:ring-blue-500 font-bold'
-                                  : 'border-slate-300 bg-white text-slate-800 focus:ring-teal-500 font-semibold'
-                              }`}
-                            />
-                          )}
+                          {renderResultInput(test, resData, isCritical, options, cat.code, false)}
                         </td>
 
                         {/* Unit */}
@@ -890,6 +1079,8 @@ export default function ResultEntryForm({ order }: { order: any }) {
                 </tbody>
               </table>
             </div>
+            </>
+            )}
           </div>
         );
       })}
@@ -926,169 +1117,14 @@ export default function ResultEntryForm({ order }: { order: any }) {
         </div>
       </div>
 
-      {/* Modal: Modify Tests in this Order (Add / Delete) */}
-      <MotionModal
+      {/* Modal: Modify / Add Discrete or Panel Tests in this Order */}
+      <AddOrderTestsModal
         isOpen={showModifyModal}
         onClose={() => setShowModifyModal(false)}
-        className="glass-popover-solid rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-6 space-y-4"
-      >
-        <div className="flex justify-between items-start gap-2 border-b border-slate-200 pb-3">
-              <div className="min-w-0">
-                <h3 className="font-bold text-base sm:text-lg text-slate-800">
-                  تعديل تحاليل الطلب ({order.orderNumber})
-                </h3>
-                <p className="text-xs text-slate-500 truncate">
-                  المريض: {order.patient.nameAr || order.patient.name} ({order.patient.patientCode})
-                </p>
-              </div>
-              <motion.button
-                type="button"
-                aria-label="Close"
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
-                onClick={() => setShowModifyModal(false)}
-                className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
-              >
-                <X className="w-4 h-4" strokeWidth={2.2} />
-              </motion.button>
-            </div>
-
-            {/* Currently Registered Tests with Delete Button */}
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
-              <span className="text-xs font-bold text-slate-800 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5">
-                  <ClipboardList className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={2} />
-                  <span>التحاليل المسجلة حالياً في هذا الطلب:</span>
-                </span>
-                <span className="text-[11px] text-slate-400 font-normal">
-                  (انقر زر الحذف لإلغاء أي فحص)
-                </span>
-              </span>
-
-              {order.orderTests.length === 0 ? (
-                <div className="text-xs text-slate-400 py-2 text-center">لا توجد تحاليل مسجلة حالياً</div>
-              ) : (
-                <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-1">
-                  {order.orderTests.map((ot: any) => {
-                    const testLabel = showArabicNames
-                      ? (ot.testDefinition?.nameAr || ot.testDefinition?.name || ot.category?.nameAr || ot.category?.name)
-                      : (ot.testDefinition?.name || ot.testDefinition?.nameAr || ot.category?.name || ot.category?.nameAr);
-
-                    return (
-                      <div
-                        key={ot.id}
-                        className="flex items-center gap-1.5 text-xs bg-white text-slate-800 border border-slate-300 px-2.5 py-1 rounded-pill font-medium shadow-2xs"
-                      >
-                        <Check className="w-3 h-3 text-emerald-600 shrink-0" strokeWidth={2.5} />
-                        <span>{testLabel}</span>
-                        <button
-                          type="button"
-                          disabled={deletingTestId === ot.id}
-                          onClick={() => handleRemoveTest(ot.id)}
-                          className="ml-1 inline-flex items-center gap-1 text-red-500 hover:text-red-700 hover:bg-red-50 px-1.5 py-0.5 rounded text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
-                          title="حذف هذا التحليل من الطلب"
-                        >
-                          <Trash2 className="w-3 h-3 shrink-0" strokeWidth={2} />
-                          <span>{deletingTestId === ot.id ? '...' : 'حذف'}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Available Categories to Add */}
-            <form onSubmit={handleConfirmAddTests} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-800">
-                  + اختر الفحوصات المطلوب إضافتها فوراً للطلب:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto border border-slate-200 p-2.5 rounded-2xl bg-slate-50">
-                  {allCategories.map((c) => {
-                    const alreadyInOrder = order.orderTests.some((ot: any) => ot.categoryId === c.id);
-                    const isChecked = selectedNewCats.includes(c.id);
-
-                    if (alreadyInOrder) {
-                      return (
-                        <div
-                          key={c.id}
-                          className="flex items-start gap-2 p-2 rounded-xl border bg-slate-100 text-slate-400 border-slate-200 text-xs opacity-60 cursor-not-allowed"
-                        >
-                          <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" strokeWidth={2.5} />
-                          <div>
-                            <div>{c.name}</div>
-                            {showArabicNames && c.nameAr && <div className="text-[10px]">{c.nameAr}</div>}
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <label
-                        key={c.id}
-                        className={`flex items-start gap-2 p-2 rounded-xl border text-xs cursor-pointer transition ${
-                          isChecked
-                            ? 'brand-blue-pill border-blue-600 font-bold text-white shadow-brand-blue'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => {
-                            setSelectedNewCats((prev) =>
-                              prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
-                            );
-                          }}
-                          className="mt-0.5 rounded text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                        />
-                        <div>
-                          <div>{c.name}</div>
-                          {showArabicNames && c.nameAr && (
-                            <div className={`text-[10px] ${isChecked ? 'text-white/80' : 'text-slate-500'}`}>
-                              {c.nameAr}
-                            </div>
-                          )}
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center pt-3 border-t border-slate-200">
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
-                  onClick={() => setShowModifyModal(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-pill text-xs text-slate-600 hover:bg-slate-100 font-medium cursor-pointer"
-                >
-                  إغلاق
-                </motion.button>
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
-                  disabled={modifyingTests || selectedNewCats.length === 0}
-                  className="px-5 py-2 brand-blue-pill hover:brightness-105 disabled:opacity-50 text-white rounded-pill text-xs font-bold shadow-brand-blue flex items-center gap-1.5 cursor-pointer"
-                >
-                  {modifyingTests ? (
-                    'جاري الإضافة...'
-                  ) : (
-                    <>
-                      <span>+</span>
-                      <span>تأكيد إضافة ({selectedNewCats.length}) فئات للطلب</span>
-                    </>
-                  )}
-                </motion.button>
-              </div>
-            </form>
-      </MotionModal>
+        order={order}
+        showArabicNames={showArabicNames}
+        onOrderUpdated={handleOrderTestsUpdated}
+      />
     </div>
   );
 }

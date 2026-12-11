@@ -1,19 +1,23 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { ensureDefaultAnalyzersSeeded } from '@/lib/analyzerRegistry';
-import { listWindowsComPorts, syncAnalyzerListeners } from '@/lib/analyzerBridge';
+import {
+  listWindowsComPorts,
+  stopAnalyzerListener,
+  syncAnalyzerListeners,
+} from '@/lib/analyzerBridge';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
     await ensureDefaultAnalyzersSeeded();
-    const [runtime, devices, logs, comPorts, pendingOrders] = await Promise.all([
+    const [runtime, devices, logs, comPorts, pendingOrders, testDefinitions] = await Promise.all([
       syncAnalyzerListeners(),
       prisma.analyzerDevice.findMany({ orderBy: { createdAt: 'asc' } }),
       prisma.analyzerLog.findMany({
         orderBy: { createdAt: 'desc' },
-        take: 40,
+        take: 60,
       }),
       listWindowsComPorts(),
       prisma.order.findMany({
@@ -21,6 +25,15 @@ export async function GET() {
         include: { patient: true },
         orderBy: { createdAt: 'desc' },
         take: 30,
+      }),
+      prisma.testDefinition.findMany({
+        select: {
+          code: true,
+          name: true,
+          unit: true,
+          category: { select: { code: true, name: true } },
+        },
+        orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }, { code: 'asc' }],
       }),
     ]);
 
@@ -30,6 +43,13 @@ export async function GET() {
       logs,
       comPorts,
       orders: pendingOrders,
+      testDefinitions: testDefinitions.map((t) => ({
+        code: t.code,
+        name: t.name,
+        unit: t.unit,
+        categoryCode: t.category?.code || '',
+        categoryName: t.category?.name || '',
+      })),
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -41,6 +61,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const {
       id,
+      profileId,
       code,
       name,
       maker,
@@ -55,26 +76,38 @@ export async function POST(request: Request) {
       parity,
       stopBits,
       watchDir,
+      sampleIdField,
+      strictBarcodeOnly,
+      frameIdleMs,
       isEnabled,
       autoSave,
       codeMappings,
       codeMappingsJson,
+      suppressedCodes,
+      suppressedCodesJson,
     } = body;
 
     const cleanPort = Math.min(65535, Math.max(1, parseInt(String(port || 5800), 10) || 5800));
     const cleanBaud = parseInt(String(baudRate || 115200), 10) || 115200;
+    const cleanFrameIdle = Math.max(250, Math.min(10000, parseInt(String(frameIdleMs || 650), 10) || 650));
     const mappingsSerialized =
       typeof codeMappings === 'object' && codeMappings !== null
         ? JSON.stringify(codeMappings)
         : typeof codeMappingsJson === 'string'
         ? codeMappingsJson
         : undefined;
+    const suppressedSerialized = Array.isArray(suppressedCodes)
+      ? JSON.stringify(suppressedCodes.map((x) => String(x).trim()).filter(Boolean))
+      : typeof suppressedCodesJson === 'string'
+      ? suppressedCodesJson
+      : undefined;
 
     let savedDevice;
     if (id) {
       savedDevice = await prisma.analyzerDevice.update({
         where: { id },
         data: {
+          ...(profileId !== undefined ? { profileId: profileId ? String(profileId).trim() : null } : {}),
           ...(name !== undefined ? { name: String(name).trim() } : {}),
           ...(maker !== undefined ? { maker: String(maker).trim() } : {}),
           ...(department !== undefined ? { department: String(department).trim() } : {}),
@@ -88,10 +121,16 @@ export async function POST(request: Request) {
           ...(parity !== undefined ? { parity: String(parity) } : {}),
           ...(stopBits !== undefined ? { stopBits: parseInt(String(stopBits), 10) || 1 } : {}),
           ...(watchDir !== undefined ? { watchDir: watchDir ? String(watchDir).trim() : null } : {}),
+          ...(sampleIdField !== undefined ? { sampleIdField: String(sampleIdField).trim() || 'AUTO' } : {}),
+          ...(strictBarcodeOnly !== undefined ? { strictBarcodeOnly: Boolean(strictBarcodeOnly) } : {}),
+          ...(frameIdleMs !== undefined ? { frameIdleMs: cleanFrameIdle } : {}),
           ...(isEnabled !== undefined ? { isEnabled: Boolean(isEnabled) } : {}),
           ...(autoSave !== undefined ? { autoSave: Boolean(autoSave) } : {}),
           ...(mappingsSerialized !== undefined ? { codeMappingsJson: mappingsSerialized } : {}),
-          lastStatus: isEnabled ? 'Configured & starting...' : 'Standby (Disabled)',
+          ...(suppressedSerialized !== undefined ? { suppressedCodesJson: suppressedSerialized } : {}),
+          ...(isEnabled !== undefined
+            ? { lastStatus: isEnabled ? 'Configured & starting...' : 'Standby (Disabled)' }
+            : {}),
         },
       });
     } else {
@@ -100,6 +139,7 @@ export async function POST(request: Request) {
       }
       savedDevice = await prisma.analyzerDevice.create({
         data: {
+          profileId: profileId ? String(profileId).trim() : null,
           code: String(code).trim().toUpperCase(),
           name: String(name).trim(),
           maker: String(maker || 'Custom Instrument').trim(),
@@ -114,9 +154,13 @@ export async function POST(request: Request) {
           parity: String(parity || 'none'),
           stopBits: parseInt(String(stopBits || 1), 10) || 1,
           watchDir: watchDir ? String(watchDir).trim() : null,
+          sampleIdField: String(sampleIdField || 'AUTO').trim() || 'AUTO',
+          strictBarcodeOnly: Boolean(strictBarcodeOnly),
+          frameIdleMs: cleanFrameIdle,
           isEnabled: Boolean(isEnabled),
           autoSave: autoSave !== undefined ? Boolean(autoSave) : true,
           codeMappingsJson: mappingsSerialized || '{}',
+          suppressedCodesJson: suppressedSerialized || '[]',
         },
       });
     }
@@ -127,6 +171,26 @@ export async function POST(request: Request) {
       device: savedDevice,
       runtime,
     });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const url = new URL(request.url);
+    let id = url.searchParams.get('id');
+    if (!id) {
+      const body = await request.json().catch(() => ({}));
+      id = body?.id;
+    }
+    if (!id) {
+      return NextResponse.json({ error: 'Device id is required' }, { status: 400 });
+    }
+    stopAnalyzerListener(id);
+    await prisma.analyzerDevice.delete({ where: { id } });
+    const runtime = await syncAnalyzerListeners();
+    return NextResponse.json({ success: true, runtime });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

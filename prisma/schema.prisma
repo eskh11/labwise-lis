@@ -327,28 +327,33 @@ model LabSetting {
 }
 
 model AnalyzerDevice {
-  id               String    @id @default(cuid())
-  code             String    @unique
-  name             String
-  maker            String
-  department       String    @default("hematology")
-  transport        String    @default("tcp_server") // tcp_server, tcp_client, serial, folder
-  protocol         String    @default("auto")       // auto, hl7, astm, erma_pce210, text
-  host             String    @default("0.0.0.0")
-  port             Int       @default(5800)
-  serialPort       String    @default("COM1")
-  baudRate         Int       @default(115200)
-  dataBits         Int       @default(8)
-  parity           String    @default("none")       // none, even, odd
-  stopBits         Int       @default(1)
-  watchDir         String?
-  isEnabled        Boolean   @default(false)
-  autoSave         Boolean   @default(true)
-  codeMappingsJson String    @default("{}")
-  lastStatus       String?
-  lastSeenAt       DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  id                  String    @id @default(cuid())
+  code                String    @unique
+  profileId           String?
+  name                String
+  maker               String
+  department          String    @default("hematology")
+  transport           String    @default("tcp_server") // tcp_server, tcp_client, serial, folder
+  protocol            String    @default("auto")       // auto, hl7, astm, erma_pce210, sysmex_standard, boule_xml, vidas_xml, text
+  host                String    @default("0.0.0.0")
+  port                Int       @default(5800)
+  serialPort          String    @default("COM1")
+  baudRate            Int       @default(115200)
+  dataBits            Int       @default(8)
+  parity              String    @default("none")       // none, even, odd
+  stopBits            Int       @default(1)
+  watchDir            String?
+  sampleIdField       String    @default("AUTO")       // AUTO, OBR-3, OBR-2, PID-3, PID-2, SPM-2, SAC-3
+  strictBarcodeOnly   Boolean   @default(false)
+  frameIdleMs         Int       @default(650)
+  isEnabled           Boolean   @default(false)
+  autoSave            Boolean   @default(true)
+  codeMappingsJson    String    @default("{}")
+  suppressedCodesJson String    @default("[]")
+  lastStatus          String?
+  lastSeenAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 }
 
 model AnalyzerLog {

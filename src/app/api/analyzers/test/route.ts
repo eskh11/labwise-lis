@@ -143,11 +143,13 @@ export async function POST(request: Request) {
     const result = await ingestRawAnalyzerText({
       deviceId: device.id,
       analyzerName: device.name,
-      preferredProtocol: (format === 'hl7' || format === 'astm' || format === 'erma_pce210'
+      preferredProtocol: (format && format !== 'auto'
         ? format
         : device.protocol || 'auto') as AnalyzerProtocol,
       rawPayload: packetString,
       codeMappings: mappings,
+      sampleIdField: (device.sampleIdField || 'AUTO') as any,
+      strictBarcodeOnly: Boolean(device.strictBarcodeOnly),
       autoSave: true,
     });
 

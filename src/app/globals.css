@@ -53,9 +53,9 @@ html.light .glass-surface {
   color: #1E293B !important;
 }
 
-html.light input:not([type="checkbox"]):not([type="radio"]),
-html.light select,
-html.light textarea {
+html.light input:not([type="checkbox"]):not([type="radio"]):not(.semantic-field),
+html.light select:not(.semantic-field),
+html.light textarea:not(.semantic-field) {
   background-color: rgba(255, 255, 255, 0.90) !important;
   color: #1E293B !important;
   border-color: rgba(203, 213, 225, 0.8) !important;

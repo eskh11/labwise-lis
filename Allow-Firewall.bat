@@ -17,7 +17,7 @@ if %errorlevel% neq 0 (
 )
 
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.InterfaceAlias -match 'Tailscale' -or $_.IPAddress -like '100.*'} | Select-Object -First 1 -ExpandProperty IPAddress); if($ip){$ip}else{'Not Connected'}"`) do set "THIS_TS_IP=%%I"
-for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '100.*' -and $_.PrefixOrigin -ne 'WellKnown'} | Select-Object -First 1 -ExpandProperty IPAddress); if($ip){$ip}else{'127.0.0.1'}"`) do set "THIS_LAN_IP=%%I"
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object {$_.IPv4DefaultGateway -and $_.InterfaceAlias -notmatch 'Tailscale|Virtual|VMware|Hyper-V|Loopback' -and $_.IPv4Address.IPAddress -notlike '192.168.137.*'} | Select-Object -First 1 -ExpandProperty IPv4Address | Select-Object -ExpandProperty IPAddress); if(-not $ip){$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '100.*' -and $_.IPAddress -notlike '192.168.137.*' -and $_.PrefixOrigin -ne 'WellKnown'} | Select-Object -First 1 -ExpandProperty IPAddress)}; if($ip){$ip}else{'127.0.0.1'}"`) do set "THIS_LAN_IP=%%I"
 
 echo =========================================================================
 echo       LabWise LIS - HTTPS Firewall Configuration (Port 3443)
@@ -85,6 +85,7 @@ netsh advfirewall firewall delete rule name="LabWise LIS (Port 3000)" >nul 2>&1
 netsh advfirewall firewall delete rule name="LabWise LIS HTTPS (Port 3443)" >nul 2>&1
 netsh advfirewall firewall delete rule name="LabWise Analyzer Sysmex (Port 5000)" >nul 2>&1
 netsh advfirewall firewall delete rule name="LabWise Analyzer Celltac (Port 50003)" >nul 2>&1
+netsh advfirewall firewall delete rule name="LabWise LIS Ports" >nul 2>&1
 
 netsh advfirewall firewall add rule name="LabWise LIS HTTPS (Port 3443)" dir=in action=allow protocol=TCP localport=3443 profile=any remoteip=%CLEAN_IPS%
 if %errorlevel% neq 0 (
@@ -109,6 +110,8 @@ if %errorlevel% neq 0 (
     pause
     exit /b 1
 )
+
+netsh advfirewall firewall add rule name="LabWise LIS Ports" dir=in action=allow protocol=TCP localport=5000,5100,5200,5300,5400,5500,5600,5800,6000,7000,8000,9100,50001,50003 profile=any remoteip=LocalSubnet >nul 2>&1
 
 echo.
 echo =========================================================================

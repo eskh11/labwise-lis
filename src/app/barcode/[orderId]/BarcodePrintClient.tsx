@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { jsPDF } from 'jspdf';
+import { getCode128BarLayout } from '@/lib/barcode128';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import {
   springSmooth,
@@ -19,6 +21,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Download,
   FileText,
   FlaskConical,
   Microscope,
@@ -608,6 +611,76 @@ export default function BarcodePrintClient({
     setTimeout(() => window.print(), 80);
   };
 
+  const handleDownloadVectorPdf = () => {
+    const list = selectedTubes.length > 0 ? selectedTubes : tubes;
+    if (list.length === 0) return;
+
+    const orient = widthMm >= heightMm ? 'landscape' : 'portrait';
+    const doc = new jsPDF({
+      orientation: orient,
+      unit: 'mm',
+      format: [widthMm, heightMm],
+      compress: false,
+    });
+
+    list.forEach((tube, idx) => {
+      if (idx > 0) doc.addPage([widthMm, heightMm], orient);
+
+      const scanText = (tube.barcodeScanValue || tube.barcodeValue || '').trim();
+      const printableW = Math.max(18, widthMm - sideMarginMm * 2);
+      const topY = Math.max(1.2, topOffsetMm);
+      const leftX = Math.max(1, sideMarginMm + horizontalOffsetMm);
+
+      // Header line: Patient Code + Daily Seq + Tube Name
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(6.2);
+      const headerLeft = `${orderSummary.patientCode} #${String(orderSummary.dailySeqNumber).padStart(3, '0')}`;
+      doc.text(headerLeft, leftX, topY + 2.2);
+
+      const tubeTag = `${tube.capColor.toUpperCase()} ${tube.specimenType || ''}`.trim().slice(0, 18);
+      doc.setFontSize(5.5);
+      doc.text(tubeTag, leftX + printableW, topY + 2.2, { align: 'right' });
+
+      // Patient English label (ASCII crisp on all PDF drivers)
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.4);
+      const patName = (orderSummary.patientNameEn || orderSummary.patientCode).slice(0, 26);
+      doc.text(patName, leftX, topY + 4.4);
+
+      // Crisp 100% vector Code-128 bars with guaranteed >=12 module quiet zone
+      const barAreaY = topY + 5.2;
+      const barAreaH = Math.max(7.5, heightMm - topY - 10.5);
+      const layout = getCode128BarLayout(scanText, 1, 12);
+      if (layout) {
+        const scaleX = printableW / layout.totalWidth;
+        doc.setFillColor(0, 0, 0);
+        for (const bar of layout.bars) {
+          doc.rect(
+            leftX + bar.x * scaleX,
+            barAreaY,
+            bar.width * scaleX,
+            barAreaH,
+            'F'
+          );
+        }
+      }
+
+      // Human-readable barcode + order & tests footer
+      const footerY = barAreaY + barAreaH + 2.6;
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(6.5);
+      doc.text(scanText, leftX + printableW / 2, footerY, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(4.8);
+      const testsSnippet = `${orderSummary.orderNumber} · ${tube.tests}`.slice(0, 34);
+      doc.text(testsSnippet, leftX + printableW / 2, footerY + 2.1, { align: 'center' });
+    });
+
+    doc.save(`barcode-${orderSummary.orderNumber}-${widthMm}x${heightMm}mm.pdf`);
+  };
+
   const handlePrintSingle = (id: string) => {
     setSinglePrintId(id);
   };
@@ -753,6 +826,20 @@ export default function BarcodePrintClient({
                   <span>التقرير</span>
                 </Link>
               </motion.div>
+
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03, y: -1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={springBouncy}
+                onClick={handleDownloadVectorPdf}
+                disabled={selectedTubes.length === 0}
+                title="تحميل ملصقات PDF دقيقة بالأبعاد الفعلية لطابعات الباركود الحرارية"
+                className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white keep-white font-bold text-xs rounded-full shadow-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-4 h-4 shrink-0" strokeWidth={2} />
+                <span>PDF حراري (Vector)</span>
+              </motion.button>
 
               <motion.button
                 type="button"

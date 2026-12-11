@@ -1,4 +1,18 @@
-export type AnalyzerProtocol = 'auto' | 'hl7' | 'astm' | 'erma_pce210' | 'sysmex_standard' | 'text';
+export type AnalyzerProtocol =
+  | 'auto'
+  | 'hl7'
+  | 'astm'
+  | 'erma_pce210'
+  | 'sysmex_standard'
+  | 'boule_xml'
+  | 'vidas_xml'
+  | 'text';
+
+export type SampleIdFieldMode = 'AUTO' | 'OBR-3' | 'OBR-2' | 'PID-3' | 'PID-2' | 'SPM-2' | 'SAC-3';
+
+export interface ParseAnalyzerOptions {
+  sampleIdField?: SampleIdFieldMode | string;
+}
 
 export interface ParsedObservation {
   code: string;
@@ -16,6 +30,7 @@ export interface ParsedAnalyzerPacket {
   messageControlId?: string;
   observations: ParsedObservation[];
   ackPayload?: string;
+  holdReason?: string;
   rawPreview: string;
 }
 
@@ -81,7 +96,7 @@ function normalizeErmaNumberField(rawSlice: string): { value: string; numericVal
   return { value: formatted, numericValue: num };
 }
 
-function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
+function parseHl7Packet(raw: string, options?: ParseAnalyzerOptions): ParsedAnalyzerPacket {
   const stripped = raw.replace(/^\x0b+/, '').replace(/\x1c\r?$/, '').trim();
   const lines = stripped
     .split(/\r\n|\r|\n/)
@@ -91,6 +106,7 @@ function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
   let sampleId = '';
   let analyzerHint = '';
   let messageControlId = '1';
+  let pid2Val = '';
   let pid3Val = '';
   let obr2Val = '';
   let obr3Val = '';
@@ -106,10 +122,12 @@ function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
       analyzerHint = [fields[2], fields[3]].filter(Boolean).join(' ').trim();
       messageControlId = fields[9]?.trim() || '1';
     } else if (seg === 'PID') {
-      const pidVal = cleanSampleIdentifier(fields[3]);
-      if (pidVal && !pid3Val) pid3Val = pidVal;
+      const pid2 = cleanSampleIdentifier(fields[2]);
+      const pid3 = cleanSampleIdentifier(fields[3]);
+      if (pid2 && !pid2Val) pid2Val = pid2;
+      if (pid3 && !pid3Val) pid3Val = pid3;
     } else if (seg === 'OBR') {
-      // OBR-3 (Filler Order Number / Barcode) preferred, fallback OBR-2 (Placer)
+      // OBR-3 (Filler Order Number / Barcode) preferred in AUTO mode, OBR-2 (Placer) configurable
       const obr3 = cleanSampleIdentifier(fields[3]);
       const obr2 = cleanSampleIdentifier(fields[2]);
       if (obr3 && !obr3Val) obr3Val = obr3;
@@ -120,7 +138,6 @@ function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
     } else if (seg === 'SAC') {
       // SAC-3 carries Container / Tube Barcode ID in IHE LAB-29 (e.g., Nihon Kohden MEK-9100)
       const sac3 = cleanSampleIdentifier(fields[3]);
-      // Ignore analyzer-generated empty/zero placeholders and bare 1-2 digit unbarcoded sequence numbers
       if (
         sac3 &&
         !/^0+$/.test(sac3) &&
@@ -130,11 +147,17 @@ function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
         sac3Val = sac3;
       }
     } else if (seg === 'OBX') {
-      const valType = (fields[2] || '').trim().toUpperCase();
-      const rawIdField = (fields[3] || '').trim();
+      let valType = (fields[2] || '').trim().toUpperCase();
+      let rawIdField = (fields[3] || '').trim();
       const rawVal = (fields[5] || '').trim();
       const unit = (fields[6] || '').trim() || undefined;
       const rawFlag = (fields[8] || '').trim() || undefined;
+
+      // Support Goldsite / non-standard OBX layout where OBX-2 holds item code and OBX-3 holds "NM"/"ST"
+      if (['NM', 'ST', 'CE', 'CWE', 'TX'].includes(rawIdField.toUpperCase()) && valType && !['ED', 'NA'].includes(valType)) {
+        rawIdField = (fields[2] || '').trim();
+        valType = (fields[3] || '').trim().toUpperCase();
+      }
 
       // Skip histogram binary / base64 / large vector segments cleanly
       if (
@@ -157,6 +180,9 @@ function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
       } else if (!code && comps.length >= 2) {
         code = comps[1];
       }
+      if (!code && fields[4]) {
+        code = (fields[4] || '').trim();
+      }
       if (!code || !rawVal) continue;
 
       observations.push({
@@ -169,12 +195,25 @@ function parseHl7Packet(raw: string): ParsedAnalyzerPacket {
     }
   }
 
-  const rawCandidates = [obr3Val, obr2Val, spm2Val, pid3Val, sac3Val].filter(Boolean);
-  const obrFirst = [
-    ...rawCandidates.filter((c) => /^OBR-/i.test(c)),
-    ...rawCandidates.filter((c) => !/^OBR-/i.test(c)),
-  ];
-  const uniqueCandidates = Array.from(new Set(obrFirst));
+  const fieldLookup: Record<string, string> = {
+    'OBR-3': obr3Val,
+    'OBR-2': obr2Val,
+    'SPM-2': spm2Val,
+    'PID-3': pid3Val,
+    'SAC-3': sac3Val,
+    'PID-2': pid2Val,
+  };
+  const preferredField = String(options?.sampleIdField || 'AUTO').toUpperCase();
+  const explicitVal = preferredField !== 'AUTO' ? fieldLookup[preferredField] : '';
+
+  const defaultCandidates = [obr3Val, obr2Val, spm2Val, pid3Val, sac3Val, pid2Val].filter(Boolean);
+  const prioritized = explicitVal
+    ? [explicitVal, ...defaultCandidates.filter((c) => c !== explicitVal)]
+    : [
+        ...defaultCandidates.filter((c) => /^OBR-/i.test(c)),
+        ...defaultCandidates.filter((c) => !/^OBR-/i.test(c)),
+      ];
+  const uniqueCandidates = Array.from(new Set(prioritized));
   sampleId = uniqueCandidates[0] || '';
   const alternateSampleIds = uniqueCandidates.slice(1);
 
@@ -568,64 +607,135 @@ function parseSysmexStandardPacket(raw: string): ParsedAnalyzerPacket {
   };
 }
 
+function parseBouleXmlPacket(raw: string): ParsedAnalyzerPacket {
+  const cleaned = raw.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim();
+  const pickTag = (tag: string) => {
+    const m = cleaned.match(new RegExp(`<${tag}[^>]*>([^<]+)</${tag}>`, 'i'));
+    return m ? cleanSampleIdentifier(m[1]) : '';
+  };
+
+  const candidates = [pickTag('id'), pickTag('smpid'), pickTag('sampleid'), pickTag('smpno'), pickTag('seq')].filter(Boolean);
+  const sampleId = candidates[0] || '';
+  const alternateSampleIds = Array.from(new Set(candidates.slice(1)));
+  const observations: ParsedObservation[] = [];
+
+  const paramMatches = Array.from(
+    cleaned.matchAll(/<p>[\s\S]*?<n>([^<]+)<\/n>[\s\S]*?<v>([^<]+)<\/v>[\s\S]*?(?:<u>([^<]*)<\/u>)?[\s\S]*?<\/p>/gi)
+  );
+  for (const m of paramMatches) {
+    const code = m[1].trim();
+    const val = m[2].trim();
+    const unit = m[3]?.trim() || undefined;
+    if (code && val) {
+      observations.push({ code, value: val, numericValue: normalizeNumeric(val), unit });
+    }
+  }
+
+  return {
+    protocolDetected: 'boule_xml',
+    sampleId,
+    alternateSampleIds: alternateSampleIds.length > 0 ? alternateSampleIds : undefined,
+    analyzerHint: 'Boule Medonic',
+    observations,
+    ackPayload: CTRL_ACK,
+    rawPreview: cleaned.slice(0, 4000),
+  };
+}
+
+function parseVidasXmlPacket(raw: string): ParsedAnalyzerPacket {
+  const cleaned = raw.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim();
+  const sampleMatch = cleaned.match(/<(?:sampleId|specimenId|patientId|barCode)[^>]*>([^<]+)</i);
+  const sampleId = sampleMatch ? cleanSampleIdentifier(sampleMatch[1]) : '';
+  const isQcOrControl = /<(?:type|sampleType|category)[^>]*>\s*(?:QC|CONTROL|C1|C2)\s*</i.test(cleaned);
+  const hasErrorFlag = /<(?:status|flag|error|validity)[^>]*>[^<]*(?:EXPIRED|INVALID|FAIL|ERROR|OUT OF RANGE)[^<]*</i.test(cleaned);
+
+  const observations: ParsedObservation[] = [];
+  const blockRegex = /<(?:result|test|assay)[^>]*>([\s\S]*?)<\/(?:result|test|assay)>/gi;
+  for (const blk of Array.from(cleaned.matchAll(blockRegex))) {
+    const inner = blk[1];
+    const codeM = inner.match(/<(?:code|assayCode|testCode|name)[^>]*>([^<]+)</i);
+    const valM = inner.match(/<(?:value|quantitativeValue|qualitativeValue|resultValue)[^>]*>([^<]+)</i);
+    const unitM = inner.match(/<(?:unit|units)[^>]*>([^<]+)</i);
+    if (codeM && valM) {
+      const code = codeM[1].trim();
+      const val = valM[1].trim();
+      observations.push({
+        code,
+        value: val,
+        numericValue: normalizeNumeric(val),
+        unit: unitM?.[1]?.trim() || undefined,
+      });
+    }
+  }
+
+  return {
+    protocolDetected: 'vidas_xml',
+    sampleId,
+    analyzerHint: 'bioMérieux VIDAS KUBE',
+    observations,
+    holdReason: isQcOrControl
+      ? 'QC / Control run held from patient charting'
+      : hasErrorFlag
+      ? 'Analyzer flagged calibration/control warning — held for manual review'
+      : undefined,
+    rawPreview: cleaned.slice(0, 4000),
+  };
+}
+
 function parseTextOrCsvPacket(raw: string): ParsedAnalyzerPacket {
   const cleaned = raw.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim();
   let sampleId = '';
   const sampleMatch = cleaned.match(
-    /(?:Sample\s*(?:ID|No\.?|Barcode)?|SN|Order(?:\s*No\.?)?|Barcode)\s*[:=#]\s*([A-Za-z0-9_-]+)/i
+    /(?:Sample\s*(?:ID|No\.?|Barcode)?|PATIENT\s*ID|SN|Order(?:\s*No\.?)?|ID|Barcode)\s*[:=#]\s*([A-Za-z0-9_-]+)/i
   );
   if (sampleMatch?.[1]) {
-    sampleId = sampleMatch[1].trim();
+    const candidate = sampleMatch[1].trim();
+    // Ignore analyzer placeholder "0" when no ID was typed (e.g. "PATIENT ID:0")
+    if (!/^0+$/.test(candidate)) {
+      sampleId = candidate;
+    }
   }
 
-  const knownKeys = [
-    'WBC',
-    'LY%',
-    'LYM%',
-    'LYM_PCT',
-    'MO%',
-    'MON%',
-    'MID%',
-    'MON_PCT',
-    'GR%',
-    'GRA%',
-    'GRAN%',
-    'NEU%',
-    'NEU_PCT',
-    'LY',
-    'MO',
-    'GR',
-    'RBC',
-    'HGB',
-    'Hgb',
-    'HCT',
-    'Hct',
-    'MCV',
-    'MCH',
-    'MCHC',
-    'RDW-CV',
-    'RDW_CV',
-    'RDW',
-    'PLT',
-    'PCT',
-    'MPV',
-    'PDW',
-  ];
-  const escaped = knownKeys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  const pairRegex = new RegExp(`\\b(${escaped})\\b\\s*[:=,\\s]+([0-9]+(?:\\.[0-9]+)?)`, 'gi');
-
   const seen = new Map<string, ParsedObservation>();
-  let m: RegExpExecArray | null;
-  while ((m = pairRegex.exec(cleaned)) !== null) {
-    const code = m[1].trim();
-    const valStr = m[2].trim();
-    const num = normalizeNumeric(valStr);
-    if (num !== null && !seen.has(code.toUpperCase())) {
-      seen.set(code.toUpperCase(), {
-        code,
-        value: valStr,
-        numericValue: num,
-      });
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  for (const line of lines) {
+    // Skip raw electrode mV / sample-id header lines (e.g. "Na = -16.68 mV", "PATIENT ID:0")
+    if (/\bmV\b/i.test(line) || /^(?:PATIENT|SAMPLE|SN|ORDER|ID|BARCODE)\b/i.test(line)) {
+      continue;
+    }
+
+    // Format 1: Electrolyte / Strip key = value [unit] (e.g. "Na = 138.4 mmol/L" or "WBC: 7.4")
+    const kvMatch = line.match(
+      /^[*]?([A-Za-z][A-Za-z0-9_%-]{0,14})\s*[:=,\s]+\s*([+-]?\d+(?:\.\d+)?|Negative|Positive|Trace|Normal|\+-|\+{1,4}|-)(?:\s+([A-Za-z0-9/^%.-]+))?/i
+    );
+    if (kvMatch) {
+      const code = kvMatch[1].trim().replace(/^\*/, '');
+      const valStr = kvMatch[2].trim();
+      const unit = kvMatch[3]?.trim();
+      if (!/^(?:DATE|TIME|LOT|TEMP|QC)$/i.test(code) && !seen.has(code.toUpperCase())) {
+        seen.set(code.toUpperCase(), {
+          code,
+          value: valStr,
+          numericValue: normalizeNumeric(valStr),
+          unit,
+        });
+      }
+      continue;
+    }
+  }
+
+  // Fallback inline multi-pair text format (e.g. CSV or single-line KEY: VAL pairs)
+  if (seen.size === 0) {
+    const pairRegex = /\b([A-Za-z][A-Za-z0-9_%-]{0,10})\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = pairRegex.exec(cleaned)) !== null) {
+      const code = m[1].trim();
+      const valStr = m[2].trim();
+      const num = normalizeNumeric(valStr);
+      if (num !== null && !seen.has(code.toUpperCase()) && !/^(?:SN|ID|SAMPLE|ORDER|DAY|TIME)$/i.test(code)) {
+        seen.set(code.toUpperCase(), { code, value: valStr, numericValue: num });
+      }
     }
   }
 
@@ -644,6 +754,9 @@ export function detectProtocol(raw: string, preferred: AnalyzerProtocol = 'auto'
   if (preferred !== 'auto') return preferred;
 
   const trimmed = raw.replace(/^\x0b+|\x02+|\x05+/g, '').trim();
+  if (/<\?xml|<sample[\s>]|<smpresults[\s>]/i.test(trimmed)) {
+    return /<aiMessage|<specimenId|<assayCode/i.test(trimmed) ? 'vidas_xml' : 'boule_xml';
+  }
   if (/^MSH\|/m.test(trimmed) || (trimmed.includes('OBR|') && trimmed.includes('OBX|'))) {
     return 'hl7';
   }
@@ -660,13 +773,16 @@ export function detectProtocol(raw: string, preferred: AnalyzerProtocol = 'auto'
 
 export function parseAnalyzerPayload(
   raw: string,
-  preferredProtocol: AnalyzerProtocol = 'auto'
+  preferredProtocol: AnalyzerProtocol = 'auto',
+  options?: ParseAnalyzerOptions
 ): ParsedAnalyzerPacket {
   const detected = detectProtocol(raw, preferredProtocol);
   if (detected === 'sysmex_standard') return parseSysmexStandardPacket(raw);
-  if (detected === 'hl7') return parseHl7Packet(raw);
+  if (detected === 'hl7') return parseHl7Packet(raw, options);
   if (detected === 'astm') return parseAstmPacket(raw);
   if (detected === 'erma_pce210') return parseErmaFixedPacket(raw);
+  if (detected === 'boule_xml') return parseBouleXmlPacket(raw);
+  if (detected === 'vidas_xml') return parseVidasXmlPacket(raw);
   return parseTextOrCsvPacket(raw);
 }
 
@@ -767,6 +883,31 @@ export function extractFramedPackets(
       const frame = buf.slice(stxIdx, endCtrlIdx + 1);
       buf = buf.slice(endCtrlIdx + 1);
       packets.push({ raw: frame, immediateAck: CTRL_ACK });
+      continue;
+    }
+
+    // 3b. Complete XML analyzer payload (<smpresults>...</smpresults>, <sample>...</sample>, <aiMessage>...</aiMessage>)
+    const lowerBuf = buf.toLowerCase();
+    let xmlMatched = false;
+    for (const rootTag of ['smpresults', 'sample', 'aimessage']) {
+      const openIdx = lowerBuf.indexOf(`<${rootTag}`);
+      if (openIdx === -1) continue;
+      const closeTag = `</${rootTag}>`;
+      const closeIdx = lowerBuf.indexOf(closeTag, openIdx);
+      if (closeIdx === -1) continue;
+      let startIdx = openIdx;
+      const declWindowStart = Math.max(0, openIdx - 120);
+      const declIdx = lowerBuf.lastIndexOf('<?xml', openIdx);
+      if (declIdx >= declWindowStart && declIdx < openIdx) {
+        startIdx = declIdx;
+      }
+      const frame = buf.slice(startIdx, closeIdx + closeTag.length);
+      buf = buf.slice(closeIdx + closeTag.length);
+      packets.push({ raw: frame });
+      xmlMatched = true;
+      break;
+    }
+    if (xmlMatched) {
       continue;
     }
 

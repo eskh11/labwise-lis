@@ -31,11 +31,20 @@ export const DEFAULT_ERMA_PCE210N_MAPPINGS: Record<string, string> = {
 
 export interface DefaultAnalyzerPreset {
   code: string;
+  profileId?: string;
   name: string;
   maker: string;
   department: string;
   transport: 'tcp_server' | 'tcp_client' | 'serial' | 'folder';
-  protocol: 'auto' | 'hl7' | 'astm' | 'erma_pce210' | 'sysmex_standard' | 'text';
+  protocol:
+    | 'auto'
+    | 'hl7'
+    | 'astm'
+    | 'erma_pce210'
+    | 'sysmex_standard'
+    | 'boule_xml'
+    | 'vidas_xml'
+    | 'text';
   host: string;
   port: number;
   serialPort: string;
@@ -43,13 +52,18 @@ export interface DefaultAnalyzerPreset {
   dataBits: number;
   parity: 'none' | 'even' | 'odd';
   stopBits: number;
+  sampleIdField?: string;
+  strictBarcodeOnly?: boolean;
+  frameIdleMs?: number;
   isEnabled: boolean;
   codeMappings: Record<string, string>;
+  suppressedCodes?: string[];
 }
 
 export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   {
     code: 'ERMA_PCE_210N',
+    profileId: 'erma_pce210n',
     name: 'ERMA PCE-210N',
     maker: 'ERMA Inc. (Tokyo)',
     department: 'hematology',
@@ -67,6 +81,7 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   },
   {
     code: 'COBAS_C311',
+    profileId: 'roche_cobas_c',
     name: 'Cobas c311',
     maker: 'Roche Diagnostics',
     department: 'biochemistry',
@@ -103,6 +118,7 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   },
   {
     code: 'COBAS_E411',
+    profileId: 'roche_cobas_e',
     name: 'Cobas e411',
     maker: 'Roche Diagnostics',
     department: 'endocrinology',
@@ -131,6 +147,7 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   },
   {
     code: 'SYSMEX_XN550',
+    profileId: 'sysmex_xn',
     name: 'Sysmex XN-530',
     maker: 'Sysmex Corporation',
     department: 'hematology',
@@ -163,6 +180,7 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   },
   {
     code: 'TOSOH_HBA1C',
+    profileId: 'tosoh_hba1c',
     name: 'Tosoh HbA1c HPLC',
     maker: 'Tosoh Bioscience',
     department: 'biochemistry',
@@ -183,6 +201,7 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   },
   {
     code: 'GEM_PREMIER',
+    profileId: 'gem_premier',
     name: 'GEM Premier',
     maker: 'Instrumentation Laboratory (Werfen)',
     department: 'biochemistry',
@@ -209,6 +228,7 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
   },
   {
     code: 'NIHON_KOHDEN_CELLTAC',
+    profileId: 'nihon_kohden',
     name: 'Nihon Kohden Celltac',
     maker: 'Nihon Kohden',
     department: 'hematology',
@@ -264,15 +284,17 @@ export const DEFAULT_ANALYZER_PRESETS: DefaultAnalyzerPreset[] = [
 
 export async function ensureDefaultAnalyzersSeeded() {
   const existing = await prisma.analyzerDevice.findMany({
-    select: { code: true },
+    select: { id: true, code: true, profileId: true },
   });
-  const existingCodes = new Set(existing.map((d) => d.code));
+  const existingByCode = new Map(existing.map((d) => [d.code, d]));
 
   for (const preset of DEFAULT_ANALYZER_PRESETS) {
-    if (!existingCodes.has(preset.code)) {
+    const row = existingByCode.get(preset.code);
+    if (!row) {
       await prisma.analyzerDevice.create({
         data: {
           code: preset.code,
+          profileId: preset.profileId || null,
           name: preset.name,
           maker: preset.maker,
           department: preset.department,
@@ -285,10 +307,19 @@ export async function ensureDefaultAnalyzersSeeded() {
           dataBits: preset.dataBits,
           parity: preset.parity,
           stopBits: preset.stopBits,
+          sampleIdField: preset.sampleIdField || 'AUTO',
+          strictBarcodeOnly: preset.strictBarcodeOnly ?? false,
+          frameIdleMs: preset.frameIdleMs || 650,
           isEnabled: preset.isEnabled,
           codeMappingsJson: JSON.stringify(preset.codeMappings),
+          suppressedCodesJson: JSON.stringify(preset.suppressedCodes || []),
           lastStatus: 'Standby (Ready to Configure)',
         },
+      });
+    } else if (!row.profileId && preset.profileId) {
+      await prisma.analyzerDevice.update({
+        where: { id: row.id },
+        data: { profileId: preset.profileId },
       });
     }
   }

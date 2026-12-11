@@ -5,6 +5,7 @@ import {
   hasEnteredResultValue,
   type ReportCategoryGroup,
 } from '@/lib/reportHelpers';
+import { selectMatchingReferenceRange } from '@/lib/referenceRangeHelper';
 
 interface ReportResultsRowsProps {
   order: any;
@@ -97,7 +98,20 @@ export function ReportCategoryRows({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {visibleTests.map((test: any) => {
+                    {visibleTests.map((test: any, testIdx: number) => {
+                      const prevTest = testIdx > 0 ? visibleTests[testIdx - 1] : null;
+                      const getUrineSectionLabel = (code?: string) => {
+                        const c = String(code || '').toUpperCase();
+                        if (['U_VOL', 'U_COL', 'U_ODOR', 'U_ASP', 'U_DEP'].includes(c)) return 'Physical Examination';
+                        if (['U_PH', 'U_ALB', 'U_GLU', 'U_ACET', 'U_NIT', 'U_SG', 'U_BIL', 'U_URO', 'U_LEUC', 'U_BLD'].includes(c)) return 'Chemical Examination';
+                        return 'Microscopic Examination';
+                      };
+                      const sectionHeader =
+                        cat.code === 'URINE' &&
+                        (!prevTest || getUrineSectionLabel(prevTest.code) !== getUrineSectionLabel(test.code))
+                          ? getUrineSectionLabel(test.code)
+                          : null;
+
                       const res = order.testResults.find(
                         (r: any) => r.testDefinitionId === test.id
                       );
@@ -107,68 +121,100 @@ export function ReportCategoryRows({
                           : '—';
                       const flag = res ? res.flag || 'normal' : 'normal';
 
-                      const gender = order.patient.gender || 'both';
-                      const range =
-                        test.referenceRanges.find((r: any) => r.gender === gender) ||
-                        test.referenceRanges.find((r: any) => r.gender === 'both') ||
-                        test.referenceRanges[0];
+                      const range = selectMatchingReferenceRange(
+                        test.referenceRanges,
+                        order.patient.gender,
+                        order.patient.ageYears
+                      );
 
                       const flagLower = flag.toLowerCase();
                       const isCritical = flagLower.includes('critical') || flagLower === 'panic';
                       const isLow = flagLower === 'low' || flagLower === 'critical_low';
                       const isHigh = flagLower === 'high' || flagLower === 'critical_high';
+                      const isNumericDisplay =
+                        val !== '—' && /^-?\d+(\.\d+)?$/.test(String(val).trim());
 
                       return (
-                        <tr key={test.id} className="report-row-keep leading-normal">
-                          <td className="py-1.5 print:py-1 px-2 font-medium text-slate-800 break-words">
-                            {test.name}
-                            {showArabicInReport && test.nameAr && (
-                              <span className="text-[11px] text-slate-400 font-arabic mr-1 ml-1">
-                                ({test.nameAr})
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-1.5 print:py-1 px-2 text-center font-bold break-words">
-                            <span
-                              className={`report-pdf-result-pill inline-flex items-center justify-center gap-1 leading-tight px-2 py-0.5 rounded ${
-                                isCritical && showCriticalInReport
-                                  ? 'text-white bg-red-600 font-black px-2.5 py-1 rounded-md shadow-xs'
-                                  : isCritical || isHigh
-                                  ? 'text-red-700 bg-red-50 font-black'
-                                  : isLow
-                                  ? 'text-blue-700 bg-blue-50 font-black'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              <span>{val}</span>
-                              {(isCritical || isHigh || isLow) && (
-                                <span className="font-sans inline-flex items-center gap-1">
-                                  {isCritical && showCriticalInReport ? (
-                                    <>
-                                      <AlertTriangle className="w-3 h-3 text-red-700 shrink-0" strokeWidth={2.5} />
-                                      <span>CRITICAL</span>
-                                    </>
-                                  ) : isLow ? (
-                                    '↓'
-                                  ) : (
-                                    '↑'
-                                  )}
+                        <React.Fragment key={test.id}>
+                          {sectionHeader && (
+                            <tr className="bg-slate-50/90">
+                              <td
+                                colSpan={4}
+                                className="py-1 px-2 text-[11px] font-extrabold uppercase tracking-wider text-teal-800 border-b border-slate-200"
+                              >
+                                {sectionHeader}
+                              </td>
+                            </tr>
+                          )}
+                          <tr className="report-row-keep leading-normal">
+                            <td className="py-1.5 print:py-1 px-2 font-medium text-slate-800 break-words">
+                              {test.name}
+                              {showArabicInReport && test.nameAr && (
+                                <span className="text-[11px] text-slate-400 font-arabic mr-1 ml-1">
+                                  ({test.nameAr})
                                 </span>
                               )}
-                            </span>
-                          </td>
-                          <td className="py-1.5 print:py-1 px-2 text-center text-slate-500 font-mono break-words">
-                            {test.unit || '—'}
-                          </td>
-                          <td className="py-1.5 print:py-1 px-2 text-center font-mono text-slate-600 break-words">
-                            {range ? range.displayText : '—'}
-                          </td>
-                        </tr>
+                            </td>
+                            <td className="py-1.5 print:py-1 px-2 text-center font-bold break-words">
+                              <span
+                                className={`report-pdf-result-pill inline-flex items-center justify-center gap-1 leading-tight px-2 py-0.5 rounded ${
+                                  isCritical && showCriticalInReport
+                                    ? 'text-white bg-red-600 font-black px-2.5 py-1 rounded-md shadow-xs'
+                                    : isCritical || isHigh
+                                    ? 'text-red-700 bg-red-50 font-black'
+                                    : isLow
+                                    ? 'text-blue-700 bg-blue-50 font-black'
+                                    : 'text-slate-900'
+                                }`}
+                              >
+                                <span>{val}</span>
+                                {(isCritical || (isNumericDisplay && (isHigh || isLow))) && (
+                                  <span className="font-sans inline-flex items-center gap-1">
+                                    {isCritical && showCriticalInReport ? (
+                                      <>
+                                        <AlertTriangle className="w-3 h-3 text-red-700 shrink-0" strokeWidth={2.5} />
+                                        <span>CRITICAL</span>
+                                      </>
+                                    ) : isLow ? (
+                                      '↓'
+                                    ) : isNumericDisplay ? (
+                                      '↑'
+                                    ) : null}
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                            <td className="py-1.5 print:py-1 px-2 text-center text-slate-500 font-mono break-words">
+                              {test.unit || '—'}
+                            </td>
+                            <td className="py-1.5 print:py-1 px-2 text-center font-mono text-slate-600 break-words">
+                              {range ? range.displayText : '—'}
+                            </td>
+                          </tr>
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
                   </table>
                 </div>
+                {(() => {
+                  const comments = Array.from(
+                    new Set(
+                      visibleTests
+                        .map((t: any) =>
+                          order.testResults.find((r: any) => r.testDefinitionId === t.id)?.comment?.trim()
+                        )
+                        .filter(Boolean)
+                    )
+                  );
+                  if (comments.length === 0) return null;
+                  return (
+                    <div className="px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                      <span className="font-bold text-slate-800 mr-1">Comment:</span>
+                      <span>{comments.join(' | ')}</span>
+                    </div>
+                  );
+                })()}
               </div>
             </td>
           </tr>

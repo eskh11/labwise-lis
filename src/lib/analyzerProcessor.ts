@@ -2,11 +2,14 @@ import prisma from '@/lib/prisma';
 import {
   type AnalyzerProtocol,
   type ParsedAnalyzerPacket,
+  type SampleIdFieldMode,
   cleanSampleIdentifier,
   parseAnalyzerPayload,
 } from '@/lib/analyzerParsers';
+import { GLOBAL_CANONICAL_ALIASES } from '@/lib/analyzerCatalog';
 import { DEFAULT_ERMA_PCE210N_MAPPINGS } from '@/lib/analyzerRegistry';
 import { expandCompactSpecimenBarcode } from '@/lib/barcode128';
+import { evaluateResultFlag } from '@/lib/referenceRangeHelper';
 
 export interface IngestResult {
   success: boolean;
@@ -30,7 +33,10 @@ export function stripTubeBarcodeSuffix(code: string): string {
   return cleanSampleIdentifier(code).replace(KNOWN_TUBE_SUFFIXES, '');
 }
 
-export async function findMatchingOrder(sampleIdRaw: string) {
+export async function findMatchingOrder(
+  sampleIdRaw: string,
+  options?: { strictBarcodeOnly?: boolean }
+) {
   const cleaned = cleanSampleIdentifier(sampleIdRaw);
   if (!cleaned) return null;
 
@@ -63,7 +69,7 @@ export async function findMatchingOrder(sampleIdRaw: string) {
 
   // 2. Daily sequence fallback when technician enters SN (e.g., "122", "2", "002", "#2")
   const seqMatch = cleaned.replace(/^#/, '').match(/^0*(\d{1,4})$/);
-  if (seqMatch) {
+  if (!options?.strictBarcodeOnly && seqMatch) {
     const seqNum = parseInt(seqMatch[1], 10);
     if (Number.isFinite(seqNum) && seqNum > 0) {
       const suffix = `-${String(seqNum).padStart(3, '0')}`;
@@ -200,6 +206,7 @@ export function evaluateTestFlag(
       gender: string;
       ageMin: number;
       ageMax: number;
+      ageUnit?: string | null;
       lowValue: number | null;
       highValue: number | null;
       criticalLow: number | null;
@@ -210,46 +217,7 @@ export function evaluateTestFlag(
   patientGender: string,
   patientAgeYears: number | null
 ): string {
-  if (!rawVal || testDef.resultType !== 'numeric') return 'normal';
-  const val = parseFloat(rawVal);
-  if (!Number.isFinite(val)) return 'normal';
-
-  const gender = patientGender || 'both';
-  const age = typeof patientAgeYears === 'number' ? patientAgeYears : null;
-
-  const ageMatches = (r: { ageMin: number; ageMax: number }) =>
-    age === null || (age >= r.ageMin && age <= r.ageMax);
-
-  const range =
-    testDef.referenceRanges.find((r) => r.gender === gender && ageMatches(r)) ||
-    testDef.referenceRanges.find((r) => r.gender === 'both' && ageMatches(r)) ||
-    testDef.referenceRanges.find((r) => r.gender === gender) ||
-    testDef.referenceRanges.find((r) => r.gender === 'both') ||
-    testDef.referenceRanges[0];
-
-  if (!range) return 'normal';
-
-  if (range.criticalLow !== null && range.criticalLow !== undefined && val <= range.criticalLow) {
-    return 'critical_low';
-  }
-  if (range.criticalHigh !== null && range.criticalHigh !== undefined && val >= range.criticalHigh) {
-    return 'critical_high';
-  }
-
-  if (range.lowValue && range.lowValue > 0 && val <= range.lowValue * 0.5) {
-    return 'critical_low';
-  }
-  if (range.highValue && range.highValue > 0 && val >= range.highValue * 2.5) {
-    return 'critical_high';
-  }
-
-  if (range.lowValue !== null && range.lowValue !== undefined && val < range.lowValue) {
-    return 'low';
-  }
-  if (range.highValue !== null && range.highValue !== undefined && val > range.highValue) {
-    return 'high';
-  }
-  return 'normal';
+  return evaluateResultFlag(testDef, rawVal, patientGender, patientAgeYears);
 }
 
 function resolveMappedTestCode(
@@ -267,6 +235,8 @@ function resolveMappedTestCode(
   for (const [k, v] of Object.entries(DEFAULT_ERMA_PCE210N_MAPPINGS)) {
     if (k.toUpperCase() === upper) return v;
   }
+  if (GLOBAL_CANONICAL_ALIASES[trimmed]) return GLOBAL_CANONICAL_ALIASES[trimmed];
+  if (GLOBAL_CANONICAL_ALIASES[upper]) return GLOBAL_CANONICAL_ALIASES[upper];
   return upper;
 }
 
@@ -277,23 +247,61 @@ export async function processParsedAnalyzerPacket(options: {
   parsed: ParsedAnalyzerPacket;
   targetOrderId?: string | null;
   codeMappings?: Record<string, string>;
+  strictBarcodeOnly?: boolean;
+  suppressedCodes?: string[];
   autoSave?: boolean;
 }): Promise<IngestResult> {
   const { deviceId, analyzerName, rawPayload, parsed, targetOrderId, autoSave = true } = options;
 
-  let deviceMap = options.codeMappings || {};
-  if (deviceId && Object.keys(deviceMap).length === 0) {
+  let deviceMap = options.codeMappings ? { ...options.codeMappings } : {};
+  let strictBarcodeOnly = options.strictBarcodeOnly;
+  let suppressedList = options.suppressedCodes;
+
+  if (
+    deviceId &&
+    (options.codeMappings === undefined ||
+      strictBarcodeOnly === undefined ||
+      suppressedList === undefined)
+  ) {
     const dev = await prisma.analyzerDevice.findUnique({ where: { id: deviceId } });
-    if (dev?.codeMappingsJson) {
-      try {
-        deviceMap = JSON.parse(dev.codeMappingsJson);
-      } catch {
-        deviceMap = {};
+    if (dev) {
+      if (options.codeMappings === undefined && dev.codeMappingsJson) {
+        try {
+          deviceMap = JSON.parse(dev.codeMappingsJson);
+        } catch {
+          deviceMap = {};
+        }
+      }
+      if (strictBarcodeOnly === undefined) {
+        strictBarcodeOnly = Boolean(dev.strictBarcodeOnly);
+      }
+      if (suppressedList === undefined && dev.suppressedCodesJson) {
+        try {
+          const arr = JSON.parse(dev.suppressedCodesJson);
+          suppressedList = Array.isArray(arr) ? arr.map((x) => String(x)) : [];
+        } catch {
+          suppressedList = [];
+        }
       }
     }
   }
 
-  if (parsed.observations.length === 0) {
+  const suppressedSet = new Set(
+    (suppressedList || []).map((c) => c.trim().toUpperCase()).filter(Boolean)
+  );
+  const effectiveObservations = parsed.observations.filter((obs) => {
+    const rawUpper = obs.code.trim().toUpperCase();
+    if (suppressedSet.has(rawUpper)) return false;
+    const mapped = resolveMappedTestCode(obs.code, deviceMap);
+    if (mapped.trim().toUpperCase() === '__SUPPRESS__') return false;
+    return true;
+  });
+
+  if (effectiveObservations.length === 0) {
+    const errMsg =
+      parsed.observations.length > 0
+        ? 'All parameters in packet were suppressed by analyzer rules.'
+        : 'No observation results found in received packet.';
     const errLog = await prisma.analyzerLog.create({
       data: {
         deviceId: deviceId || null,
@@ -303,7 +311,7 @@ export async function processParsedAnalyzerPacket(options: {
         status: 'error',
         rawData: rawPayload.slice(0, 8000),
         parsedData: JSON.stringify(parsed),
-        errorMessage: 'No observation results found in received packet.',
+        errorMessage: errMsg,
       },
     });
     return {
@@ -316,7 +324,51 @@ export async function processParsedAnalyzerPacket(options: {
       mappedCodes: [],
       unmappedCodes: [],
       ackPayload: parsed.ackPayload,
-      errorMessage: 'No observation results found in received packet.',
+      errorMessage: errMsg,
+    };
+  }
+
+  // QC / error flags (e.g., VIDAS control specimen or assay error) hold cleanly unless manually assigned
+  if (!targetOrderId && parsed.holdReason) {
+    const heldLog = await prisma.analyzerLog.create({
+      data: {
+        deviceId: deviceId || null,
+        analyzerName,
+        protocol: parsed.protocolDetected,
+        sampleBarcode: parsed.sampleId || null,
+        savedCount: 0,
+        status: 'unmatched',
+        rawData: rawPayload.slice(0, 8000),
+        parsedData: JSON.stringify({
+          sampleId: parsed.sampleId,
+          holdReason: parsed.holdReason,
+          observations: effectiveObservations,
+          mappedCodes: [],
+          unmappedCodes: [],
+        }),
+        errorMessage: parsed.holdReason,
+      },
+    });
+    if (deviceId) {
+      await prisma.analyzerDevice.update({
+        where: { id: deviceId },
+        data: {
+          lastSeenAt: new Date(),
+          lastStatus: `Held: ${parsed.holdReason}`,
+        },
+      }).catch(() => {});
+    }
+    return {
+      success: false,
+      logId: heldLog.id,
+      status: 'unmatched',
+      protocolDetected: parsed.protocolDetected,
+      sampleBarcode: parsed.sampleId || '',
+      savedCount: 0,
+      mappedCodes: [],
+      unmappedCodes: [],
+      ackPayload: parsed.ackPayload,
+      errorMessage: parsed.holdReason,
     };
   }
 
@@ -330,11 +382,13 @@ export async function processParsedAnalyzerPacket(options: {
           orderTests: { include: { category: true, testDefinition: true } },
         },
       })
-    : await findMatchingOrder(parsed.sampleId);
+    : await findMatchingOrder(parsed.sampleId, { strictBarcodeOnly: Boolean(strictBarcodeOnly) });
 
   if (!order && !targetOrderId && parsed.alternateSampleIds?.length) {
     for (const altId of parsed.alternateSampleIds) {
-      const altMatch = await findMatchingOrder(altId);
+      const altMatch = await findMatchingOrder(altId, {
+        strictBarcodeOnly: Boolean(strictBarcodeOnly),
+      });
       if (altMatch) {
         order = altMatch;
         matchedSampleId = altId;
@@ -345,7 +399,7 @@ export async function processParsedAnalyzerPacket(options: {
 
   // Map observation codes -> LabWise TestDefinitions
   const candidateCodes = Array.from(
-    new Set(parsed.observations.map((obs) => resolveMappedTestCode(obs.code, deviceMap)))
+    new Set(effectiveObservations.map((obs) => resolveMappedTestCode(obs.code, deviceMap)))
   );
 
   const testDefs = await prisma.testDefinition.findMany({
@@ -363,7 +417,7 @@ export async function processParsedAnalyzerPacket(options: {
     flag: string;
   }> = [];
 
-  for (const obs of parsed.observations) {
+  for (const obs of effectiveObservations) {
     const mappedCode = resolveMappedTestCode(obs.code, deviceMap);
     const td = testDefByCode.get(mappedCode.toUpperCase());
     if (!td) {
@@ -384,9 +438,11 @@ export async function processParsedAnalyzerPacket(options: {
 
   if (!order || !autoSave || matchedOps.length === 0) {
     const reason = !order
-      ? `No matching order found for sample ID "${parsed.sampleId || 'EMPTY'}"`
+      ? strictBarcodeOnly && parsed.sampleId
+        ? `Strict Barcode Mode: No exact barcode/order match for "${parsed.sampleId}"`
+        : `No matching order found for sample ID "${parsed.sampleId || 'EMPTY'}"`
       : matchedOps.length === 0
-      ? `No mapped LabWise tests matched codes: ${parsed.observations.map((o) => o.code).join(', ')}`
+      ? `No mapped LabWise tests matched codes: ${effectiveObservations.map((o) => o.code).join(', ')}`
       : 'Auto-save disabled on analyzer';
 
     const unmatchedLog = await prisma.analyzerLog.create({
@@ -401,7 +457,7 @@ export async function processParsedAnalyzerPacket(options: {
         rawData: rawPayload.slice(0, 8000),
         parsedData: JSON.stringify({
           sampleId: parsed.sampleId,
-          observations: parsed.observations,
+          observations: effectiveObservations,
           mappedCodes,
           unmappedCodes,
         }),
@@ -565,16 +621,61 @@ export async function ingestRawAnalyzerText(options: {
   rawPayload: string;
   targetOrderId?: string | null;
   codeMappings?: Record<string, string>;
+  sampleIdField?: SampleIdFieldMode;
+  strictBarcodeOnly?: boolean;
+  suppressedCodes?: string[];
   autoSave?: boolean;
 }): Promise<IngestResult> {
-  const parsed = parseAnalyzerPayload(options.rawPayload, options.preferredProtocol || 'auto');
+  let effectiveSampleIdField = options.sampleIdField;
+  let effectiveStrictBarcode = options.strictBarcodeOnly;
+  let effectiveSuppressed = options.suppressedCodes;
+  let effectiveMappings = options.codeMappings;
+
+  if (
+    options.deviceId &&
+    (effectiveSampleIdField === undefined ||
+      effectiveStrictBarcode === undefined ||
+      effectiveSuppressed === undefined ||
+      effectiveMappings === undefined)
+  ) {
+    const dev = await prisma.analyzerDevice.findUnique({ where: { id: options.deviceId } });
+    if (dev) {
+      if (effectiveSampleIdField === undefined) {
+        effectiveSampleIdField = (dev.sampleIdField || 'AUTO') as SampleIdFieldMode;
+      }
+      if (effectiveStrictBarcode === undefined) {
+        effectiveStrictBarcode = Boolean(dev.strictBarcodeOnly);
+      }
+      if (effectiveSuppressed === undefined && dev.suppressedCodesJson) {
+        try {
+          const arr = JSON.parse(dev.suppressedCodesJson);
+          effectiveSuppressed = Array.isArray(arr) ? arr.map((x) => String(x)) : [];
+        } catch {
+          effectiveSuppressed = [];
+        }
+      }
+      if (effectiveMappings === undefined && dev.codeMappingsJson) {
+        try {
+          effectiveMappings = JSON.parse(dev.codeMappingsJson);
+        } catch {
+          effectiveMappings = {};
+        }
+      }
+    }
+  }
+
+  const parsed = parseAnalyzerPayload(options.rawPayload, options.preferredProtocol || 'auto', {
+    sampleIdField: effectiveSampleIdField || 'AUTO',
+  });
   return processParsedAnalyzerPacket({
     deviceId: options.deviceId,
     analyzerName: options.analyzerName,
     rawPayload: options.rawPayload,
     parsed,
     targetOrderId: options.targetOrderId,
-    codeMappings: options.codeMappings,
+    codeMappings: effectiveMappings,
+    strictBarcodeOnly: effectiveStrictBarcode,
+    suppressedCodes: effectiveSuppressed,
     autoSave: options.autoSave,
   });
 }

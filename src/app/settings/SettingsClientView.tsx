@@ -68,6 +68,8 @@ export default function SettingsClientView({
     show_critical_in_report: settingsMap['show_critical_in_report'] !== undefined ? settingsMap['show_critical_in_report'] : 'false',
     show_qr_code_in_report: settingsMap['show_qr_code_in_report'] !== undefined ? settingsMap['show_qr_code_in_report'] : 'false',
     show_arabic_in_report: settingsMap['show_arabic_in_report'] !== undefined ? settingsMap['show_arabic_in_report'] : 'true',
+    pt_control_default: settingsMap['pt_control_default'] || '13',
+    pt_isi_default: settingsMap['pt_isi_default'] || '1.0',
   });
 
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -462,6 +464,39 @@ export default function SettingsClientView({
                 <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
                   {form.show_arabic_test_names === 'true' ? 'مفعل (عربي + إنجليزي)' : 'إنجليزي فقط'}
                 </span>
+              </div>
+            </div>
+
+            <div className="bg-rose-50/70 p-4 rounded-xl border border-rose-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-rose-900 mb-1">
+                  PT Control الافتراضي (ثانية)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="8"
+                  max="25"
+                  value={form.pt_control_default}
+                  onChange={(e) => setForm({ ...form, pt_control_default: e.target.value })}
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold border border-rose-200 rounded-lg bg-white"
+                />
+                <span className="text-[11px] text-rose-700">القيمة القياسية المعتمدة لحساب نسبة السيولة و INR (الافتراضي: 13)</span>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-rose-900 mb-1">
+                  معامل ISI الافتراضي (لـ PT / INR)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.5"
+                  max="3"
+                  value={form.pt_isi_default}
+                  onChange={(e) => setForm({ ...form, pt_isi_default: e.target.value })}
+                  className="w-full px-3 py-1.5 text-sm font-mono font-bold border border-rose-200 rounded-lg bg-white"
+                />
+                <span className="text-[11px] text-rose-700">معامل الكيت لحساب INR تلقائياً (الافتراضي: 1.0)</span>
               </div>
             </div>
           </div>

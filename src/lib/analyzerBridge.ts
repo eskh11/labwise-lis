@@ -6,6 +6,7 @@ import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child
 import prisma from '@/lib/prisma';
 import {
   type AnalyzerProtocol,
+  type SampleIdFieldMode,
   extractFramedPackets,
   parseAnalyzerPayload,
 } from '@/lib/analyzerParsers';
@@ -69,6 +70,9 @@ async function handleBufferedStream(options: {
   deviceId: string;
   analyzerName: string;
   preferredProtocol: AnalyzerProtocol;
+  sampleIdField?: SampleIdFieldMode;
+  strictBarcodeOnly?: boolean;
+  suppressedCodes?: string[];
   autoSave: boolean;
   codeMappings: Record<string, string>;
   rawText: string;
@@ -78,19 +82,26 @@ async function handleBufferedStream(options: {
     deviceId,
     analyzerName,
     preferredProtocol,
+    sampleIdField,
+    strictBarcodeOnly,
+    suppressedCodes,
     autoSave,
     codeMappings,
     rawText,
     replyFn,
   } = options;
 
-  const parsed = parseAnalyzerPayload(rawText, preferredProtocol);
+  const parsed = parseAnalyzerPayload(rawText, preferredProtocol, {
+    sampleIdField: sampleIdField || 'AUTO',
+  });
   const res = await processParsedAnalyzerPacket({
     deviceId,
     analyzerName,
     rawPayload: rawText,
     parsed,
     codeMappings,
+    strictBarcodeOnly,
+    suppressedCodes,
     autoSave,
   });
 
@@ -100,6 +111,7 @@ async function handleBufferedStream(options: {
 }
 
 function buildDeviceSignature(dev: {
+  profileId?: string | null;
   transport: string;
   protocol: string;
   host: string;
@@ -110,11 +122,34 @@ function buildDeviceSignature(dev: {
   parity: string;
   stopBits: number;
   watchDir: string | null;
+  sampleIdField?: string;
+  strictBarcodeOnly?: boolean;
+  frameIdleMs?: number;
   isEnabled: boolean;
   autoSave: boolean;
   codeMappingsJson: string;
+  suppressedCodesJson?: string;
 }): string {
-  return JSON.stringify(dev);
+  return JSON.stringify({
+    profileId: dev.profileId || null,
+    transport: dev.transport,
+    protocol: dev.protocol,
+    host: dev.host,
+    port: dev.port,
+    serialPort: dev.serialPort,
+    baudRate: dev.baudRate,
+    dataBits: dev.dataBits,
+    parity: dev.parity,
+    stopBits: dev.stopBits,
+    watchDir: dev.watchDir,
+    sampleIdField: dev.sampleIdField || 'AUTO',
+    strictBarcodeOnly: Boolean(dev.strictBarcodeOnly),
+    frameIdleMs: Number(dev.frameIdleMs || 650),
+    isEnabled: dev.isEnabled,
+    autoSave: dev.autoSave,
+    codeMappingsJson: dev.codeMappingsJson,
+    suppressedCodesJson: dev.suppressedCodesJson || '[]',
+  });
 }
 
 function parseMappings(jsonStr: string): Record<string, string> {
@@ -125,14 +160,27 @@ function parseMappings(jsonStr: string): Record<string, string> {
   }
 }
 
+function parseSuppressedCodes(jsonStr?: string | null): string[] {
+  try {
+    const arr = JSON.parse(jsonStr || '[]');
+    return Array.isArray(arr) ? arr.map((x) => String(x)) : [];
+  } catch {
+    return [];
+  }
+}
+
 function attachSocketHandlers(
   socket: net.Socket,
   device: {
     id: string;
     name: string;
     protocol: string;
+    sampleIdField?: string;
+    strictBarcodeOnly?: boolean;
+    frameIdleMs?: number;
     autoSave: boolean;
     codeMappingsJson: string;
+    suppressedCodesJson?: string;
   },
   handle: ActiveListenerHandle
 ) {
@@ -140,7 +188,11 @@ function attachSocketHandlers(
   let astmSessionFrames: string[] = [];
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   const codeMappings = parseMappings(device.codeMappingsJson);
+  const suppressedCodes = parseSuppressedCodes(device.suppressedCodesJson);
   const preferredProtocol = (device.protocol || 'auto') as AnalyzerProtocol;
+  const sampleIdField = (device.sampleIdField || 'AUTO') as SampleIdFieldMode;
+  const strictBarcodeOnly = Boolean(device.strictBarcodeOnly);
+  const idleMs = Math.max(250, Math.min(10000, Number(device.frameIdleMs) || 650));
 
   const flushAstmSession = () => {
     if (astmSessionFrames.length === 0) return;
@@ -150,6 +202,9 @@ function attachSocketHandlers(
       deviceId: device.id,
       analyzerName: device.name,
       preferredProtocol,
+      sampleIdField,
+      strictBarcodeOnly,
+      suppressedCodes,
       autoSave: device.autoSave,
       codeMappings,
       rawText: combined,
@@ -168,6 +223,9 @@ function attachSocketHandlers(
       deviceId: device.id,
       analyzerName: device.name,
       preferredProtocol,
+      sampleIdField,
+      strictBarcodeOnly,
+      suppressedCodes,
       autoSave: device.autoSave,
       codeMappings,
       rawText: raw,
@@ -198,6 +256,9 @@ function attachSocketHandlers(
             deviceId: device.id,
             analyzerName: device.name,
             preferredProtocol,
+            sampleIdField,
+            strictBarcodeOnly,
+            suppressedCodes,
             autoSave: device.autoSave,
             codeMappings,
             rawText: combinedEot,
@@ -226,6 +287,9 @@ function attachSocketHandlers(
         deviceId: device.id,
         analyzerName: device.name,
         preferredProtocol,
+        sampleIdField,
+        strictBarcodeOnly,
+        suppressedCodes,
         autoSave: device.autoSave,
         codeMappings,
         rawText: fullPayload,
@@ -238,7 +302,10 @@ function attachSocketHandlers(
     }
 
     if (buffer.trim() || astmSessionFrames.length > 0) {
-      idleTimer = setTimeout(flushIfUnframed, astmSessionFrames.length > 0 ? 2500 : 650);
+      idleTimer = setTimeout(
+        flushIfUnframed,
+        astmSessionFrames.length > 0 ? Math.max(2500, idleMs) : idleMs
+      );
     }
   });
 
@@ -314,6 +381,9 @@ function startTcpServer(device: any): ActiveListenerHandle {
         deviceId: device.id,
         analyzerName: device.name,
         preferredProtocol,
+        sampleIdField: (device.sampleIdField || 'AUTO') as SampleIdFieldMode,
+        strictBarcodeOnly: Boolean(device.strictBarcodeOnly),
+        suppressedCodes: parseSuppressedCodes(device.suppressedCodesJson),
         autoSave: device.autoSave,
         codeMappings,
         rawText: payload,
@@ -542,6 +612,9 @@ try {
                 deviceId: device.id,
                 analyzerName: device.name,
                 preferredProtocol,
+                sampleIdField: (device.sampleIdField || 'AUTO') as SampleIdFieldMode,
+                strictBarcodeOnly: Boolean(device.strictBarcodeOnly),
+                suppressedCodes: parseSuppressedCodes(device.suppressedCodesJson),
                 autoSave: device.autoSave,
                 codeMappings,
                 rawText: pkt.raw,
@@ -556,6 +629,9 @@ try {
             deviceId: device.id,
             analyzerName: device.name,
             preferredProtocol,
+            sampleIdField: (device.sampleIdField || 'AUTO') as SampleIdFieldMode,
+            strictBarcodeOnly: Boolean(device.strictBarcodeOnly),
+            suppressedCodes: parseSuppressedCodes(device.suppressedCodesJson),
             autoSave: device.autoSave,
             codeMappings,
             rawText: textToParse,
@@ -619,7 +695,7 @@ function startFolderWatcher(device: any): ActiveListenerHandle {
       const entries = fs.readdirSync(dir, { withFileTypes: true });
       for (const entry of entries) {
         if (!entry.isFile()) continue;
-        if (!/\.(txt|hl7|astm|csv|dat|log)$/i.test(entry.name)) continue;
+        if (!/\.(txt|hl7|astm|csv|dat|log|xml)$/i.test(entry.name)) continue;
         const fullPath = path.join(dir, entry.name);
         const content = fs.readFileSync(fullPath, 'latin1');
         if (content.trim()) {
@@ -627,6 +703,9 @@ function startFolderWatcher(device: any): ActiveListenerHandle {
             deviceId: device.id,
             analyzerName: device.name,
             preferredProtocol,
+            sampleIdField: (device.sampleIdField || 'AUTO') as SampleIdFieldMode,
+            strictBarcodeOnly: Boolean(device.strictBarcodeOnly),
+            suppressedCodes: parseSuppressedCodes(device.suppressedCodesJson),
             autoSave: device.autoSave,
             codeMappings,
             rawText: content,
