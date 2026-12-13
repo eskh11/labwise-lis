@@ -1,6 +1,7 @@
 import path from 'path';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireRoleSession } from '@/lib/auth';
 import { triggerBackgroundAutoUploadReport } from '@/lib/autoReportDrive';
 import { BACKUP_SETTING_KEYS, getBackupSettingsMap } from '@/lib/backupService';
 import { getPatientReportDriveStatus } from '@/lib/googleDriveBackup';
@@ -8,6 +9,8 @@ import { hasEnteredResultValue } from '@/lib/reportHelpers';
 import { getOrderPrintStatusSummary } from '@/lib/reportPrintStatus';
 
 export async function POST(request: Request) {
+  const auth = await requireRoleSession(['doctor', 'technician']);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const { orderId, results } = body;

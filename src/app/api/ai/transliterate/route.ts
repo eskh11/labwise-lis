@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import { transliterateArabicName } from '@/lib/transliterate';
 
 export async function POST(request: Request) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { nameAr } = await request.json();
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import { renderOrderReportPdfBuffer } from '@/lib/autoReportDrive';
 import { buildSafeReportPdfFilename } from '@/lib/reportFilename';
 
@@ -9,6 +10,8 @@ export async function GET(
   request: Request,
   { params }: { params: { orderId: string } }
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const order = await prisma.order.findUnique({
       where: { id: params.orderId },

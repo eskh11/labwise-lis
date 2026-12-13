@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import { transliterateArabicName } from '@/lib/transliterate';
 
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const patient = await prisma.patient.findUnique({
       where: { id: params.id },
@@ -34,6 +37,8 @@ export async function PATCH(
   request: Request,
   { params }: { params: { id: string } }
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const data = await request.json();
 

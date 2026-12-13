@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import { decodeEgyptianNationalId } from '@/lib/nationalId';
 import { expandCompactSpecimenBarcode } from '@/lib/barcode128';
 
@@ -56,6 +57,8 @@ function parseOrderFromScan(rawQuery: string): {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { searchParams } = new URL(request.url);
     const query = (searchParams.get('query') || '').trim();

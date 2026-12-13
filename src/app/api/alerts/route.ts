@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getSessionFromCookies } from '@/lib/auth';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import { ensureBackupSchedulerStarted } from '@/lib/backupScheduler';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +9,8 @@ const ALERT_FLAGS = ['critical', 'critical_low', 'critical_high', 'panic', 'high
 const ALERT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export async function GET() {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   ensureBackupSchedulerStarted();
   try {
     const cutoff24h = new Date(Date.now() - ALERT_WINDOW_MS);
@@ -85,6 +87,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const ids: string[] = Array.isArray(body?.ids)
@@ -97,8 +101,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Alert id or ids array is required' }, { status: 400 });
     }
 
-    const session = await getSessionFromCookies();
-    const notifiedBy = session?.fullName || session?.username || null;
+    const notifiedBy = auth.session.fullName || auth.session.username || null;
     const notifiedAt = new Date();
 
     const updated = await prisma.testResult.updateMany({

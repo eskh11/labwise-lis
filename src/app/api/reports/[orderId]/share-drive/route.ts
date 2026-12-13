@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import {
   autoUploadOrderReportToDrive,
   getReportDriveLastError,
@@ -18,6 +19,8 @@ export async function GET(
   _request: Request,
   { params }: { params: { orderId: string } }
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const [status, lastError] = await Promise.all([
       getPatientReportDriveStatus(params.orderId),
@@ -41,6 +44,8 @@ export async function POST(
   request: Request,
   { params }: { params: { orderId: string } }
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const order = await prisma.order.findUnique({
       where: { id: params.orderId },

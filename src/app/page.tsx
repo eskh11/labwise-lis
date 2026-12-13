@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import {
   Building2,
   ClipboardList,
@@ -16,6 +17,7 @@ import { ensureBridgeBootedOnce } from '@/lib/analyzerBridge';
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
+  await requireAuthenticatedPage();
   ensureBridgeBootedOnce();
   const [patientCount, orderCount, pendingResultsCount, recentOrders] = await Promise.all([
     prisma.patient.count(),

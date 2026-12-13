@@ -1,10 +1,12 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import QCClientModule from './QCClientModule';
 
 export const dynamic = 'force-dynamic';
 
 export default async function QCPage() {
+  await requireAuthenticatedPage();
   const tests = await prisma.testDefinition.findMany({
     where: { resultType: 'numeric' },
     select: { id: true, code: true, name: true, unit: true },

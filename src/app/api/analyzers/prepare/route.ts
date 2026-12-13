@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { execFile } from 'node:child_process';
 import prisma from '@/lib/prisma';
+import { requireAdminSession } from '@/lib/auth';
 import {
   applyAnalyzerFirewallRules,
   inspectPreparePcStatus,
@@ -22,6 +23,8 @@ async function getConfiguredTcpPorts(): Promise<number[]> {
 }
 
 export async function GET() {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const configuredPorts = await getConfiguredTcpPorts();
     const report = await inspectPreparePcStatus(configuredPorts);
@@ -35,6 +38,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json().catch(() => ({}));
     const action = String(body?.action || 'apply_firewall');

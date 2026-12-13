@@ -1,6 +1,7 @@
 import net from 'node:net';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAdminSession } from '@/lib/auth';
 import {
   type AnalyzerProtocol,
   buildSamplePce210nPacket,
@@ -55,6 +56,8 @@ function sendViaRealTcpSocket(
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const {

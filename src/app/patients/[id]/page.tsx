@@ -1,6 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import PatientHistoryClient from './PatientHistoryClient';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export default async function PatientDetailPage({
 }: {
   params: { id: string };
 }) {
+  await requireAuthenticatedPage();
   const patient = await prisma.patient.findUnique({
     where: { id: params.id },
     include: {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionFromCookies } from '@/lib/auth';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import {
   getOrderPrintStatusSummary,
   setOrdersPrintStatus,
@@ -9,6 +9,8 @@ export async function GET(
   _request: Request,
   { params }: { params: { orderId: string } }
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const summary = await getOrderPrintStatusSummary(params.orderId);
     if (!summary) {
@@ -29,10 +31,11 @@ async function handleUpdatePrintStatus(
   orderId: string,
   defaultPrinted: boolean
 ) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json().catch(() => ({}));
-    const session = await getSessionFromCookies();
-    const actorName = session?.fullName || session?.username || null;
+    const actorName = auth.session.fullName || auth.session.username || null;
 
     let printed =
       typeof body?.printed === 'boolean' ? body.printed : defaultPrinted;

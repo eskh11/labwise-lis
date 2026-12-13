@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAdminSession, requireAuthenticatedSession } from '@/lib/auth';
 import { ensureDefaultAnalyzersSeeded } from '@/lib/analyzerRegistry';
 import {
   listWindowsComPorts,
@@ -10,6 +11,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     await ensureDefaultAnalyzersSeeded();
     const [runtime, devices, logs, comPorts, pendingOrders, testDefinitions] = await Promise.all([
@@ -57,6 +60,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const {
@@ -177,6 +182,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const url = new URL(request.url);
     let id = url.searchParams.get('id');

@@ -1,10 +1,12 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import BillingClientView from './BillingClientView';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BillingPage() {
+  await requireAuthenticatedPage();
   const invoices = await prisma.invoice.findMany({
     orderBy: { createdAt: 'desc' },
     include: {

@@ -369,6 +369,23 @@ export async function inspectPreparePcStatus(
   };
 }
 
+export function isPrivateLanOrLoopbackIp(ip: string): boolean {
+  const trimmed = ip.trim();
+  if (net.isIPv4(trimmed) === false) return false;
+  const parts = trimmed.split('.').map((n) => Number(n));
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return false;
+  }
+  const [a, b] = parts;
+  if (a === 10) return true; // RFC1918 10.0.0.0/8
+  if (a === 127) return true; // Loopback 127.0.0.0/8
+  if (a === 169 && b === 254) return true; // Link-local
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918 172.16.0.0/12
+  if (a === 192 && b === 168) return true; // RFC1918 192.168.0.0/16
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT / Tailscale
+  return false;
+}
+
 export async function applyAnalyzerFirewallRules(ports: number[]): Promise<{
   success: boolean;
   requiresAdmin: boolean;
@@ -377,10 +394,10 @@ export async function applyAnalyzerFirewallRules(ports: number[]): Promise<{
   message: string;
 }> {
   const uniquePorts = Array.from(
-    new Set([3000, 3443, ...ports.filter((p) => Number.isFinite(p) && p > 0 && p <= 65535)])
+    new Set([3443, ...ports.filter((p) => Number.isFinite(p) && p > 0 && p <= 65535)])
   );
   const portCsv = uniquePorts.join(',');
-  const psRuleCmd = `netsh advfirewall firewall delete rule name="LabWise LIS Ports" >$null 2>&1; netsh advfirewall firewall add rule name="LabWise LIS Ports" dir=in action=allow protocol=TCP localport=${portCsv}`;
+  const psRuleCmd = `netsh advfirewall firewall delete rule name="LabWise LIS Ports" >$null 2>&1; netsh advfirewall firewall add rule name="LabWise LIS Ports" dir=in action=allow protocol=TCP localport=${portCsv} remoteip=LocalSubnet`;
 
   if (process.platform !== 'win32') {
     return {
@@ -411,6 +428,7 @@ export async function applyAnalyzerFirewallRules(ports: number[]): Promise<{
         'action=allow',
         'protocol=TCP',
         `localport=${portCsv}`,
+        'remoteip=LocalSubnet',
       ],
       { timeout: 6000 }
     );

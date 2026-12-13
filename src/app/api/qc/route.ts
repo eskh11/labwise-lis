@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedSession, requireRoleSession } from '@/lib/auth';
 
 export async function GET(request: Request) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { searchParams } = new URL(request.url);
     const testId = searchParams.get('testId');
@@ -27,6 +30,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRoleSession(['doctor', 'technician']);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const {

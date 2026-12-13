@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireAuthenticatedSession } from '@/lib/auth';
+import { requireAdminSession, requireAuthenticatedSession } from '@/lib/auth';
 import {
   RESTRICTED_SETTINGS_PREFIX,
   SECRET_SETTING_KEYS,
@@ -26,7 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAuthenticatedSession();
+  const auth = await requireAdminSession();
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();

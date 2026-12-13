@@ -29,11 +29,15 @@ function isStaticAssetPath(pathname: string): boolean {
 }
 
 function buildPublicUrl(path: string, request: NextRequest): URL {
+  const directHost = request.headers.get('host')?.trim();
   const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const host = forwardedHost || request.headers.get('host')?.trim();
+  const isLoopbackUpstream =
+    request.nextUrl.hostname === '127.0.0.1' || request.nextUrl.hostname === 'localhost';
+  // Only honor x-forwarded-* when upstream arrived via the local loopback proxy without overriding a distinct Host header.
+  const host = directHost || (isLoopbackUpstream ? forwardedHost : undefined);
   const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
   const proto =
-    forwardedProto === 'https' || forwardedProto === 'http'
+    isLoopbackUpstream && (forwardedProto === 'https' || forwardedProto === 'http')
       ? forwardedProto
       : request.nextUrl.protocol.replace(/:$/, '') || 'http';
 

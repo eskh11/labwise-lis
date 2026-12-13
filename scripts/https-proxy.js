@@ -141,10 +141,10 @@ async function start() {
     }
 
     const clientIp = clientReq.socket?.remoteAddress || '';
-    const existingForwardedFor = clientReq.headers['x-forwarded-for'];
     const proxyHeaders = {
       ...clientReq.headers,
-      'x-forwarded-for': existingForwardedFor ? `${existingForwardedFor}, ${clientIp}` : clientIp,
+      'x-forwarded-for': clientIp,
+      'x-real-ip': clientIp,
       'x-forwarded-proto': 'https',
       'x-forwarded-host': clientReq.headers.host || '',
     };

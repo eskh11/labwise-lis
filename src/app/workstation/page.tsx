@@ -35,6 +35,7 @@ import {
   hasEnteredResultValue,
   summarizeOrderPrintState,
 } from '@/lib/reportHelpers';
+import { useAuth } from '@/context/AuthContext';
 
 interface Order {
   id: string;
@@ -128,6 +129,8 @@ function getOrderTestBadges(orderTests: any[], showArabic: boolean = true): stri
 
 export default function WorkstationQueuePage() {
   const router = useRouter();
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole(['admin']);
 
   // Format today's date in local YYYY-MM-DD
   const getTodayString = () => {
@@ -219,7 +222,7 @@ export default function WorkstationQueuePage() {
         (e.ctrlKey && e.shiftKey && isDeleteKey);
 
       if (isDeveloperCombo) {
-        if (selectedOrderIds.length > 0) {
+        if (isAdmin && selectedOrderIds.length > 0) {
           e.preventDefault();
           setShowDeveloperDeleteModal(true);
         }
@@ -228,7 +231,7 @@ export default function WorkstationQueuePage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showDeveloperDeleteModal, orderToEdit, selectedOrderIds]);
+  }, [isAdmin, showDeveloperDeleteModal, orderToEdit, selectedOrderIds]);
 
   // Navigate date
   const changeDateByDays = (days: number) => {
@@ -248,16 +251,28 @@ export default function WorkstationQueuePage() {
     setSelectedOrderIds([]);
   };
 
-  // Secret Developer Delete: Delete selected orders permanently
+  // Admin Permanent Delete: Delete selected orders permanently
   const handleDeveloperDelete = async () => {
-    if (selectedOrderIds.length === 0) return;
+    if (selectedOrderIds.length === 0 || !isAdmin) return;
     setDeletingOrders(true);
+    const failedIds: string[] = [];
+    let lastError = '';
     try {
       for (const id of selectedOrderIds) {
-        await fetch(`/api/orders/${id}`, { method: 'DELETE' });
+        const res = await fetch(`/api/orders/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+          failedIds.push(id);
+          const payload = await res.json().catch(() => ({}));
+          lastError = payload?.error || `HTTP ${res.status}`;
+        }
       }
-      setSelectedOrderIds([]);
-      setShowDeveloperDeleteModal(false);
+      setSelectedOrderIds(failedIds);
+      if (failedIds.length === 0) {
+        setShowDeveloperDeleteModal(false);
+        setDeveloperPin('');
+      } else {
+        alert(`تعذر حذف ${failedIds.length} حالة: ${lastError}`);
+      }
       loadOrders(selectedDate, showAllDates);
     } catch (err) {
       console.error(err);
@@ -1165,19 +1180,16 @@ export default function WorkstationQueuePage() {
 
               <div className="space-y-1.5 bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <label className="text-[11px] font-bold text-slate-600 block">
-                  أدخل رمز مرور المطور لتأكيد الحذف (PIN):
+                  اكتب كلمة DELETE لتأكيد الحذف النهائي (متاح للمدير فقط):
                 </label>
                 <input
-                  type="password"
-                  placeholder="Developer PIN"
+                  type="text"
+                  placeholder="DELETE"
                   value={developerPin}
                   onChange={(e) => setDeveloperPin(e.target.value)}
                   autoFocus
                   className="w-full px-3 py-2 bg-white text-slate-900 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:border-rose-500"
                 />
-                <span className="text-[10px] text-slate-500 block">
-                  (رمز الحماية الافتراضي: 2026)
-                </span>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
@@ -1194,7 +1206,7 @@ export default function WorkstationQueuePage() {
                 <button
                   type="button"
                   onClick={handleDeveloperDelete}
-                  disabled={deletingOrders || (developerPin !== '2026' && developerPin !== 'admin')}
+                  disabled={deletingOrders || developerPin.trim().toUpperCase() !== 'DELETE'}
                   className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-pill text-xs font-bold shadow-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />

@@ -1,5 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import BarcodePrintClient, { type PreparedTubeLabel, type BarcodeOrderSummary } from './BarcodePrintClient';
 import { buildCompactSpecimenBarcode, generateCode128Svg } from '@/lib/barcode128';
 
@@ -23,6 +24,7 @@ export default async function BarcodePage({
 }: {
   params: { orderId: string };
 }) {
+  await requireAuthenticatedPage();
   const order = await prisma.order.findUnique({
     where: { id: params.orderId },
     include: {

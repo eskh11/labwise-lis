@@ -2,6 +2,7 @@ import React from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { Tag } from 'lucide-react';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import ReportPrintClient from './ReportPrintClient';
 import WhatsAppShareModal from '@/components/WhatsAppShareModal';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
@@ -14,9 +15,15 @@ export const dynamic = 'force-dynamic';
 
 export default async function OrderReportPage({
   params,
+  searchParams,
 }: {
   params: { orderId: string };
+  searchParams?: { __pdf_token?: string };
 }) {
+  await requireAuthenticatedPage({
+    pdfOrderId: params.orderId,
+    pdfToken: searchParams?.__pdf_token ?? null,
+  });
   const order = await prisma.order.findUnique({
     where: { id: params.orderId },
     include: {

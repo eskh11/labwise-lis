@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import ResultEntryForm from './ResultEntryForm';
 import Link from 'next/link';
 import { ArrowLeft, FileText, Tag } from 'lucide-react';
+import { requireAuthenticatedPage } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ export default async function OrderWorkstationPage({
 }: {
   params: { orderId: string };
 }) {
+  await requireAuthenticatedPage();
   const order = await prisma.order.findUnique({
     where: { id: params.orderId },
     include: {

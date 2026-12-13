@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSessionFromCookies } from '@/lib/auth';
+import { requireAuthenticatedSession } from '@/lib/auth';
 import { setOrdersPrintStatus } from '@/lib/reportPrintStatus';
 
 export async function POST(request: Request) {
+  const auth = await requireAuthenticatedSession();
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json().catch(() => ({}));
     const orderIds: string[] = Array.isArray(body?.orderIds)
@@ -18,8 +20,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const session = await getSessionFromCookies();
-    const actorName = session?.fullName || session?.username || null;
+    const actorName = auth.session.fullName || auth.session.username || null;
     const printed = typeof body?.printed === 'boolean' ? body.printed : true;
 
     const orders = await setOrdersPrintStatus(orderIds, {

@@ -4,6 +4,7 @@ import { AuthSession, UserRole, buildSessionCookie } from '@/lib/auth';
 import { hashPassword, needsPasswordRehash, verifyPassword } from '@/lib/password';
 
 const MAX_FAILED_ATTEMPTS = 10;
+const MAX_FAILED_USER_ATTEMPTS = 20;
 const LOCK_WINDOW_MS = 15 * 60 * 1000;
 
 interface AttemptRecord {
@@ -23,12 +24,21 @@ function getAttemptsMap(): Map<string, AttemptRecord> {
 }
 
 function getClientKey(request: Request, username: string): string {
-  const forwarded = request.headers.get('x-forwarded-for') || '';
-  const ip = forwarded.split(',')[0].trim() || request.headers.get('x-real-ip') || 'local';
-  return `${ip}:${username}`;
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  const forwardedParts = (request.headers.get('x-forwarded-for') || '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  // Prefer proxy-supplied x-real-ip or rightmost proxy-appended address, never leftmost spoofable header.
+  const ip = realIp || forwardedParts[forwardedParts.length - 1] || 'local';
+  return `ip:${ip}:${username}`;
 }
 
-function isRateLimited(key: string, now: number): boolean {
+function getUserRateKey(username: string): string {
+  return `user:${username}`;
+}
+
+function isRateLimited(key: string, maxAttempts: number, now: number): boolean {
   const map = getAttemptsMap();
   const record = map.get(key);
   if (!record) return false;
@@ -36,7 +46,7 @@ function isRateLimited(key: string, now: number): boolean {
     map.delete(key);
     return false;
   }
-  return record.count >= MAX_FAILED_ATTEMPTS;
+  return record.count >= maxAttempts;
 }
 
 function recordFailedAttempt(key: string, now: number): void {
@@ -69,7 +79,11 @@ export async function POST(request: Request) {
 
     const now = Date.now();
     const rateKey = getClientKey(request, rawUsername);
-    if (isRateLimited(rateKey, now)) {
+    const userRateKey = getUserRateKey(rawUsername);
+    if (
+      isRateLimited(rateKey, MAX_FAILED_ATTEMPTS, now) ||
+      isRateLimited(userRateKey, MAX_FAILED_USER_ATTEMPTS, now)
+    ) {
       return NextResponse.json(
         { error: 'تم تجاوز عدد محاولات الدخول المسموح بها، حاول مرة أخرى بعد 15 دقيقة' },
         { status: 429 }
@@ -82,6 +96,7 @@ export async function POST(request: Request) {
 
     if (!user || !verifyPassword(password, user.password)) {
       recordFailedAttempt(rateKey, now);
+      recordFailedAttempt(userRateKey, now);
       return NextResponse.json(
         { error: 'اسم المستخدم أو كلمة المرور غير صحيحة (Invalid username or password)' },
         { status: 401 }
@@ -96,6 +111,7 @@ export async function POST(request: Request) {
     }
 
     getAttemptsMap().delete(rateKey);
+    getAttemptsMap().delete(userRateKey);
 
     if (needsPasswordRehash(user.password)) {
       user = await prisma.user.update({

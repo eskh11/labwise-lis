@@ -2,6 +2,7 @@ import React from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { FileText, Printer } from 'lucide-react';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import BatchPrintClient from './BatchPrintClient';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
 import { buildReportCategoryGroups } from '@/lib/reportHelpers';
@@ -13,6 +14,7 @@ export default async function BatchReportPage({
 }: {
   searchParams: { orderIds?: string };
 }) {
+  await requireAuthenticatedPage();
   const idsParam = searchParams.orderIds || '';
   const orderIds = idsParam
     .split(',')

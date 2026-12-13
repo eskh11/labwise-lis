@@ -1,5 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import { ensureDefaultAnalyzersSeeded } from '@/lib/analyzerRegistry';
 import { listWindowsComPorts, syncAnalyzerListeners } from '@/lib/analyzerBridge';
 import { inspectPreparePcStatus } from '@/lib/analyzerDiscovery';
@@ -8,6 +9,7 @@ import AnalyzerClientHub from './AnalyzerClientHub';
 export const dynamic = 'force-dynamic';
 
 export default async function AnalyzersPage() {
+  await requireAuthenticatedPage();
   await ensureDefaultAnalyzersSeeded();
 
   const [runtime, devicesRaw, logsRaw, comPorts, ordersRaw, testDefsRaw] = await Promise.all([

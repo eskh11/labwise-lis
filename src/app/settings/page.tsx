@@ -1,5 +1,6 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import { ensureBackupSchedulerStarted } from '@/lib/backupScheduler';
 import { filterPublicSettings } from '@/lib/backupService';
 import SettingsClientView from './SettingsClientView';
@@ -16,6 +17,7 @@ export default async function SettingsPage({
     email?: string;
   };
 }) {
+  await requireAuthenticatedPage();
   ensureBackupSchedulerStarted();
 
   const rawSettings = await prisma.labSetting.findMany({

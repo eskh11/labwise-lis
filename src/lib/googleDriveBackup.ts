@@ -113,10 +113,14 @@ export async function testAppsScriptConnection(rawScriptUrl: string): Promise<{
 
 export function resolvePublicOrigin(request: Request): string {
   const url = new URL(request.url);
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const host = forwardedHost || request.headers.get('host')?.trim() || url.host;
-  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
-  const proto = forwardedProto || url.protocol.replace(/:$/, '') || 'http';
+  const isLoopbackUpstream = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
+  const rawHost = request.headers.get('host')?.trim() || url.host;
+  const host = /^[a-zA-Z0-9._:\[\]-]+$/.test(rawHost) ? rawHost : url.host;
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const proto =
+    isLoopbackUpstream && (forwardedProto === 'https' || forwardedProto === 'http')
+      ? forwardedProto
+      : url.protocol.replace(/:$/, '') || 'http';
   return `${proto}://${host}`;
 }
 

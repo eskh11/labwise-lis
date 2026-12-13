@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireRoleSession } from '@/lib/auth';
 
 export async function POST(request: Request) {
+  const auth = await requireRoleSession(['doctor', 'technician']);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const body = await request.json();
     const { itemId, type, quantity, notes } = body;

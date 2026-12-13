@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/auth';
 import {
   BACKUP_SETTING_KEYS,
   deleteBackupSettings,
@@ -21,6 +22,9 @@ function timingSafeMatch(a: string, b: string): boolean {
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requireAdminSession();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const origin = resolvePublicOrigin(request);
   const { searchParams } = request.nextUrl;
   const oauthError = searchParams.get('error');
@@ -49,16 +53,16 @@ export async function GET(request: NextRequest) {
     const cookieState = request.cookies.get(GDRIVE_STATE_COOKIE)?.value || '';
 
     const dbMatches = expectedDbState ? timingSafeMatch(state, expectedDbState) : false;
-    const cookieMatches = cookieState ? timingSafeMatch(state, cookieState) : true;
+    const cookieMatches = cookieState ? timingSafeMatch(state, cookieState) : false;
 
     if (!dbMatches || !cookieMatches) {
       await deleteBackupSettings([BACKUP_SETTING_KEYS.GDRIVE_OAUTH_STATE]);
       return redirectWithError('فشل التحقق الأمني (Invalid OAuth state)، يرجى المحاولة مرة أخرى');
     }
 
-    const { email } = await exchangeCodeForTokens(code, origin);
+    await exchangeCodeForTokens(code, origin);
     const res = NextResponse.redirect(
-      `${origin}/settings?tab=backup&gdrive=connected&email=${encodeURIComponent(email)}`
+      `${origin}/settings?tab=backup&gdrive=connected`
     );
     res.cookies.delete(GDRIVE_STATE_COOKIE);
     return res;

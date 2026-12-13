@@ -1,10 +1,12 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
+import { requireAuthenticatedPage } from '@/lib/auth';
 import AnalyticsClient from './AnalyticsClient';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AnalyticsPage() {
+  await requireAuthenticatedPage();
   const [
     totalOrders,
     totalPatients,

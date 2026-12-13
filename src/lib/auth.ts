@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import {
@@ -7,6 +8,7 @@ import {
   SESSION_DURATION_MS,
   UserRole,
   signSessionTokenEdge,
+  verifyInternalPdfTokenEdge,
   verifySessionTokenEdge,
 } from '@/lib/authEdge';
 
@@ -108,21 +110,63 @@ export async function requireAuthenticatedSession(): Promise<
 }
 
 /**
- * Guards an API route so only an authenticated admin user can proceed.
+ * Guards an API route so only an authenticated user with an allowed role can proceed.
+ * Admins always pass.
  */
-export async function requireAdminSession(): Promise<
+export async function requireRoleSession(allowedRoles: UserRole[]): Promise<
   { session: AuthSession; errorResponse: null } | { session: null; errorResponse: NextResponse }
 > {
   const auth = await requireAuthenticatedSession();
   if (auth.errorResponse) return auth;
-  if (auth.session.role !== 'admin') {
+  if (auth.session.role !== 'admin' && !allowedRoles.includes(auth.session.role)) {
     return {
       session: null,
       errorResponse: NextResponse.json(
-        { error: 'صلاحية مدير النظام مطلوبة (Admin access required)' },
+        { error: 'ليس لديك صلاحية تنفيذ هذا الإجراء (Forbidden)' },
         { status: 403 }
       ),
     };
   }
   return { session: auth.session, errorResponse: null };
+}
+
+/**
+ * Guards an API route so only an authenticated admin user can proceed.
+ */
+export async function requireAdminSession(): Promise<
+  { session: AuthSession; errorResponse: null } | { session: null; errorResponse: NextResponse }
+> {
+  return requireRoleSession([]);
+}
+
+/**
+ * Guards an SSR App Router page against middleware bypass or deactivated/revoked sessions.
+ * Allows internal PDF rendering when a valid short-lived order-scoped __pdf_token is supplied.
+ */
+export async function requireAuthenticatedPage(options?: {
+  allowedRoles?: UserRole[];
+  pdfOrderId?: string;
+  pdfToken?: string | null;
+}): Promise<AuthSession | null> {
+  if (options?.pdfOrderId && options?.pdfToken) {
+    const validPdf = await verifyInternalPdfTokenEdge(options.pdfToken, options.pdfOrderId);
+    if (validPdf) {
+      return null;
+    }
+  }
+
+  const session = await getSessionFromCookies();
+  if (!session) {
+    redirect('/login');
+  }
+
+  if (
+    options?.allowedRoles &&
+    session.role !== 'admin' &&
+    !options.allowedRoles.includes(session.role)
+  ) {
+    redirect('/');
+  }
+
+  return session;
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireRoleSession } from '@/lib/auth';
 import { type AnalyzerProtocol } from '@/lib/analyzerParsers';
 import { ingestRawAnalyzerText } from '@/lib/analyzerProcessor';
 
@@ -7,6 +8,8 @@ export async function POST(
   request: Request,
   { params }: { params: { logId: string } }
 ) {
+  const auth = await requireRoleSession(['doctor', 'technician']);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
     const { orderId } = await request.json();
     if (!orderId) {

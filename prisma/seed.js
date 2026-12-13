@@ -1,5 +1,12 @@
+const crypto = require('crypto');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+
+function hashPasswordScrypt(plainPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plainPassword, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
 
 async function main() {
   console.log('Seeding El-Obour Lab (معمل مستشفي العبور)...');
@@ -25,37 +32,47 @@ async function main() {
     });
   }
 
-  // 2. Users
+  // 2. Users (hash passwords with scrypt at seed time; prefer LABWISE_SEED_*_PASSWORD env overrides)
+  const usedFallbackDefaults =
+    !process.env.LABWISE_SEED_ADMIN_PASSWORD ||
+    !process.env.LABWISE_SEED_DOCTOR_PASSWORD ||
+    !process.env.LABWISE_SEED_TECH_PASSWORD ||
+    !process.env.LABWISE_SEED_RECEPTION_PASSWORD;
+
   const users = [
     {
       username: 'admin',
-      password: 'admin123', // In production, hash with bcrypt
+      password: hashPasswordScrypt(process.env.LABWISE_SEED_ADMIN_PASSWORD || 'admin123'),
       fullName: 'System Administrator',
       fullNameAr: 'مدير النظام',
       role: 'admin',
     },
     {
       username: 'doctor',
-      password: 'doctor123',
+      password: hashPasswordScrypt(process.env.LABWISE_SEED_DOCTOR_PASSWORD || 'doctor123'),
       fullName: 'Dr. Consultant Pathologist',
       fullNameAr: 'د. استشاري التحاليل الطبية',
       role: 'doctor',
     },
     {
       username: 'tech',
-      password: 'tech123',
+      password: hashPasswordScrypt(process.env.LABWISE_SEED_TECH_PASSWORD || 'tech123'),
       fullName: 'Chief Medical Technologist',
       fullNameAr: 'أخصائي التحاليل الطبية',
       role: 'technician',
     },
     {
       username: 'reception',
-      password: 'rec123',
+      password: hashPasswordScrypt(process.env.LABWISE_SEED_RECEPTION_PASSWORD || 'rec123'),
       fullName: 'Receptionist',
       fullNameAr: 'موظف الاستقبال',
       role: 'receptionist',
     },
   ];
+
+  if (usedFallbackDefaults) {
+    console.warn('[SECURITY] Seeding fallback initial passwords. Rotate default passwords in Settings -> Security immediately.');
+  }
 
   for (const u of users) {
     await prisma.user.upsert({
