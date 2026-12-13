@@ -31,7 +31,6 @@ import {
   buildClinicalCatalog,
   getDepartmentTheme,
   resolveCustomPanelTests,
-  DEPARTMENT_THEMES,
   type CategoryCatalogItem,
   type ClinicalTest,
   type CustomPanelItem,
@@ -105,7 +104,7 @@ function NewOrderForm() {
   const [savingPatient, setSavingPatient] = useState(false);
 
   // Test Selection Tabs & Search State
-  const [activeTab, setActiveTab] = useState<'grouped' | 'all' | 'custom'>('grouped');
+  const [activeTab, setActiveTab] = useState<'all' | 'grouped' | 'custom'>('all');
   const [testSearchQuery, setTestSearchQuery] = useState('');
   const [searchMode, setSearchMode] = useState<'contains' | 'starts_with'>('contains');
   const testSearchInputRef = useRef<HTMLInputElement>(null);
@@ -595,6 +594,88 @@ function NewOrderForm() {
     return <OrderBuilderSkeleton />;
   }
 
+  const renderCatalogTestCard = (test: ClinicalTest) => {
+    const isSelected = basket.some((b) => b.id === test.id);
+    return (
+      <motion.div
+        key={test.id}
+        whileHover={{ scale: 1.01, y: -1 }}
+        whileTap={{ scale: 0.98 }}
+        transition={springBouncy}
+        onClick={() => toggleTestInBasket(test)}
+        title={test.parametersSummary}
+        className={`group relative p-3 min-h-[72px] rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-2.5 ${
+          isSelected
+            ? 'brand-blue-pill border-blue-600 text-white shadow-sm font-bold'
+            : 'bg-white hover:bg-slate-50/90 border-slate-200/90 hover:border-blue-300 text-slate-900 shadow-2xs'
+        }`}
+      >
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-start gap-2">
+            <span
+              className={`mt-0.5 inline-flex items-center shrink-0 ${
+                isSelected ? 'text-white' : 'text-slate-400 group-hover:text-blue-500'
+              }`}
+            >
+              {isSelected ? (
+                <Check className="w-4 h-4" strokeWidth={2.6} />
+              ) : (
+                <Circle className="w-4 h-4" strokeWidth={2} />
+              )}
+            </span>
+            <span className="text-[13px] font-bold leading-snug line-clamp-2 break-words">
+              {test.name}
+            </span>
+          </div>
+
+          {showArabicNames && test.nameAr && (
+            <div
+              className={`text-[11px] font-arabic leading-snug line-clamp-1 pr-6 ${
+                isSelected ? 'text-white/90' : 'text-slate-500 font-medium'
+              }`}
+            >
+              {test.nameAr}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 flex-wrap pr-6 pt-0.5">
+            <span
+              className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md ${
+                isSelected
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 text-slate-600 border border-slate-200/70'
+              }`}
+            >
+              {test.categoryCode}
+            </span>
+          </div>
+        </div>
+
+        <div className="shrink-0 text-right">
+          {test.parametersCount > 1 ? (
+            <span
+              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill ${
+                isSelected
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 text-slate-600 border border-slate-200/70'
+              }`}
+            >
+              {test.parametersCount} عنصر
+            </span>
+          ) : (
+            <span
+              className={`text-[10px] font-mono font-semibold ${
+                isSelected ? 'text-white/80' : 'text-slate-400'
+              }`}
+            >
+              1
+            </span>
+          )}
+        </div>
+      </motion.div>
+    );
+  };
+
   return (
     <>
     <form
@@ -958,9 +1039,7 @@ function NewOrderForm() {
               </div>
             ) : (
               <AnimatePresence initial={false}>
-                {basket.map((item, idx) => {
-                  const theme = getDepartmentTheme(item.department);
-                  return (
+                {basket.map((item, idx) => (
                   <motion.div
                     layout
                     key={item.id}
@@ -968,10 +1047,9 @@ function NewOrderForm() {
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0, x: 12, scale: 0.94 }}
                     transition={springSmooth}
-                    className={`relative overflow-hidden border rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-xs ${theme.cardClass}`}
+                    className="relative overflow-hidden border border-slate-200/90 bg-white hover:border-slate-300 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs"
                   >
-                    <span className={`absolute top-0 bottom-0 right-0 w-1 ${theme.accentBarClass}`} />
-                    <div className="flex items-center gap-2 min-w-0 flex-1 pr-1">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <span className="w-5 h-5 rounded-full brand-blue-pill text-white text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
@@ -979,14 +1057,14 @@ function NewOrderForm() {
                         <div className="flex items-baseline gap-1.5 truncate">
                           <span className="font-bold text-xs text-slate-900 truncate">{item.name}</span>
                           {item.parametersCount > 1 && (
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold shrink-0 ${theme.badgeClass}`}>
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200/80 font-mono font-bold shrink-0">
                               {item.parametersCount} عناصر
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-600 truncate">
+                        <div className="flex items-center gap-1.5 text-[10px] text-slate-500 truncate">
                           {showArabicNames && item.nameAr && (
-                            <span className={`font-arabic font-medium truncate ${theme.tagTextClass}`}>{item.nameAr}</span>
+                            <span className="font-arabic font-medium truncate text-slate-600">{item.nameAr}</span>
                           )}
                           <span className="text-slate-400 shrink-0">• {item.categoryTitle}</span>
                         </div>
@@ -1006,15 +1084,14 @@ function NewOrderForm() {
                         whileTap={{ scale: 0.88 }}
                         transition={springBouncy}
                         onClick={() => removeTestFromBasket(item.id)}
-                        className="w-6 h-6 rounded-lg bg-white/90 hover:bg-rose-500 hover:text-white text-slate-500 border border-slate-200 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-lg bg-white hover:bg-rose-500 hover:text-white text-slate-500 border border-slate-200 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
                         title={`حذف فحص ${item.name} من السلة`}
                       >
                         <X className="w-3.5 h-3.5" strokeWidth={2.2} />
                       </motion.button>
                     </div>
                   </motion.div>
-                  );
-                })}
+                ))}
               </AnimatePresence>
             )}
           </div>
@@ -1113,7 +1190,7 @@ function NewOrderForm() {
                 <input
                   ref={testSearchInputRef}
                   type="text"
-                  placeholder="ابحث عن اسم التحليل واضغط Enter لاختيار أول نتيجة فوراً (مثل: ALT, Creat, CBC, PT, HCV...)"
+                  placeholder="ابحث عن اسم أو كود التحليل... (مثل: ALT, Creat, CBC, PT, HCV)"
                   value={testSearchQuery}
                   onChange={(e) => setTestSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -1122,26 +1199,16 @@ function NewOrderForm() {
                       e.stopPropagation();
                       if (activeTab === 'custom' && firstVisibleCustomPanel) {
                         toggleCustomPanelInBasket(firstVisibleCustomPanel);
-                        if (testSearchQuery.trim()) setTestSearchQuery('');
                         return;
                       }
                       if (firstVisibleTest) {
-                        const already = basket.some((b) => b.id === firstVisibleTest.id);
                         toggleTestInBasket(firstVisibleTest);
-                        if (!already && testSearchQuery.trim()) {
-                          setTestSearchQuery('');
-                        }
                       }
                     }
                   }}
-                  className="w-full pl-24 pr-8 py-2 text-xs font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white text-slate-900 placeholder-slate-400 shadow-2xs"
+                  className="w-full pl-3 pr-8 py-2 text-xs font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white text-slate-900 placeholder-slate-400 shadow-2xs"
                 />
                 <Search className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-slate-400 pointer-events-none" strokeWidth={2} />
-                {(firstVisibleTest || firstVisibleCustomPanel) && (
-                  <span className="hidden sm:inline-flex items-center gap-1 absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md pointer-events-none">
-                    Enter ↵ اختيار الأول
-                  </span>
-                )}
               </div>
 
               {testSearchQuery && (
@@ -1194,8 +1261,8 @@ function NewOrderForm() {
               <LayoutGroup id="order-catalog-tabs">
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pb-0.5">
                   {[
-                    { key: 'grouped' as const, Icon: Layers, label: 'الأقسام المخبرية (Grouped)' },
                     { key: 'all' as const, Icon: ClipboardList, label: `جميع الفحوصات (All - ${filteredCatalog.length})` },
+                    { key: 'grouped' as const, Icon: Layers, label: 'الأقسام المخبرية (Grouped)' },
                     { key: 'custom' as const, Icon: Star, label: `باقات مخصصة (Custom - ${customPanels.length})` },
                   ].map((tab) => {
                     const active = activeTab === tab.key;
@@ -1246,145 +1313,7 @@ function NewOrderForm() {
 
           {/* Cards Body (Internally Scrollable Section) */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
-            {/* TAB 1: GROUPED BY LABORATORY DEPARTMENT */}
-            {activeTab === 'grouped' && (
-              <motion.div
-                key="tab-grouped"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, ease: easeApple }}
-                className="space-y-4"
-              >
-                {Object.keys(departmentCatalog).length === 0 ? (
-                  <div className="text-center py-16 text-slate-400">
-                    <p className="font-semibold text-sm">لا توجد تحاليل مطابقة للبحث</p>
-                  </div>
-                ) : (
-                  Object.entries(departmentCatalog).map(([deptKey, deptTests], deptIdx) => {
-                    const theme = getDepartmentTheme(deptKey);
-
-                    return (
-                      <div key={deptKey} className="space-y-2.5">
-                        {/* Colorful Department Section Header */}
-                        <div className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${theme.headerBgClass} ${theme.headerBorderClass}`}>
-                          <div className="flex items-center gap-2">
-                            <span className={`w-2.5 h-2.5 rounded-full ${theme.dotClass} shrink-0`} />
-                            <h4 className={`text-xs font-extrabold uppercase tracking-wide ${theme.tagTextClass}`}>
-                              {theme.titleEn}{' '}
-                              {showArabicNames && (
-                                <span className="text-slate-600 font-arabic font-semibold normal-case">
-                                  ({theme.titleAr})
-                                </span>
-                              )}
-                            </h4>
-                          </div>
-                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill ${theme.badgeClass}`}>
-                            {deptTests.length}
-                          </span>
-                        </div>
-
-                        {/* Spacious, Colorful, Highly Readable Test Cards Grid */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                          {deptTests.map((test, testIdx) => {
-                            const isSelected = basket.some((b) => b.id === test.id);
-                            const isEnterTarget =
-                              deptIdx === 0 && testIdx === 0 && Boolean(testSearchQuery.trim());
-                            const tooltipContent = test.parametersSummary;
-
-                            return (
-                              <motion.div
-                                key={test.id}
-                                whileHover={{ scale: 1.015, y: -1 }}
-                                whileTap={{ scale: 0.97 }}
-                                transition={springBouncy}
-                                onClick={() => toggleTestInBasket(test)}
-                                title={tooltipContent}
-                                className={`group relative p-3.5 min-h-[78px] rounded-2xl border cursor-pointer transition-all flex items-start justify-between gap-2 overflow-hidden ${
-                                  isSelected
-                                    ? `${theme.selectedClass} font-bold`
-                                    : `${theme.cardClass} text-slate-900 shadow-2xs`
-                                } ${
-                                  isEnterTarget && !isSelected
-                                    ? 'ring-2 ring-blue-500 ring-offset-1'
-                                    : ''
-                                }`}
-                              >
-                                <span
-                                  className={`absolute top-0 bottom-0 right-0 w-1 ${
-                                    isSelected ? 'bg-white/50' : theme.accentBarClass
-                                  }`}
-                                />
-
-                                <div className="min-w-0 flex-1 space-y-1 pr-1">
-                                  <div className="flex items-start gap-2">
-                                    <span className={`mt-0.5 inline-flex items-center shrink-0 ${isSelected ? 'text-white' : theme.tagTextClass}`}>
-                                      {isSelected ? (
-                                        <Check className="w-4 h-4" strokeWidth={2.6} />
-                                      ) : (
-                                        <Circle className="w-4 h-4" strokeWidth={2} />
-                                      )}
-                                    </span>
-                                    <span className="text-[13px] font-extrabold leading-snug line-clamp-2 break-words">
-                                      {test.name}
-                                    </span>
-                                  </div>
-
-                                  {showArabicNames && test.nameAr && (
-                                    <div className={`text-[11px] font-arabic leading-snug line-clamp-1 pr-6 ${isSelected ? 'text-white/90' : 'text-slate-600 font-medium'}`}>
-                                      {test.nameAr}
-                                    </div>
-                                  )}
-
-                                  <div className="flex items-center gap-1.5 flex-wrap pr-6 pt-0.5">
-                                    <span
-                                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
-                                        isSelected
-                                          ? 'bg-white/20 text-white'
-                                          : theme.badgeClass
-                                      }`}
-                                    >
-                                      {test.categoryCode}
-                                    </span>
-                                    {isEnterTarget && (
-                                      <span
-                                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                                          isSelected
-                                            ? 'bg-white/25 text-white'
-                                            : 'bg-blue-600 text-white'
-                                        }`}
-                                      >
-                                        Enter ↵
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Parameter count pill */}
-                                <div className="shrink-0 text-right">
-                                  {test.parametersCount > 1 ? (
-                                    <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill ${
-                                      isSelected ? 'bg-white/25 text-white' : theme.badgeClass
-                                    }`}>
-                                      {test.parametersCount} عنصر
-                                    </span>
-                                  ) : (
-                                    <span className={`text-[10px] font-mono font-semibold ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                                      1
-                                    </span>
-                                  )}
-                                </div>
-                              </motion.div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </motion.div>
-            )}
-
-            {/* TAB 2: ALL (FLAT LIST - COLORFUL & READABLE) */}
+            {/* TAB 1: ALL (CLEAN & ORGANIZED FLAT GRID) */}
             {activeTab === 'all' && (
               <motion.div
                 key="tab-all"
@@ -1398,81 +1327,69 @@ function NewOrderForm() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                    {filteredCatalog.map((test, testIdx) => {
-                      const isSelected = basket.some((b) => b.id === test.id);
-                      const theme = getDepartmentTheme(test.department);
-                      const isEnterTarget = testIdx === 0 && Boolean(testSearchQuery.trim());
-                      const tooltipContent = test.parametersSummary;
+                    {filteredCatalog.map((test) => renderCatalogTestCard(test))}
+                  </div>
+                )}
+              </motion.div>
+            )}
 
-                      return (
-                        <motion.div
-                          key={test.id}
-                          whileHover={{ scale: 1.015, y: -1 }}
-                          whileTap={{ scale: 0.97 }}
-                          transition={springBouncy}
-                          onClick={() => toggleTestInBasket(test)}
-                          title={tooltipContent}
-                          className={`group relative p-3.5 min-h-[78px] rounded-2xl border cursor-pointer transition-all flex items-start justify-between gap-2 overflow-hidden ${
-                            isSelected
-                              ? `${theme.selectedClass} font-bold`
-                              : `${theme.cardClass} text-slate-900 shadow-2xs`
-                          } ${
-                            isEnterTarget && !isSelected
-                              ? 'ring-2 ring-blue-500 ring-offset-1'
-                              : ''
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0 bottom-0 right-0 w-1 ${
-                              isSelected ? 'bg-white/50' : theme.accentBarClass
-                            }`}
-                          />
+            {/* TAB 2: GROUPED BY LABORATORY DEPARTMENT */}
+            {activeTab === 'grouped' && (
+              <motion.div
+                key="tab-grouped"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: easeApple }}
+                className="space-y-4"
+              >
+                {Object.keys(departmentCatalog).length === 0 ? (
+                  <div className="text-center py-16 text-slate-400">
+                    <p className="font-semibold text-sm">لا توجد تحاليل مطابقة للبحث</p>
+                  </div>
+                ) : (
+                  Object.entries(departmentCatalog).map(([deptKey, deptTests]) => {
+                    const theme = getDepartmentTheme(deptKey);
+                    const selectedInGroup = deptTests.filter((t) =>
+                      basket.some((b) => b.id === t.id)
+                    ).length;
 
-                          <div className="min-w-0 flex-1 space-y-1 pr-1">
-                            <div className="flex items-start gap-2">
-                              <span className={`mt-0.5 inline-flex items-center shrink-0 ${isSelected ? 'text-white' : theme.tagTextClass}`}>
-                                {isSelected ? (
-                                  <Check className="w-4 h-4" strokeWidth={2.6} />
-                                ) : (
-                                  <Circle className="w-4 h-4" strokeWidth={2} />
-                                )}
-                              </span>
-                              <span className="text-[13px] font-extrabold leading-snug line-clamp-2 break-words">
-                                {test.name}
-                              </span>
-                            </div>
-                            {showArabicNames && test.nameAr && (
-                              <div className={`text-[11px] font-arabic leading-snug line-clamp-1 pr-6 ${isSelected ? 'text-white/90' : 'text-slate-600 font-medium'}`}>
-                                {test.nameAr}
-                              </div>
-                            )}
-                            <div className="flex items-center gap-1.5 flex-wrap pr-6 pt-0.5">
-                              <span
-                                className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${
-                                  isSelected ? 'bg-white/20 text-white' : theme.badgeClass
-                                }`}
-                              >
-                                {test.categoryCode}
-                              </span>
-                              {isEnterTarget && (
-                                <span
-                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                                    isSelected ? 'bg-white/25 text-white' : 'bg-blue-600 text-white'
-                                  }`}
-                                >
-                                  Enter ↵
+                    return (
+                      <div
+                        key={deptKey}
+                        className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden"
+                      >
+                        {/* Clean Structured Group Header */}
+                        <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-50/95 border-b border-slate-200/80">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                            <h4 className="text-xs font-extrabold uppercase tracking-wide text-slate-800 truncate">
+                              {theme.titleEn}
+                              {showArabicNames && (
+                                <span className="text-slate-500 font-arabic font-semibold normal-case mr-1.5 ml-1.5">
+                                  • {theme.titleAr}
                                 </span>
                               )}
-                            </div>
+                            </h4>
                           </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {selectedInGroup > 0 && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                                {selectedInGroup} محدد
+                              </span>
+                            )}
+                            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-pill bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
+                              {deptTests.length} فحص
+                            </span>
+                          </div>
+                        </div>
 
-                          <span className={`text-[10px] font-mono font-bold shrink-0 px-2 py-0.5 rounded-pill ${isSelected ? 'bg-white/25 text-white' : theme.badgeClass}`}>
-                            {test.parametersCount > 1 ? `${test.parametersCount}ع` : '1'}
-                          </span>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
+                        {/* Organized Cards Grid inside Group Container */}
+                        <div className="p-3 bg-slate-50/35 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                          {deptTests.map((test) => renderCatalogTestCard(test))}
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </motion.div>
             )}
@@ -1486,15 +1403,15 @@ function NewOrderForm() {
                 transition={{ duration: 0.22, ease: easeApple }}
                 className="space-y-3"
               >
-                <div className="bg-blue-50/70 p-3 rounded-2xl border border-blue-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-slate-50/90 p-3 rounded-2xl border border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0 sm:min-w-[240px]">
-                    <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={2} />
+                    <Lightbulb className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={2} />
                     <span>
                       باقات مخصصة لأقسام المستشفى (الأورام، الطوارئ، السكر...) — عند الضغط على الباقة تنزل تحاليلها مفردة في السلة بالترتيب، ويمكنك حذف أي تحليل منفرد بعد ذلك أو تعديل الباقة.
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-bold bg-white text-blue-700 px-2.5 py-0.5 rounded-pill border border-blue-200">
+                    <span className="font-bold bg-white text-slate-700 px-2.5 py-0.5 rounded-pill border border-slate-200">
                       {filteredCustomPanels.length} باقة
                     </span>
                     <motion.button
@@ -1519,17 +1436,17 @@ function NewOrderForm() {
                     return (
                       <motion.div
                         key={panel.id}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.96 }}
+                        whileHover={{ scale: 1.015, y: -1 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={springBouncy}
                         onClick={() => toggleCustomPanelInBasket(panel)}
                         title={tooltipContent}
                         className={`group relative p-3.5 min-h-[82px] rounded-2xl border cursor-pointer transition-colors flex flex-col justify-between gap-2 ${
                           active
-                            ? 'brand-blue-pill border-blue-600 text-white shadow-brand-blue'
+                            ? 'brand-blue-pill border-blue-600 text-white shadow-sm'
                             : count > 0
-                            ? 'bg-gradient-to-br from-amber-50 via-white to-orange-50 border-amber-300 text-slate-900'
-                            : 'bg-gradient-to-br from-indigo-50/80 via-white to-sky-50/80 border-indigo-200/90 hover:border-blue-400 text-slate-900 shadow-2xs'
+                            ? 'bg-blue-50/60 border-blue-300 text-slate-900'
+                            : 'bg-white border-slate-200/90 hover:border-blue-300 hover:bg-slate-50/70 text-slate-900 shadow-2xs'
                         }`}
                       >
                         <div>

@@ -48,7 +48,7 @@ export default function AddOrderTestsModal({
   const [selectedItems, setSelectedItems] = useState<ClinicalTest[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchMode, setSearchMode] = useState<'contains' | 'starts_with'>('contains');
-  const [activeTab, setActiveTab] = useState<'grouped' | 'custom'>('grouped');
+  const [activeTab, setActiveTab] = useState<'all' | 'grouped' | 'custom'>('all');
 
   const [submitting, setSubmitting] = useState(false);
   const [deletingTestId, setDeletingTestId] = useState<string | null>(null);
@@ -110,18 +110,48 @@ export default function AddOrderTestsModal({
     return map;
   }, [filteredCatalog]);
 
+  const filteredCustomPanels = useMemo(() => {
+    if (!searchQuery.trim()) return customPanels;
+    const q = searchQuery.trim().toLowerCase();
+    return customPanels.filter((p) => {
+      const name = p.name.toLowerCase();
+      const nameAr = (p.nameAr || '').toLowerCase();
+      const dept = (p.department || '').toLowerCase();
+      if (searchMode === 'starts_with') {
+        return name.startsWith(q) || nameAr.startsWith(q);
+      }
+      return name.includes(q) || nameAr.includes(q) || dept.includes(q);
+    });
+  }, [customPanels, searchQuery, searchMode]);
+
   const orderTests = order?.orderTests || [];
 
   const firstSelectableTest = useMemo(() => {
-    for (const list of Object.values(departmentCatalog)) {
-      for (const t of list) {
-        if (!isClinicalTestInOrder(t, orderTests)) {
-          return t;
+    if (activeTab === 'all') {
+      return filteredCatalog.find((t) => !isClinicalTestInOrder(t, orderTests)) || null;
+    }
+    if (activeTab === 'grouped') {
+      for (const list of Object.values(departmentCatalog)) {
+        for (const t of list) {
+          if (!isClinicalTestInOrder(t, orderTests)) {
+            return t;
+          }
         }
       }
     }
     return null;
-  }, [departmentCatalog, orderTests]);
+  }, [activeTab, filteredCatalog, departmentCatalog, orderTests]);
+
+  const firstSelectableCustomPanel = useMemo(() => {
+    if (activeTab !== 'custom') return null;
+    return (
+      filteredCustomPanels.find((panel) =>
+        resolveCustomPanelTests(panel, clinicalCatalog).some(
+          (t) => !isClinicalTestInOrder(t, orderTests)
+        )
+      ) || null
+    );
+  }, [activeTab, filteredCustomPanels, clinicalCatalog, orderTests]);
 
   const toggleSelectItem = (test: ClinicalTest) => {
     if (isClinicalTestInOrder(test, orderTests)) return;
@@ -216,6 +246,70 @@ export default function AddOrderTestsModal({
   };
 
   if (!order) return null;
+
+  const renderModalTestCard = (test: ClinicalTest) => {
+    const inOrder = isClinicalTestInOrder(test, orderTests);
+    const isSelected = selectedItems.some((s) => s.id === test.id);
+
+    return (
+      <button
+        key={test.id}
+        type="button"
+        disabled={inOrder}
+        onClick={() => toggleSelectItem(test)}
+        className={`relative text-left p-3 min-h-[66px] rounded-xl border transition-all flex items-start justify-between gap-2 ${
+          inOrder
+            ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-65 cursor-not-allowed'
+            : isSelected
+            ? 'brand-blue-pill border-blue-600 text-white shadow-sm font-bold cursor-pointer'
+            : 'bg-white hover:bg-slate-50/90 border-slate-200/90 hover:border-blue-300 text-slate-900 shadow-2xs cursor-pointer'
+        }`}
+      >
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex items-start gap-1.5">
+            <span
+              className={`mt-0.5 shrink-0 ${
+                inOrder
+                  ? 'text-emerald-600'
+                  : isSelected
+                  ? 'text-white'
+                  : 'text-slate-400'
+              }`}
+            >
+              {inOrder || isSelected ? (
+                <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+              ) : (
+                <Circle className="w-3.5 h-3.5" strokeWidth={2} />
+              )}
+            </span>
+            <span className="text-xs font-bold leading-snug line-clamp-2 break-words">
+              {test.name}
+            </span>
+          </div>
+          {showArabicNames && test.nameAr && (
+            <div
+              className={`text-[10px] font-arabic line-clamp-1 pr-5 ${
+                isSelected ? 'text-white/90' : 'text-slate-500'
+              }`}
+            >
+              {test.nameAr}
+            </div>
+          )}
+        </div>
+        <span
+          className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-pill shrink-0 ${
+            inOrder
+              ? 'bg-emerald-100 text-emerald-700'
+              : isSelected
+              ? 'bg-white/20 text-white'
+              : 'bg-slate-100 text-slate-600 border border-slate-200/70'
+          }`}
+        >
+          {inOrder ? 'مضاف' : test.parametersCount > 1 ? `${test.parametersCount}ع` : test.categoryCode}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <MotionModal
@@ -324,29 +418,22 @@ export default function AddOrderTestsModal({
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   e.stopPropagation();
+                  if (activeTab === 'custom' && firstSelectableCustomPanel) {
+                    handleToggleCustomPanel(firstSelectableCustomPanel);
+                    return;
+                  }
                   if (firstSelectableTest) {
-                    const alreadySel = selectedItems.some(
-                      (s) => s.id === firstSelectableTest.id
-                    );
                     toggleSelectItem(firstSelectableTest);
-                    if (!alreadySel && searchQuery.trim()) {
-                      setSearchQuery('');
-                    }
                   }
                 }
               }}
-              placeholder="ابحث عن تحليل لإضافته واضغط Enter لاختيار الأول (مثل: AST, Urea, HCV, LDL...)"
-              className="w-full pl-24 pr-8 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+              placeholder="ابحث عن اسم أو كود التحليل... (مثل: AST, Urea, HCV, LDL)"
+              className="w-full pl-3 pr-8 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
             />
             <Search
               className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-slate-400 pointer-events-none"
               strokeWidth={2}
             />
-            {firstSelectableTest && (
-              <span className="hidden sm:inline-flex items-center absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-md pointer-events-none">
-                Enter ↵
-              </span>
-            )}
           </div>
 
           <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-[11px] font-bold">
@@ -373,13 +460,23 @@ export default function AddOrderTestsModal({
           <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-[11px] font-bold">
             <button
               type="button"
+              onClick={() => setActiveTab('all')}
+              className={`px-2.5 py-1 rounded-pill inline-flex items-center gap-1 transition cursor-pointer ${
+                activeTab === 'all' ? 'brand-blue-pill text-white' : 'text-slate-600'
+              }`}
+            >
+              <ClipboardList className="w-3 h-3" />
+              <span>All ({filteredCatalog.length})</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('grouped')}
               className={`px-2.5 py-1 rounded-pill inline-flex items-center gap-1 transition cursor-pointer ${
                 activeTab === 'grouped' ? 'brand-blue-pill text-white' : 'text-slate-600'
               }`}
             >
               <Layers className="w-3 h-3" />
-              <span>التحاليل ({filteredCatalog.length})</span>
+              <span>الأقسام</span>
             </button>
             <button
               type="button"
@@ -389,7 +486,7 @@ export default function AddOrderTestsModal({
               }`}
             >
               <Star className="w-3 h-3" />
-              <span>باقات ({customPanels.length})</span>
+              <span>باقات ({filteredCustomPanels.length})</span>
             </button>
           </div>
         </div>
@@ -420,6 +517,16 @@ export default function AddOrderTestsModal({
             <div className="text-center py-10 text-xs text-slate-500">
               جاري تحميل قائمة التحاليل...
             </div>
+          ) : activeTab === 'all' ? (
+            filteredCatalog.length === 0 ? (
+              <div className="text-center py-10 text-xs text-slate-400">
+                لا توجد تحاليل مطابقة للبحث
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {filteredCatalog.map((test) => renderModalTestCard(test))}
+              </div>
+            )
           ) : activeTab === 'grouped' ? (
             Object.keys(departmentCatalog).length === 0 ? (
               <div className="text-center py-10 text-xs text-slate-400">
@@ -428,102 +535,39 @@ export default function AddOrderTestsModal({
             ) : (
               Object.entries(departmentCatalog).map(([deptKey, deptTests]) => {
                 const theme = getDepartmentTheme(deptKey);
+                const selectedInGroup = deptTests.filter((t) =>
+                  selectedItems.some((s) => s.id === t.id)
+                ).length;
+
                 return (
-                  <div key={deptKey} className="space-y-1.5">
-                    <div
-                      className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${theme.headerBgClass} ${theme.headerBorderClass}`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${theme.dotClass}`} />
-                        <span className={`text-[11px] font-extrabold uppercase ${theme.tagTextClass}`}>
-                          {theme.titleEn} ({theme.titleAr})
+                  <div
+                    key={deptKey}
+                    className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden"
+                  >
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-slate-50/95 border-b border-slate-200/80">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                        <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-800 truncate">
+                          {theme.titleEn}
+                          <span className="text-slate-500 font-arabic font-semibold normal-case mr-1.5 ml-1.5">
+                            • {theme.titleAr}
+                          </span>
                         </span>
                       </div>
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill ${theme.badgeClass}`}>
-                        {deptTests.length}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {selectedInGroup > 0 && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200">
+                            {selectedInGroup} محدد
+                          </span>
+                        )}
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill bg-white text-slate-600 border border-slate-200">
+                          {deptTests.length}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {deptTests.map((test) => {
-                        const inOrder = isClinicalTestInOrder(test, orderTests);
-                        const isSelected = selectedItems.some((s) => s.id === test.id);
-                        const isEnterTarget =
-                          Boolean(searchQuery.trim()) &&
-                          firstSelectableTest?.id === test.id;
-
-                        return (
-                          <button
-                            key={test.id}
-                            type="button"
-                            disabled={inOrder}
-                            onClick={() => toggleSelectItem(test)}
-                            className={`relative text-left p-3 min-h-[66px] rounded-xl border transition-all flex items-start justify-between gap-2 overflow-hidden ${
-                              inOrder
-                                ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-65 cursor-not-allowed'
-                                : isSelected
-                                ? `${theme.selectedClass} font-bold cursor-pointer`
-                                : `${theme.cardClass} text-slate-900 cursor-pointer`
-                            } ${
-                              isEnterTarget && !isSelected
-                                ? 'ring-2 ring-blue-500 ring-offset-1'
-                                : ''
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0 bottom-0 right-0 w-1 ${
-                                inOrder
-                                  ? 'bg-slate-300'
-                                  : isSelected
-                                  ? 'bg-white/50'
-                                  : theme.accentBarClass
-                              }`}
-                            />
-                            <div className="min-w-0 flex-1 space-y-0.5 pr-1">
-                              <div className="flex items-start gap-1.5">
-                                <span
-                                  className={`mt-0.5 shrink-0 ${
-                                    inOrder
-                                      ? 'text-emerald-600'
-                                      : isSelected
-                                      ? 'text-white'
-                                      : theme.tagTextClass
-                                  }`}
-                                >
-                                  {inOrder || isSelected ? (
-                                    <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
-                                  ) : (
-                                    <Circle className="w-3.5 h-3.5" strokeWidth={2} />
-                                  )}
-                                </span>
-                                <span className="text-xs font-extrabold leading-snug line-clamp-2 break-words">
-                                  {test.name}
-                                </span>
-                              </div>
-                              {showArabicNames && test.nameAr && (
-                                <div
-                                  className={`text-[10px] font-arabic line-clamp-1 pr-5 ${
-                                    isSelected ? 'text-white/90' : 'text-slate-600'
-                                  }`}
-                                >
-                                  {test.nameAr}
-                                </div>
-                              )}
-                            </div>
-                            <span
-                              className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-pill shrink-0 ${
-                                inOrder
-                                  ? 'bg-emerald-100 text-emerald-700'
-                                  : isSelected
-                                  ? 'bg-white/25 text-white'
-                                  : theme.badgeClass
-                              }`}
-                            >
-                              {inOrder ? 'مضاف' : test.parametersCount > 1 ? `${test.parametersCount}ع` : test.categoryCode}
-                            </span>
-                          </button>
-                        );
-                      })}
+                    <div className="p-2.5 bg-slate-50/35 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {deptTests.map((test) => renderModalTestCard(test))}
                     </div>
                   </div>
                 );
@@ -531,7 +575,7 @@ export default function AddOrderTestsModal({
             )
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {customPanels.map((panel) => {
+              {filteredCustomPanels.map((panel) => {
                 const panelTests = resolveCustomPanelTests(panel, clinicalCatalog).filter(
                   (t) => !isClinicalTestInOrder(t, orderTests)
                 );
@@ -552,7 +596,9 @@ export default function AddOrderTestsModal({
                         ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-65 cursor-not-allowed'
                         : allSel
                         ? 'brand-blue-pill border-blue-600 text-white font-bold cursor-pointer'
-                        : 'bg-gradient-to-br from-amber-50/80 via-white to-blue-50/70 border-slate-200 hover:border-blue-400 text-slate-900 cursor-pointer'
+                        : selectedCount > 0
+                        ? 'bg-blue-50/60 border-blue-300 text-slate-900 cursor-pointer'
+                        : 'bg-white border-slate-200/90 hover:border-blue-300 hover:bg-slate-50/70 text-slate-900 cursor-pointer'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
