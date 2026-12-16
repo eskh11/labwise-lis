@@ -296,6 +296,10 @@ export async function PATCH(
     const updateData: any = {
       totalAmount,
     };
+    if (Array.isArray(addItems) && addItems.length > 0 && existingOrder.status === 'completed') {
+      updateData.status = 'in_progress';
+      updateData.completedAt = null;
+    }
     if (priority) updateData.priority = priority;
     if (notes !== undefined) updateData.notes = notes;
     if (status && ['registered', 'in_progress', 'completed', 'verified', 'delivered', 'cancelled'].includes(status)) {

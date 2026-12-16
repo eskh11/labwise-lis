@@ -1,6 +1,7 @@
 import React from 'react';
 import { extractDailyOrderNumber } from '@/lib/reportHelpers';
 import { generateCode128Svg } from '@/lib/barcode128';
+import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 import type { ReportAppearanceOptions } from '@/lib/reportAppearance';
 
 interface ReportHeaderSectionProps {
@@ -55,7 +56,8 @@ export default function ReportHeaderSection({
     'عيادة العبور';
 
   const patientNameDisplay = patient.nameAr?.trim() || patient.name?.trim() || '—';
-  const ageGenderText = `${patient.ageYears !== null && patient.ageYears !== undefined ? `${patient.ageYears} Years` : '—'} / ${
+  const ageDisplay = getPatientAgeDisplayEn(patient);
+  const ageGenderText = `${ageDisplay} / ${
     patient.gender === 'female' ? 'Female' : 'Male'
   }`;
 

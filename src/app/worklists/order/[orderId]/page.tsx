@@ -9,6 +9,7 @@ import {
   formatRealLabTime,
 } from '@/lib/reallabWorklists';
 import OrderSheetPrintClient from './OrderSheetPrintClient';
+import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ export default async function OrderPrintSheetsPage({
   const paidAmount = order.paidAmount || 0;
   const chargeAmount = Math.max(0, netTotal - paidAmount);
 
-  const ageStr = order.patient.ageYears ? `${order.patient.ageYears} Years` : '—';
+  const ageStr = getPatientAgeDisplayEn(order.patient);
   const genderStr = order.patient.gender === 'female' ? 'Female' : 'Male';
   const department =
     order.patient.department?.trim() ||

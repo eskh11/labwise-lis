@@ -15,6 +15,8 @@ export interface Patient {
   name: string;
   nameAr?: string | null;
   ageYears?: number | null;
+  ageValue?: number | null;
+  ageUnit?: string | null;
   gender: 'male' | 'female';
   phone?: string | null;
   nationalId?: string | null;

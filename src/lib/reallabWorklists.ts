@@ -197,6 +197,8 @@ export function formatRealLabTime(value: Date | string): string {
   return `${hours}:${mins} ${ampm}`;
 }
 
+import { isPatientChild } from '@/lib/ageHelper';
+
 export function formatRealLabHeaderTimestamp(value: Date | string = new Date()): string {
   const d = typeof value === 'string' ? new Date(value) : value;
   const weekday = d.toLocaleDateString('en-US', { weekday: 'long' });
@@ -208,6 +210,8 @@ export function formatPatientArabicTitle(patient: {
   nameAr?: string | null;
   gender?: string | null;
   ageYears?: number | null;
+  ageValue?: number | null;
+  ageUnit?: string | null;
 }): string {
   const raw = patient.nameAr?.trim() || patient.name?.trim() || 'مريض';
   if (
@@ -219,7 +223,7 @@ export function formatPatientArabicTitle(patient: {
     return raw;
   }
   const isFemale = patient.gender === 'female';
-  const isChild = Boolean(patient.ageYears && patient.ageYears < 12);
+  const isChild = isPatientChild(patient, 12);
   const prefix = isFemale
     ? isChild
       ? 'الطفلة / '

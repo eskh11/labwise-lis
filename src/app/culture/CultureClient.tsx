@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Baby,
   Check,
+  Edit3,
   FileText,
   FlaskConical,
   HeartPulse,
@@ -19,6 +20,7 @@ import {
   Pill,
   Plus,
   Printer,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -26,6 +28,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import WheelSelect from '@/components/ui/WheelSelect';
+import { getPatientAgeDisplayAr, isPatientChild } from '@/lib/ageHelper';
 
 type SensitivityLevel = 'H' | 'M' | 'L' | 'R';
 type OrganismSlot = 'A' | 'B' | 'C';
@@ -99,6 +103,129 @@ function legacyResultToLevel(res: string, explicitLevel?: string): SensitivityLe
   return 'R';
 }
 
+const CULTURE_COMMENT_PRESETS: Array<{ label: string; text: string }> = [
+  {
+    label: '48h @ 37C (Blood & MacConkey)',
+    text: 'Was detected when cultivated on blood agar and MacConkey agar for 48 hrs. at 37C.',
+  },
+  {
+    label: 'No growth (Normal flora)',
+    text: 'No growth of pathogenic organism, only normal flora.',
+  },
+  {
+    label: '7 Days + 48h @ 37C',
+    text: 'Was detected after 7 days and cultivated on blood agar and MacConkey agar for 48 hrs. at 37C.',
+  },
+  {
+    label: 'Staph epidermidis commensal',
+    text: '- staph epidermidis may be a skin commensal, clinical correction is recommended.',
+  },
+  {
+    label: 'MDR Gram-negative Combo',
+    text: [
+      '- Multi drug resistant gram-negative bacteria can be treated by a combination of two or three antibiotic categories.',
+      '- The combination of the following is clinically approved for treatment:',
+      '  • Polymyxin B or Colistin + Tigecycline',
+      '  • Colistin + Meropenem (High dose)',
+      '  • Colistin + Aminoglycosides',
+    ].join('\n'),
+  },
+];
+
+function isUrineCultureCode(code?: string | null): boolean {
+  return String(code || '').trim() === '100';
+}
+
+function hasCultureRequest(o: any): boolean {
+  return Boolean(
+    o?.orderTests?.some(
+      (ot: any) =>
+        ot.category?.code === 'CULTURE' ||
+        /^CULT_/i.test(String(ot.testDefinition?.code || ''))
+    ) ||
+      (o?.cultureResults && o.cultureResults.length > 0)
+  );
+}
+
+function computeInitialColonyCount(code: string, saved: any, meta: any): string {
+  if (!isUrineCultureCode(code)) return '';
+  if (saved && saved.colonyCount !== undefined && saved.colonyCount !== null) {
+    return String(saved.colonyCount);
+  }
+  return meta?.defaultColony || 'More than 10,000 Bacterial/mL';
+}
+
+function WheelComboField({
+  value,
+  options,
+  onChange,
+  allowEmpty = false,
+  emptyLabel = '— بدون / فارغ —',
+  placeholder,
+  selectClassName = 'w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white text-slate-900',
+  inputClassName = 'w-full px-3 py-2 border border-blue-400 rounded-xl text-xs font-semibold bg-white text-slate-900 outline-none',
+}: {
+  value: string;
+  options: string[];
+  onChange: (val: string) => void;
+  allowEmpty?: boolean;
+  emptyLabel?: string;
+  placeholder?: string;
+  selectClassName?: string;
+  inputClassName?: string;
+}) {
+  const [customMode, setCustomMode] = useState(false);
+
+  const uniqueOptions = useMemo(() => {
+    const clean = Array.from(new Set(options.map((o) => String(o).trim()).filter(Boolean)));
+    const mapped = clean.map((o) => ({ value: o, label: o }));
+    return allowEmpty ? [{ value: '', label: emptyLabel }, ...mapped] : mapped;
+  }, [options, allowEmpty, emptyLabel]);
+
+  if (customMode) {
+    return (
+      <div className="flex items-center gap-1" dir="ltr">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder || 'Type custom value...'}
+          className={`flex-1 min-w-0 ${inputClassName}`}
+          autoFocus
+        />
+        <button
+          type="button"
+          onClick={() => setCustomMode(false)}
+          title="العودة للقائمة (اسكرول بالماوس)"
+          className="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 shrink-0 cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1" dir="ltr">
+      <WheelSelect
+        wrapperClassName="flex-1 min-w-0"
+        value={value}
+        options={uniqueOptions}
+        onChangeValue={onChange}
+        className={selectClassName}
+      />
+      <button
+        type="button"
+        onClick={() => setCustomMode(true)}
+        title="كتابة نص مخصص يدوياً"
+        className="px-2 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 shrink-0 cursor-pointer"
+      >
+        <Edit3 className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+}
+
 export default function CultureClient({
   initialOrders,
   culturesMeta,
@@ -141,17 +268,12 @@ export default function CultureClient({
       const found = orders.find((o) => o.id === initialOrderId);
       if (found) return found;
     }
-    const withCulture = orders.find(
-      (o) =>
-        o.orderTests?.some((ot: any) => ot.category?.code === 'CULTURE') ||
-        (o.cultureResults && o.cultureResults.length > 0)
-    );
+    const withCulture = orders.find((o) => hasCultureRequest(o));
     return withCulture || orders[0] || null;
   }, [orders, initialOrderId]);
 
   const [selectedOrderId, setSelectedOrderId] = useState<string>(defaultOrder?.id || '');
   const [orderSearch, setOrderSearch] = useState('');
-  const [onlyCultureOrders, setOnlyCultureOrders] = useState(false);
 
   useEffect(() => {
     if (sidebarMode !== 'patients') return;
@@ -179,10 +301,7 @@ export default function CultureClient({
 
   // Patient Safety Flags
   const [isPregnantPatient, setIsPregnantPatient] = useState(false);
-  const isChildPatient =
-    selectedOrder?.patient?.ageYears !== null &&
-    selectedOrder?.patient?.ageYears !== undefined &&
-    Number(selectedOrder.patient.ageYears) < 14;
+  const isChildPatient = isPatientChild(selectedOrder?.patient, 14);
 
   // Culture Form State (RealLab frmCulture)
   const initCultureRecord = (ord: any) => ord?.cultureResults?.[0] || null;
@@ -252,7 +371,7 @@ export default function CultureClient({
     initialSaved?.cultureCondition || initialMeta?.defaultCondition || 'On nutrient agar for 48 hours aerobically'
   );
   const [colonyCount, setColonyCount] = useState(
-    initialSaved?.colonyCount || initialMeta?.defaultColony || 'More than 10,000 Bacterial/mL'
+    computeInitialColonyCount(initialCode, initialSaved, initialMeta)
   );
   const [comment, setComment] = useState(initialSaved?.comment || '');
   const [showCommercialNames, setShowCommercialNames] = useState<boolean>(() => {
@@ -325,7 +444,7 @@ export default function CultureClient({
     setCultureCondition(
       saved?.cultureCondition || meta?.defaultCondition || 'On nutrient agar for 48 hours aerobically'
     );
-    setColonyCount(saved?.colonyCount || meta?.defaultColony || 'More than 10,000 Bacterial/mL');
+    setColonyCount(computeInitialColonyCount(code, saved, meta));
     setComment(saved?.comment || '');
     try {
       const opts = saved?.reportOptionsJson ? JSON.parse(saved.reportOptionsJson) : {};
@@ -368,8 +487,12 @@ export default function CultureClient({
       if (meta.defaultSample) setSpecimenType(meta.defaultSample);
       if (meta.defaultOrganism) setOrganismA(meta.defaultOrganism);
       if (meta.defaultCondition) setCultureCondition(meta.defaultCondition);
-      if (meta.defaultColony) setColonyCount(meta.defaultColony);
+      setColonyCount(
+        isUrineCultureCode(newCode) ? meta.defaultColony || 'More than 10,000 Bacterial/mL' : ''
+      );
       setPairedMicro(buildPairedMicroDefaults(newCode, null));
+    } else if (!isUrineCultureCode(newCode)) {
+      setColonyCount('');
     }
   };
 
@@ -612,7 +735,7 @@ export default function CultureClient({
         organismB,
         organismC,
         cultureCondition,
-        colonyCount,
+        colonyCount: isUrineCultureCode(cultureCode) ? colonyCount : '',
         sensitivitiesJson: sensitivities,
         pairedMicroJson: pairedMicro,
         reportOptionsJson: { showCommercialNames },
@@ -644,20 +767,19 @@ export default function CultureClient({
   const filteredOrders = useMemo(() => {
     const q = orderSearch.trim().toLowerCase();
     return orders.filter((o) => {
-      if (onlyCultureOrders) {
-        const isCult =
-          o.orderTests?.some((ot: any) => ot.category?.code === 'CULTURE') ||
-          (o.cultureResults && o.cultureResults.length > 0);
-        if (!isCult) return false;
-      }
+      if (!hasCultureRequest(o)) return false;
       if (!q) return true;
       return (
-        o.orderNumber.toLowerCase().includes(q) ||
-        o.patient?.nameAr?.toLowerCase().includes(q) ||
-        o.patient?.patientNumber?.toLowerCase().includes(q)
+        String(o.orderNumber || '').toLowerCase().includes(q) ||
+        String(o.patient?.nameAr || '').toLowerCase().includes(q) ||
+        String(o.patient?.name || '').toLowerCase().includes(q) ||
+        String(o.patient?.patientCode || '').toLowerCase().includes(q) ||
+        String(o.patient?.patientNumber || '').toLowerCase().includes(q) ||
+        String(o.patient?.phone || '').toLowerCase().includes(q) ||
+        String(o.patient?.insuranceNumber || '').toLowerCase().includes(q)
       );
     });
-  }, [orders, orderSearch, onlyCultureOrders]);
+  }, [orders, orderSearch]);
 
   const currentSlotSensitivities = useMemo(
     () => sensitivities.filter((s) => s.organismSlot === activeOrgSlot),
@@ -757,18 +879,12 @@ export default function CultureClient({
             {sidebarMode === 'orders' ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-slate-600">
-                    {onlyCultureOrders ? 'الطلبات التي تشمل مزرعة' : 'كل الطلبات الحديثة'}
+                  <span className="text-[11px] font-bold text-slate-700">
+                    طلبات المزارع المطلوبة
                   </span>
-                  <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={onlyCultureOrders}
-                      onChange={(e) => setOnlyCultureOrders(e.target.checked)}
-                      className="accent-blue-600 rounded"
-                    />
-                    <span>مزارع فقط</span>
-                  </label>
+                  <span className="px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
+                    {filteredOrders.length}
+                  </span>
                 </div>
 
                 <div className="relative">
@@ -841,7 +957,10 @@ export default function CultureClient({
                           </div>
                         )}
                         <div className="text-[10px] text-slate-500 flex items-center justify-between mt-0.5">
-                          <span>{ord.patient?.gender === 'female' ? 'أنثى' : 'ذكر'} • {ord.patient?.ageYears ?? '—'} س</span>
+                          <span>
+                            {ord.patient?.gender === 'female' ? 'أنثى' : 'ذكر'} •{' '}
+                            {getPatientAgeDisplayAr(ord.patient, true)}
+                          </span>
                           <span dir="ltr">{ord.patient?.patientCode}</span>
                         </div>
                       </button>
@@ -855,18 +974,16 @@ export default function CultureClient({
                   <div className="text-[11px] font-bold text-slate-700">
                     اختر نوع المزرعة ثم ابحث عن أي مريض مسجل في السيستم:
                   </div>
-                  <select
+                  <WheelSelect
                     value={newCultureCodeForPatient}
-                    onChange={(e) => setNewCultureCodeForPatient(e.target.value)}
+                    options={culturesMeta.map((c) => ({
+                      value: c.code,
+                      label: `${c.code} — ${c.name}`,
+                    }))}
+                    onChangeValue={setNewCultureCodeForPatient}
                     dir="ltr"
                     className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-800"
-                  >
-                    {culturesMeta.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} — {c.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -907,7 +1024,9 @@ export default function CultureClient({
                               </div>
                               <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
                                 <span className="font-mono" dir="ltr">{p.patientCode}</span>
-                                <span>• {p.gender === 'female' ? 'أنثى' : 'ذكر'} {p.ageYears ?? '—'} س</span>
+                                <span>
+                                  • {p.gender === 'female' ? 'أنثى' : 'ذكر'} {getPatientAgeDisplayAr(p, true)}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -968,7 +1087,9 @@ export default function CultureClient({
                       {isChildPatient && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill bg-blue-100 text-blue-800 text-[11px] font-bold">
                           <Baby className="w-3.5 h-3.5" />
-                          <span>مريض طفل ({selectedOrder.patient?.ageYears} س) — فحص أمان الأطفال مفعّل</span>
+                          <span>
+                            مريض طفل ({getPatientAgeDisplayAr(selectedOrder.patient)}) — فحص أمان الأطفال مفعّل
+                          </span>
                         </span>
                       )}
                     </div>
@@ -1022,104 +1143,97 @@ export default function CultureClient({
                 )}
 
                 {/* Culture Type & Organism / Condition / Colony Card (RealLab frmCulture Header) */}
+                {/* Culture Form Top: Type, Sample, Colony Count (Urine Only), Organisms A/B/C (RealLab Scroll Selects) */}
                 <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 space-y-3" dir="ltr">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">
                         Culture Type (100 - 117):
                       </label>
-                      <select
+                      <WheelSelect
                         value={cultureCode}
-                        onChange={(e) => handleCultureTypeChange(e.target.value)}
+                        options={culturesMeta.map((c) => ({
+                          value: c.code,
+                          label: `${c.code} — ${c.name}`,
+                        }))}
+                        onChangeValue={handleCultureTypeChange}
                         className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-blue-50/40 text-slate-900"
-                      >
-                        {culturesMeta.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.code} — {c.name}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">Sample:</label>
-                      <input
-                        list={`samples-${cultureCode}`}
+                      <WheelComboField
                         value={specimenType}
-                        onChange={(e) => setSpecimenType(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+                        options={activeCultureMeta?.samples || []}
+                        onChange={setSpecimenType}
+                        placeholder="Type specimen..."
                       />
-                      <datalist id={`samples-${cultureCode}`}>
-                        {(activeCultureMeta?.samples || []).map((s) => (
-                          <option key={s} value={s} />
-                        ))}
-                      </datalist>
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Colony Count:</label>
-                      <input
-                        list={`colony-${cultureCode}`}
-                        value={colonyCount}
-                        onChange={(e) => setColonyCount(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
-                      />
-                      <datalist id={`colony-${cultureCode}`}>
-                        {(activeCultureMeta?.colonyCounts || []).map((c) => (
-                          <option key={c} value={c} />
-                        ))}
-                      </datalist>
-                    </div>
+                    {isUrineCultureCode(cultureCode) && (
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">Colony Count:</label>
+                        <WheelComboField
+                          value={colonyCount}
+                          options={Array.from(
+                            new Set([
+                              'More than 100,000 Bacterial/mL',
+                              'More than 10,000 Bacterial/mL',
+                              'Less than 10,000 Bacterial/mL',
+                              ...(activeCultureMeta?.colonyCounts || []),
+                            ])
+                          )}
+                          onChange={setColonyCount}
+                          allowEmpty
+                          emptyLabel="— بدون / فارغ (لا يُطبع في التقرير) —"
+                          placeholder="Custom colony count..."
+                        />
+                      </div>
+                    )}
 
-                    <div className="md:col-span-2 lg:col-span-3">
+                    <div className={isUrineCultureCode(cultureCode) ? 'md:col-span-2 lg:col-span-3' : ''}>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">Culture Condition:</label>
-                      <input
-                        list={`cond-${cultureCode}`}
+                      <WheelComboField
                         value={cultureCondition}
-                        onChange={(e) => setCultureCondition(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+                        options={activeCultureMeta?.conditions || []}
+                        onChange={setCultureCondition}
+                        placeholder="Type culture condition..."
                       />
-                      <datalist id={`cond-${cultureCode}`}>
-                        {(activeCultureMeta?.conditions || []).map((c) => (
-                          <option key={c} value={c} />
-                        ))}
-                      </datalist>
                     </div>
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">Organism A:</label>
-                      <input
-                        list={`orgs-${cultureCode}`}
+                      <WheelComboField
                         value={organismA}
-                        onChange={(e) => setOrganismA(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white"
+                        options={activeCultureMeta?.organisms || []}
+                        onChange={setOrganismA}
+                        selectClassName="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-900"
+                        placeholder="Type organism A..."
                       />
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">Organism B (Optional):</label>
-                      <input
-                        list={`orgs-${cultureCode}`}
+                      <WheelComboField
                         value={organismB}
-                        onChange={(e) => setOrganismB(e.target.value)}
+                        options={activeCultureMeta?.organisms || []}
+                        onChange={setOrganismB}
+                        allowEmpty
+                        emptyLabel="— بدون (Single organism) —"
                         placeholder="Leave empty if single organism"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
                       />
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">Organism C (Optional):</label>
-                      <input
-                        list={`orgs-${cultureCode}`}
+                      <WheelComboField
                         value={organismC}
-                        onChange={(e) => setOrganismC(e.target.value)}
+                        options={activeCultureMeta?.organisms || []}
+                        onChange={setOrganismC}
+                        allowEmpty
+                        emptyLabel="— بدون (No 3rd organism) —"
                         placeholder="Optional third isolate"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
                       />
                     </div>
-                    <datalist id={`orgs-${cultureCode}`}>
-                      {(activeCultureMeta?.organisms || []).map((o) => (
-                        <option key={o} value={o} />
-                      ))}
-                    </datalist>
                   </div>
                 </div>
 
@@ -1149,42 +1263,63 @@ export default function CultureClient({
 
                   {pairedMicro.showOnReport && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" dir="ltr">
-                      {pairedMicro.items.map((item, idx) => (
-                        <div key={idx} className="p-2 rounded-xl border border-slate-200/80 bg-white space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-700">{item.label}</span>
-                            <label className="inline-flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(item.isAbnormal)}
-                                onChange={(e) => {
-                                  const chk = e.target.checked;
+                      {pairedMicro.items.map((item, idx) => {
+                        const metaOptions =
+                          activeCultureMeta?.microItems?.find((m) => m.label === item.label)?.options || [];
+                        return (
+                          <div key={idx} className="p-2 rounded-xl border border-slate-200/80 bg-white space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-slate-700">{item.label}</span>
+                              <label className="inline-flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(item.isAbnormal)}
+                                  onChange={(e) => {
+                                    const chk = e.target.checked;
+                                    setPairedMicro((prev) => ({
+                                      ...prev,
+                                      items: prev.items.map((it, i) =>
+                                        i === idx ? { ...it, isAbnormal: chk } : it
+                                      ),
+                                    }));
+                                  }}
+                                  className="accent-slate-700"
+                                />
+                                <span>Shade</span>
+                              </label>
+                            </div>
+                            {metaOptions.length > 0 ? (
+                              <WheelComboField
+                                value={item.value}
+                                options={metaOptions}
+                                allowEmpty
+                                emptyLabel="— فارغ —"
+                                selectClassName="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium bg-white text-slate-900"
+                                inputClassName="w-full px-2 py-1 border border-blue-400 rounded-lg text-xs font-medium bg-white text-slate-900 outline-none"
+                                onChange={(val) => {
                                   setPairedMicro((prev) => ({
                                     ...prev,
-                                    items: prev.items.map((it, i) =>
-                                      i === idx ? { ...it, isAbnormal: chk } : it
-                                    ),
+                                    items: prev.items.map((it, i) => (i === idx ? { ...it, value: val } : it)),
                                   }));
                                 }}
-                                className="accent-slate-700"
                               />
-                              <span>Shade</span>
-                            </label>
+                            ) : (
+                              <input
+                                type="text"
+                                value={item.value}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setPairedMicro((prev) => ({
+                                    ...prev,
+                                    items: prev.items.map((it, i) => (i === idx ? { ...it, value: val } : it)),
+                                  }));
+                                }}
+                                className="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium"
+                              />
+                            )}
                           </div>
-                          <input
-                            type="text"
-                            value={item.value}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setPairedMicro((prev) => ({
-                                ...prev,
-                                items: prev.items.map((it, i) => (i === idx ? { ...it, value: val } : it)),
-                              }));
-                            }}
-                            className="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium"
-                          />
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1476,15 +1611,62 @@ export default function CultureClient({
                     </div>
 
                     <div className="space-y-2 pt-2 border-t border-slate-100">
-                      <label className="block text-xs font-bold text-slate-700">
-                        ملاحظات المزرعة (Culture Comment):
-                      </label>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="block text-xs font-bold text-slate-700">
+                          ملاحظات المزرعة (Culture Comment):
+                        </label>
+                        {comment.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => setComment('')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[11px] font-bold cursor-pointer transition"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>مسح الملاحظة</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5" dir="ltr">
+                        {CULTURE_COMMENT_PRESETS.map((preset) => {
+                          const isIncluded = comment.includes(preset.text);
+                          return (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => {
+                                setComment((prev) => {
+                                  const cur = prev.trim();
+                                  if (!cur) return preset.text;
+                                  if (cur.includes(preset.text)) return prev;
+                                  return `${cur}\n${preset.text}`;
+                                });
+                              }}
+                              title={preset.text}
+                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition ${
+                                isIncluded
+                                  ? 'bg-blue-600 text-white border-blue-700'
+                                  : 'bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-200 hover:border-blue-300'
+                              }`}
+                            >
+                              {isIncluded ? (
+                                <Check className="w-3 h-3 shrink-0" />
+                              ) : (
+                                <Plus className="w-3 h-3 shrink-0" />
+                              )}
+                              <span>{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
                       <textarea
-                        rows={2}
+                        rows={4}
+                        dir="ltr"
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white"
-                        placeholder="مثال: Correlate clinically with urinalysis and clinical presentation..."
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white font-medium leading-relaxed"
+                        placeholder="اختر تعليقاً جاهزاً من الأعلى أو اكتب ملاحظتك هنا..."
                       />
                     </div>
 

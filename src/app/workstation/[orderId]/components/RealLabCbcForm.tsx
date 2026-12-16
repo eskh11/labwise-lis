@@ -15,6 +15,8 @@ interface RealLabCbcFormProps {
   tests: any[];
   patientGender?: string | null;
   patientAgeYears?: number | null;
+  patientAgeValue?: number | null;
+  patientAgeUnit?: string | null;
   results: Record<string, ResultStateEntry>;
   onValueChange: (test: any, value: string) => void;
   onKeyDownEnter?: (e: React.KeyboardEvent<HTMLElement>) => void;
@@ -28,6 +30,8 @@ export default function RealLabCbcForm({
   tests,
   patientGender,
   patientAgeYears,
+  patientAgeValue,
+  patientAgeUnit,
   results,
   onValueChange,
   onKeyDownEnter,
@@ -61,7 +65,13 @@ export default function RealLabCbcForm({
   const getRange = (code: string) => {
     const t = testByCode.get(code);
     if (!t) return null;
-    return selectMatchingReferenceRange(t.referenceRanges, patientGender, patientAgeYears);
+    return selectMatchingReferenceRange(
+      t.referenceRanges,
+      patientGender,
+      patientAgeYears,
+      patientAgeValue,
+      patientAgeUnit
+    );
   };
 
   const inputClassForFlag = (flag: string) => {
@@ -133,6 +143,8 @@ export default function RealLabCbcForm({
     }));
     const generated = computeRealLabCbcComment(tests, resultArr, patientGender, patientAgeYears, {
       byMchc: useMchc,
+      ageValue: patientAgeValue,
+      ageUnit: patientAgeUnit,
     });
     if (generated) {
       onValueChange(commentTest, generated);

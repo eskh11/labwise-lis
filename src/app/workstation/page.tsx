@@ -44,6 +44,7 @@ import {
   expandPatientFollowUpBarcode,
 } from '@/lib/barcode128';
 import { useAuth } from '@/context/AuthContext';
+import { getPatientAgeDisplayAr } from '@/lib/ageHelper';
 
 interface Order {
   id: string;
@@ -62,6 +63,8 @@ interface Order {
     nameAr?: string | null;
     gender: string;
     ageYears?: number | null;
+    ageValue?: number | null;
+    ageUnit?: string | null;
     department?: string | null;
     insuranceNumber?: string | null;
   };
@@ -1117,7 +1120,7 @@ export default function WorkstationQueuePage() {
                             {ord.patient.patientCode}
                           </span>
                           <span className="whitespace-nowrap">• {ord.patient.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
-                          <span className="whitespace-nowrap">• {ord.patient.ageYears ? `${ord.patient.ageYears} سنة` : '—'}</span>
+                          <span className="whitespace-nowrap">• {getPatientAgeDisplayAr(ord.patient)}</span>
                           {ord.patient.department && (
                             <span className="text-blue-700 font-semibold whitespace-nowrap">• {ord.patient.department}</span>
                           )}
@@ -1319,7 +1322,7 @@ export default function WorkstationQueuePage() {
                           <span>•</span>
                           <span className="text-slate-700">{ord.patient.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
                           <span>•</span>
-                          <span>{ord.patient.ageYears ? `${ord.patient.ageYears} سنة` : 'السن غير محدد'}</span>
+                          <span>{getPatientAgeDisplayAr(ord.patient)}</span>
                         </div>
 
                         {/* Merged Department & Insurance Badges */}

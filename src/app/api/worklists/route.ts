@@ -11,6 +11,7 @@ import {
 } from '@/lib/reallabWorklists';
 import { MULTI_PARAMETER_CATEGORY_CODES, PT_PANEL_CODES } from '@/lib/clinicalCatalog';
 import { extractDailyOrderNumber } from '@/lib/reportHelpers';
+import { getPatientAgeEnParts } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -171,8 +172,7 @@ export async function GET(request: Request) {
 
       const patientDisplayName = order.patient.nameAr?.trim() || order.patient.name;
       const genderStr = order.patient.gender === 'female' ? 'Female' : 'Male';
-      const ageNumStr = order.patient.ageYears ? `${order.patient.ageYears}` : '—';
-      const ageUnitStr = order.patient.ageYears ? 'Years' : '';
+      const { numStr: ageNumStr, unitStr: ageUnitStr } = getPatientAgeEnParts(order.patient);
       const department =
         order.patient.department?.trim() ||
         order.referralDoctor?.nameAr?.trim() ||

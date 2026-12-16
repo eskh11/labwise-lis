@@ -47,6 +47,10 @@ import {
   parseOrderReportConfig,
   type OrderReportConfig,
 } from '@/lib/reportAppearance';
+import {
+  getPatientAgeDisplayEn,
+  getPatientAgeInputParts,
+} from '@/lib/ageHelper';
 
 interface SavedResultPrintMeta {
   resultValue: string;
@@ -165,12 +169,14 @@ export default function ResultEntryForm({
   });
   const [savingOrderAction, setSavingOrderAction] = useState(false);
   const [showPatientModal, setShowPatientModal] = useState(false);
+  const initialAgeParts = getPatientAgeInputParts(initialOrder.patient);
   const [patientDraft, setPatientDraft] = useState({
     name: initialOrder.patient?.name || '',
     nameAr: initialOrder.patient?.nameAr || '',
     department: initialOrder.patient?.department || '',
     gender: initialOrder.patient?.gender || 'male',
-    ageYears: initialOrder.patient?.ageYears != null ? String(initialOrder.patient.ageYears) : '',
+    ageValue: initialAgeParts.ageValueStr,
+    ageUnit: initialAgeParts.ageUnit,
     phone: initialOrder.patient?.phone || '',
     insuranceNumber: initialOrder.patient?.insuranceNumber || '',
   });
@@ -292,12 +298,14 @@ export default function ResultEntryForm({
       else (ot.category?.tests || []).forEach((t: any) => nextPrint.add(String(t.id)));
     });
     setPrintSelectedIds(nextPrint);
+    const refreshedAgeParts = getPatientAgeInputParts(initialOrder.patient);
     setPatientDraft({
       name: initialOrder.patient?.name || '',
       nameAr: initialOrder.patient?.nameAr || '',
       department: initialOrder.patient?.department || '',
       gender: initialOrder.patient?.gender || 'male',
-      ageYears: initialOrder.patient?.ageYears != null ? String(initialOrder.patient.ageYears) : '',
+      ageValue: refreshedAgeParts.ageValueStr,
+      ageUnit: refreshedAgeParts.ageUnit,
       phone: initialOrder.patient?.phone || '',
       insuranceNumber: initialOrder.patient?.insuranceNumber || '',
     });
@@ -465,7 +473,14 @@ export default function ResultEntryForm({
 
   // Evaluate normal/high/low/critical flag based on age + gender reference range
   const calculateFlag = (test: any, valStr: string) =>
-    evaluateResultFlag(test, valStr, order.patient.gender, order.patient.ageYears);
+    evaluateResultFlag(
+      test,
+      valStr,
+      order.patient.gender,
+      order.patient.ageYears,
+      order.patient.ageValue,
+      order.patient.ageUnit
+    );
 
   const handleValueChange = (test: any, val: string, overrideIsi?: number) => {
     const mapTests = Array.from(categoryMap.values()).flatMap((g) => g.tests);
@@ -558,7 +573,9 @@ export default function ResultEntryForm({
         const range = selectMatchingReferenceRange(
           t.referenceRanges,
           order.patient.gender,
-          order.patient.ageYears
+          order.patient.ageYears,
+          order.patient.ageValue,
+          order.patient.ageUnit
         );
         if (range && range.lowValue !== null && range.lowValue !== undefined && range.highValue !== null && range.highValue !== undefined) {
           const mid = ((range.lowValue + range.highValue) / 2).toFixed(1);
@@ -1415,7 +1432,7 @@ export default function ResultEntryForm({
           <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1.5 shrink-0">
             <span className="font-semibold text-[#858585]">العمر / النوع:</span>
             <span className="font-semibold text-[#0F0F0F] font-mono" dir="ltr">
-              {order.patient?.ageYears ?? '—'} Yrs • {order.patient?.gender === 'female' ? 'Female' : 'Male'}
+              {getPatientAgeDisplayEn(order.patient)} • {order.patient?.gender === 'female' ? 'Female' : 'Male'}
             </span>
           </div>
 
@@ -1903,6 +1920,8 @@ export default function ResultEntryForm({
                 tests={tests}
                 patientGender={order.patient.gender}
                 patientAgeYears={order.patient.ageYears}
+                patientAgeValue={order.patient.ageValue}
+                patientAgeUnit={order.patient.ageUnit}
                 results={results}
                 onValueChange={(t, val) => handleValueChange(t, val)}
                 onKeyDownEnter={handleKeyDownEnter}
@@ -1956,7 +1975,9 @@ export default function ResultEntryForm({
                 const range = selectMatchingReferenceRange(
                   test.referenceRanges,
                   order.patient.gender,
-                  order.patient.ageYears
+                  order.patient.ageYears,
+                  order.patient.ageValue,
+                  order.patient.ageUnit
                 );
                 const codeUpper = String(test.code).toUpperCase();
                 const calcNote = calcNotes[codeUpper];
@@ -2078,7 +2099,9 @@ export default function ResultEntryForm({
                     const range = selectMatchingReferenceRange(
                       test.referenceRanges,
                       order.patient.gender,
-                      order.patient.ageYears
+                      order.patient.ageYears,
+                      order.patient.ageValue,
+                      order.patient.ageUnit
                     );
                     const codeUpper = String(test.code).toUpperCase();
                     const calcNote = calcNotes[codeUpper];
@@ -2428,17 +2451,28 @@ export default function ResultEntryForm({
                     <option value="female">أنثى (Female)</option>
                   </select>
                 </label>
-                <label className="space-y-1 block">
-                  <span className="font-bold text-slate-700">العمر (سنة)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="130"
-                    value={patientDraft.ageYears}
-                    onChange={(e) => setPatientDraft((p) => ({ ...p, ageYears: e.target.value }))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono"
-                  />
-                </label>
+                <div className="space-y-1 block">
+                  <span className="font-bold text-slate-700 block">العمر / Age</span>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      max={patientDraft.ageUnit === 'days' ? 3650 : patientDraft.ageUnit === 'months' ? 240 : 125}
+                      value={patientDraft.ageValue}
+                      onChange={(e) => setPatientDraft((p) => ({ ...p, ageValue: e.target.value }))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono"
+                    />
+                    <select
+                      value={patientDraft.ageUnit}
+                      onChange={(e) => setPatientDraft((p) => ({ ...p, ageUnit: e.target.value as 'years' | 'months' | 'days' }))}
+                      className="px-2.5 py-2 border border-slate-300 rounded-xl bg-white font-bold text-xs shrink-0"
+                    >
+                      <option value="years">سنة (Years)</option>
+                      <option value="months">شهر (Months)</option>
+                      <option value="days">يوم (Days)</option>
+                    </select>
+                  </div>
+                </div>
                 <label className="space-y-1 block sm:col-span-2">
                   <span className="font-bold text-slate-700">رقم الهاتف</span>
                   <input

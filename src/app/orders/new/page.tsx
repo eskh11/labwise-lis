@@ -36,6 +36,12 @@ import {
   type ClinicalTest,
   type CustomPanelItem,
 } from '@/lib/clinicalCatalog';
+import {
+  computeNormalizedAgeFields,
+  getPatientAgeDisplayAr,
+  getPatientAgeInputParts,
+  type AgeUnit,
+} from '@/lib/ageHelper';
 
 type Category = CategoryCatalogItem;
 type CustomPanel = CustomPanelItem;
@@ -46,6 +52,8 @@ interface Patient {
   name: string;
   nameAr?: string | null;
   ageYears?: number | null;
+  ageValue?: number | null;
+  ageUnit?: string | null;
   gender: string;
   phone?: string | null;
   nationalId?: string | null;
@@ -97,6 +105,7 @@ function NewOrderForm() {
   const [editPatientNameAr, setEditPatientNameAr] = useState('');
   const [editPatientName, setEditPatientName] = useState('');
   const [editPatientAge, setEditPatientAge] = useState('');
+  const [editPatientAgeUnit, setEditPatientAgeUnit] = useState<AgeUnit>('years');
   const [editPatientGender, setEditPatientGender] = useState('male');
   const [editPatientBloodGroup, setEditPatientBloodGroup] = useState('');
   const [editPatientDept, setEditPatientDept] = useState('');
@@ -114,6 +123,7 @@ function NewOrderForm() {
   const [searchMode, setSearchMode] = useState<'contains' | 'starts_with'>('contains');
   const testSearchInputRef = useRef<HTMLInputElement>(null);
   const [todayOrders, setTodayOrders] = useState<any[]>([]);
+  const [selectedPatientTodayOrder, setSelectedPatientTodayOrder] = useState<any | null>(null);
   const [addingToExisting, setAddingToExisting] = useState(false);
 
   // Custom Panel Creator & Editor State
@@ -270,10 +280,41 @@ function NewOrderForm() {
   }, [defaultPatientId]);
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId);
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedPatientId) {
+      setSelectedPatientTodayOrder(null);
+      return;
+    }
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    fetch(`/api/orders?patientId=${encodeURIComponent(selectedPatientId)}&date=${todayStr}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        const found = list.find((o: any) => o.status !== 'cancelled') || null;
+        setSelectedPatientTodayOrder(found);
+      })
+      .catch(() => {
+        // Fallback to cached todayOrders below
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedPatientId]);
+
   const patientTodayOrder = useMemo(() => {
     if (!selectedPatientId) return null;
+    if (
+      selectedPatientTodayOrder &&
+      selectedPatientTodayOrder.patient?.id === selectedPatientId &&
+      selectedPatientTodayOrder.status !== 'cancelled'
+    ) {
+      return selectedPatientTodayOrder;
+    }
     return todayOrders.find((o: any) => o.patient?.id === selectedPatientId && o.status !== 'cancelled') || null;
-  }, [todayOrders, selectedPatientId]);
+  }, [todayOrders, selectedPatientTodayOrder, selectedPatientId]);
 
   // Compute Today's Patients vs All Patients
   const todaysPatients = useMemo(() => {
@@ -292,7 +333,9 @@ function NewOrderForm() {
     if (!selectedPatient) return;
     setEditPatientNameAr(selectedPatient.nameAr || '');
     setEditPatientName(selectedPatient.name || '');
-    setEditPatientAge(selectedPatient.ageYears ? String(selectedPatient.ageYears) : '');
+    const { ageValueStr, ageUnit } = getPatientAgeInputParts(selectedPatient);
+    setEditPatientAge(ageValueStr);
+    setEditPatientAgeUnit(ageUnit);
     setEditPatientGender(selectedPatient.gender || 'male');
     setEditPatientBloodGroup(selectedPatient.bloodGroup || '');
     setEditPatientDept(selectedPatient.department || '');
@@ -373,6 +416,13 @@ function NewOrderForm() {
       return;
     }
 
+    const hasAgeInput = editPatientAge.trim().length > 0;
+    const ageComputed = hasAgeInput ? computeNormalizedAgeFields(editPatientAge, editPatientAgeUnit) : null;
+    if (hasAgeInput && !ageComputed) {
+      alert('قيمة السن غير صالحة لهذه الوحدة');
+      return;
+    }
+
     setSavingPatient(true);
     try {
       const finalDept = isCustomDeptMode ? editPatientCustomDept.trim() : editPatientDept.trim();
@@ -383,7 +433,9 @@ function NewOrderForm() {
         body: JSON.stringify({
           nameAr: editPatientNameAr.trim() || null,
           name: editPatientName.trim() || undefined,
-          ageYears: editPatientAge ? parseInt(editPatientAge) : null,
+          ageYears: ageComputed ? ageComputed.ageYears : null,
+          ageValue: ageComputed ? ageComputed.ageValue : null,
+          ageUnit: ageComputed ? ageComputed.ageUnit : editPatientAgeUnit,
           gender: editPatientGender,
           bloodGroup: editPatientBloodGroup || null,
           department: finalDept || null,
@@ -541,7 +593,11 @@ function NewOrderForm() {
   }, [basket]);
 
   const handleAddBasketToExistingOrder = async () => {
-    if (!patientTodayOrder || basket.length === 0) return;
+    if (!patientTodayOrder) return;
+    if (basket.length === 0) {
+      alert('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test');
+      return;
+    }
     setAddingToExisting(true);
     try {
       const itemsPayload = basket.map((item) => ({
@@ -557,6 +613,7 @@ function NewOrderForm() {
       });
       if (res.ok) {
         router.push(`/workstation/${patientTodayOrder.id}`);
+        router.refresh();
       } else {
         const err = await res.json().catch(() => ({}));
         alert('Error: ' + (err.error || 'تعذر إضافة التحاليل للطلب الحالي'));
@@ -568,9 +625,7 @@ function NewOrderForm() {
     }
   };
 
-  // Submit Order with unpacked items
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const createSeparateNewOrder = async () => {
     if (!selectedPatientId) {
       alert('يرجى اختيار مريض أو تسجيله أولاً / Please select a patient');
       return;
@@ -613,6 +668,7 @@ function NewOrderForm() {
       if (res.ok) {
         const order = await res.json();
         router.push(`/workstation/${order.id}`);
+        router.refresh();
       } else {
         const err = await res.json();
         alert('Error: ' + err.error);
@@ -622,6 +678,26 @@ function NewOrderForm() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // Submit Order: automatically add to patient's active today order when present
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPatientId) {
+      alert('يرجى اختيار مريض أو تسجيله أولاً / Please select a patient');
+      return;
+    }
+    if (basket.length === 0) {
+      alert('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test');
+      return;
+    }
+
+    if (patientTodayOrder) {
+      await handleAddBasketToExistingOrder();
+      return;
+    }
+
+    await createSeparateNewOrder();
   };
 
   if (loading) {
@@ -882,8 +958,10 @@ function NewOrderForm() {
 
                   {/* Age & Gender */}
                   <span className="bg-slate-100 text-slate-700 font-bold px-2.5 py-0.5 rounded-pill border border-slate-200">
-                    {selectedPatient.ageYears ? `${selectedPatient.ageYears} سنة` : 'السن غير محدد'} •{' '}
-                    {selectedPatient.gender === 'male' ? 'ذكر' : 'أنثى'}
+                    {getPatientAgeDisplayAr(selectedPatient) !== '—'
+                      ? getPatientAgeDisplayAr(selectedPatient)
+                      : 'السن غير محدد'}{' '}
+                    • {selectedPatient.gender === 'male' ? 'ذكر' : 'أنثى'}
                   </span>
 
                   {/* Insurance Number */}
@@ -1210,18 +1288,38 @@ function NewOrderForm() {
               type="submit"
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.14 }}
-              disabled={submitting || basket.length === 0 || !selectedPatientId}
+              disabled={submitting || addingToExisting || basket.length === 0 || !selectedPatientId}
               className="w-full py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-40 text-white font-black rounded-pill text-xs shadow-brand-blue flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              {submitting ? (
-                'جاري تسجيل الطلب...'
+              {submitting || addingToExisting ? (
+                addingToExisting ? 'جاري الإضافة للطلب الحالي...' : 'جاري تسجيل الطلب...'
               ) : (
                 <>
                   <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
-                  <span>{patientTodayOrder ? 'إنشاء طلب جديد منفصل →' : 'تأكيد التحليل والانتقال للورك استيشن فوراً →'}</span>
+                  <span>
+                    {patientTodayOrder
+                      ? `إضافة (${basket.length}) لنفس الطلب (${patientTodayOrder.orderNumber}) →`
+                      : 'تأكيد التحليل والانتقال للورك استيشن فوراً →'}
+                  </span>
                 </>
               )}
             </motion.button>
+
+            {patientTodayOrder && (
+              <button
+                type="button"
+                disabled={submitting || addingToExisting || basket.length === 0 || !selectedPatientId}
+                onClick={() => {
+                  const ok = window.confirm(
+                    `المريض لديه بالفعل طلب مسجل اليوم (${patientTodayOrder.orderNumber}).\nهل تريد إنشاء طلب جديد منفصل برقم جديد بدلاً من الإضافة لنفس الطلب؟`
+                  );
+                  if (ok) void createSeparateNewOrder();
+                }}
+                className="w-full py-1.5 px-3 rounded-pill bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-[11px] transition cursor-pointer"
+              >
+                أو إنشاء طلب جديد منفصل برقم جديد
+              </button>
+            )}
           </div>
         </div>
 
@@ -1675,17 +1773,29 @@ function NewOrderForm() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    السن (بالسنوات)
+                    السن والوحدة
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="125"
-                    placeholder="مثال: 56"
-                    value={editPatientAge}
-                    onChange={(e) => setEditPatientAge(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono font-bold"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      max={editPatientAgeUnit === 'days' ? 3650 : editPatientAgeUnit === 'months' ? 240 : 125}
+                      placeholder={editPatientAgeUnit === 'days' ? '15' : editPatientAgeUnit === 'months' ? '6' : '35'}
+                      value={editPatientAge}
+                      onChange={(e) => setEditPatientAge(e.target.value)}
+                      className="flex-1 min-w-0 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono font-bold"
+                    />
+                    <select
+                      value={editPatientAgeUnit}
+                      onChange={(e) => setEditPatientAgeUnit(e.target.value as AgeUnit)}
+                      aria-label="وحدة السن"
+                      className="px-2 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-bold"
+                    >
+                      <option value="years">سنة</option>
+                      <option value="months">شهر</option>
+                      <option value="days">يوم</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>

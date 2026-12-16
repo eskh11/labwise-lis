@@ -68,6 +68,8 @@ export interface BarcodeOrderSummary {
   patientCode: string;
   patientGender?: string;
   patientAgeYears?: number | null;
+  patientAgeValue?: number | null;
+  patientAgeUnit?: string | null;
   patientCreatedAt?: string;
   followUpBarcode?: string;
   department: string | null;
@@ -2219,6 +2221,8 @@ export default function BarcodePrintClient({
                 nameAr: orderSummary.fullArabicName,
                 gender: orderSummary.patientGender || 'male',
                 ageYears: orderSummary.patientAgeYears ?? null,
+                ageValue: orderSummary.patientAgeValue ?? null,
+                ageUnit: orderSummary.patientAgeUnit ?? null,
                 createdAt: orderSummary.patientCreatedAt,
               }
             : null

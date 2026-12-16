@@ -24,6 +24,7 @@ import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
 import FollowUpCardModal from '@/components/FollowUpCardModal';
+import { computeNormalizedAgeFields, getPatientAgeDisplayAr, normalizeAgeUnit } from '@/lib/ageHelper';
 
 interface Patient {
   id: string;
@@ -31,6 +32,8 @@ interface Patient {
   name: string;
   nameAr?: string | null;
   ageYears?: number | null;
+  ageValue?: number | null;
+  ageUnit?: string | null;
   gender: string;
   phone?: string | null;
   nationalId?: string | null;
@@ -87,7 +90,8 @@ export default function PatientsPage() {
     department: '',
     insuranceNumber: '',
     nationalId: '',
-    ageYears: '',
+    ageValue: '',
+    ageUnit: 'years' as 'years' | 'months' | 'days',
     gender: '',
     phone: '',
     bloodGroup: '',
@@ -139,7 +143,8 @@ export default function PatientsPage() {
       setFormData((prev) => ({
         ...prev,
         nationalId: data.decoded.raw,
-        ageYears: data.decoded.ageYears?.toString() || '',
+        ageValue: data.decoded.ageYears?.toString() || '',
+        ageUnit: 'years',
         gender: data.decoded.gender || prev.gender || '',
         notes: `المحافظة: ${data.decoded.governorate} | تاريخ الميلاد: ${data.decoded.birthDateFormatted}`,
       }));
@@ -229,7 +234,8 @@ export default function PatientsPage() {
 
           setFormData((prev) => ({
             ...prev,
-            ageYears: age >= 0 ? age.toString() : prev.ageYears,
+            ageValue: age >= 0 ? age.toString() : prev.ageValue,
+            ageUnit: age >= 0 ? 'years' : prev.ageUnit,
             gender: gender,
           }));
         }
@@ -246,9 +252,8 @@ export default function PatientsPage() {
     if (!formData.nameAr.trim() && !formData.name.trim()) {
       missingFields.push('اسم المريض');
     }
-    const ageTrimmed = formData.ageYears.trim();
-    const ageNum = ageTrimmed === '' ? NaN : Number(ageTrimmed);
-    if (!Number.isFinite(ageNum) || ageNum < 0 || ageNum > 125) {
+    const normalizedAge = computeNormalizedAgeFields(formData.ageValue, formData.ageUnit);
+    if (!normalizedAge) {
       missingFields.push('السن');
     }
     if (formData.gender !== 'male' && formData.gender !== 'female') {
@@ -258,7 +263,7 @@ export default function PatientsPage() {
       missingFields.push('الرقم التأميني');
     }
 
-    if (missingFields.length > 0) {
+    if (missingFields.length > 0 || !normalizedAge) {
       setFormError(`يرجى استيفاء الحقول المطلوبة قبل الحفظ: ${missingFields.join('، ')}`);
       return;
     }
@@ -269,7 +274,9 @@ export default function PatientsPage() {
     try {
       const payload = {
         ...formData,
-        ageYears: String(Math.trunc(ageNum)),
+        ageYears: String(normalizedAge.ageYears),
+        ageValue: String(normalizedAge.ageValue),
+        ageUnit: normalizedAge.ageUnit,
         insuranceNumber: formData.insuranceNumber.trim(),
         department: finalDept || null,
       };
@@ -293,7 +300,8 @@ export default function PatientsPage() {
           department: '',
           insuranceNumber: '',
           nationalId: '',
-          ageYears: '',
+          ageValue: '',
+          ageUnit: 'years',
           gender: '',
           phone: '',
           bloodGroup: '',
@@ -333,6 +341,8 @@ export default function PatientsPage() {
           nationalId: patientToEdit.nationalId || null,
           gender: patientToEdit.gender,
           ageYears: patientToEdit.ageYears,
+          ageValue: patientToEdit.ageValue ?? patientToEdit.ageYears,
+          ageUnit: normalizeAgeUnit(patientToEdit.ageUnit),
           bloodGroup: patientToEdit.bloodGroup,
           notes: patientToEdit.notes,
         }),
@@ -474,7 +484,7 @@ export default function PatientsPage() {
                       )}
                     </h4>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">
-                      <span>العمر: {scanResult.patient.ageYears ? `${scanResult.patient.ageYears} سنة` : '—'}</span>
+                      <span>العمر: {getPatientAgeDisplayAr(scanResult.patient)}</span>
                       <span>النوع: {scanResult.patient.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
                       {scanResult.patient.department && (
                         <span className="text-blue-700 font-medium">القسم: {scanResult.patient.department}</span>
@@ -698,7 +708,7 @@ export default function PatientsPage() {
                         <div className="text-xs text-slate-500 font-mono mt-0.5 truncate">{p.name}</div>
                       )}
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1.5">
-                        <span className="whitespace-nowrap">{p.ageYears ? `${p.ageYears} سنة` : '—'}</span>
+                        <span className="whitespace-nowrap">{getPatientAgeDisplayAr(p)}</span>
                         <span className="whitespace-nowrap">• {p.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
                         {p.phone && (
                           <a
@@ -819,7 +829,7 @@ export default function PatientsPage() {
                       )}
                     </td>
                     <td className="py-3.5 px-2.5 2xl:px-4 text-xs text-slate-600 whitespace-nowrap">
-                      {p.ageYears ? `${p.ageYears} سنة` : '—'} •{' '}
+                      {getPatientAgeDisplayAr(p)} •{' '}
                       <span className="font-semibold text-slate-800">{p.gender === 'male' ? 'ذكر' : 'أنثى'}</span>
                     </td>
                     <td className="py-3.5 px-2.5 2xl:px-4 text-xs text-slate-600 whitespace-nowrap">
@@ -1037,7 +1047,79 @@ export default function PatientsPage() {
                   </p>
                 </div>
 
-                {/* Insurance Number */}
+                {/* Age & Gender inside Edit Modal */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    العمر / Age
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      max={normalizeAgeUnit(patientToEdit.ageUnit) === 'days' ? 3650 : normalizeAgeUnit(patientToEdit.ageUnit) === 'months' ? 240 : 125}
+                      value={patientToEdit.ageValue ?? patientToEdit.ageYears ?? ''}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const num = raw === '' ? null : Math.trunc(Number(raw));
+                        setPatientToEdit({
+                          ...patientToEdit,
+                          ageValue: num,
+                          ageYears:
+                            num === null
+                              ? null
+                              : normalizeAgeUnit(patientToEdit.ageUnit) === 'days'
+                              ? 0
+                              : normalizeAgeUnit(patientToEdit.ageUnit) === 'months'
+                              ? Math.floor(num / 12)
+                              : num,
+                        });
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                    />
+                    <select
+                      value={normalizeAgeUnit(patientToEdit.ageUnit)}
+                      onChange={(e) => {
+                        const unit = e.target.value as 'years' | 'months' | 'days';
+                        const val = patientToEdit.ageValue ?? patientToEdit.ageYears ?? null;
+                        setPatientToEdit({
+                          ...patientToEdit,
+                          ageUnit: unit,
+                          ageValue: val,
+                          ageYears:
+                            val === null
+                              ? null
+                              : unit === 'days'
+                              ? 0
+                              : unit === 'months'
+                              ? Math.floor(val / 12)
+                              : val,
+                        });
+                      }}
+                      className="px-2.5 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-800 shadow-xs shrink-0"
+                    >
+                      <option value="years">سنة</option>
+                      <option value="months">شهر</option>
+                      <option value="days">يوم</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    النوع / Gender
+                  </label>
+                  <select
+                    value={patientToEdit.gender || 'male'}
+                    onChange={(e) => setPatientToEdit({ ...patientToEdit, gender: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-800 shadow-xs"
+                  >
+                    <option value="male">ذكر (Male)</option>
+                    <option value="female">أنثى (Female)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Insurance Number */}
                 <div>
                   <label className="block text-xs font-bold text-slate-800 mb-1">
                     الرقم التأميني (Insurance No) <span className="text-rose-600">*</span>
@@ -1078,21 +1160,35 @@ export default function PatientsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    العمر (بالسنوات) / Age <span className="text-rose-600">*</span>
+                    العمر / Age <span className="text-rose-600">*</span>
                   </label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    max="125"
-                    placeholder="e.g. 35"
-                    value={formData.ageYears}
-                    onChange={(e) => {
-                      setFormError(null);
-                      setFormData({ ...formData, ageYears: e.target.value });
-                    }}
-                    className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
-                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      max={formData.ageUnit === 'days' ? 3650 : formData.ageUnit === 'months' ? 240 : 125}
+                      placeholder={formData.ageUnit === 'days' ? 'مثال: 15' : formData.ageUnit === 'months' ? 'مثال: 6' : 'مثال: 35'}
+                      value={formData.ageValue}
+                      onChange={(e) => {
+                        setFormError(null);
+                        setFormData({ ...formData, ageValue: e.target.value });
+                      }}
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                    />
+                    <select
+                      value={formData.ageUnit}
+                      onChange={(e) => {
+                        setFormError(null);
+                        setFormData({ ...formData, ageUnit: e.target.value as 'years' | 'months' | 'days' });
+                      }}
+                      className="min-h-[44px] sm:min-h-[40px] px-2.5 py-2 text-xs font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs shrink-0"
+                    >
+                      <option value="years">سنة</option>
+                      <option value="months">شهر</option>
+                      <option value="days">يوم</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -1284,6 +1380,78 @@ export default function PatientsPage() {
                     ))}
                   </select>
                 )}
+              </div>
+
+              {/* Age & Gender inside Edit Modal */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    العمر / Age
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      min="0"
+                      max={normalizeAgeUnit(patientToEdit.ageUnit) === 'days' ? 3650 : normalizeAgeUnit(patientToEdit.ageUnit) === 'months' ? 240 : 125}
+                      value={patientToEdit.ageValue ?? patientToEdit.ageYears ?? ''}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const num = raw === '' ? null : Math.trunc(Number(raw));
+                        setPatientToEdit({
+                          ...patientToEdit,
+                          ageValue: num,
+                          ageYears:
+                            num === null
+                              ? null
+                              : normalizeAgeUnit(patientToEdit.ageUnit) === 'days'
+                              ? 0
+                              : normalizeAgeUnit(patientToEdit.ageUnit) === 'months'
+                              ? Math.floor(num / 12)
+                              : num,
+                        });
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-800 shadow-xs"
+                    />
+                    <select
+                      value={normalizeAgeUnit(patientToEdit.ageUnit)}
+                      onChange={(e) => {
+                        const unit = e.target.value as 'years' | 'months' | 'days';
+                        const val = patientToEdit.ageValue ?? patientToEdit.ageYears ?? null;
+                        setPatientToEdit({
+                          ...patientToEdit,
+                          ageUnit: unit,
+                          ageValue: val,
+                          ageYears:
+                            val === null
+                              ? null
+                              : unit === 'days'
+                              ? 0
+                              : unit === 'months'
+                              ? Math.floor(val / 12)
+                              : val,
+                        });
+                      }}
+                      className="px-2.5 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white text-slate-800 shadow-xs shrink-0"
+                    >
+                      <option value="years">سنة</option>
+                      <option value="months">شهر</option>
+                      <option value="days">يوم</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    النوع / Gender
+                  </label>
+                  <select
+                    value={patientToEdit.gender || 'male'}
+                    onChange={(e) => setPatientToEdit({ ...patientToEdit, gender: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white text-slate-800 shadow-xs"
+                  >
+                    <option value="male">ذكر (Male)</option>
+                    <option value="female">أنثى (Female)</option>
+                  </select>
+                </div>
               </div>
 
               {/* Insurance Number */}

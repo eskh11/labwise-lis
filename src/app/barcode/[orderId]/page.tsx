@@ -8,6 +8,7 @@ import {
   buildPatientFollowUpBarcode,
   generateCode128Svg,
 } from '@/lib/barcode128';
+import { getPatientAgeDisplayEn, isPatientChild } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,15 +112,15 @@ export default async function BarcodePage({
   hours = hours ? hours : 12;
   const formattedDateTime = `${year}-${month}-${day} ${hours}:${minutes} ${ampm}`;
 
-  // 3. Demographics (Gender - Age) e.g. Male-5 Years
+  // 3. Demographics (Gender - Age) e.g. Male-5 Years / Male-15 Days
   const genderStr = order.patient.gender === 'female' ? 'Female' : 'Male';
-  const ageStr = order.patient.ageYears ? `${order.patient.ageYears} Years` : '—';
+  const ageStr = getPatientAgeDisplayEn(order.patient);
   const demographicsStr = `${genderStr}-${ageStr}`;
 
   // 4. Arabic Title and Name: "الاسم بس بالعربي"
   const rawArabicName = order.patient.nameAr?.trim() || order.patient.name?.trim() || 'مريض';
   const isFemale = order.patient.gender === 'female';
-  const isChild = order.patient.ageYears && order.patient.ageYears < 12;
+  const isChild = isPatientChild(order.patient, 12);
   const titlePrefix = isFemale
     ? isChild
       ? 'الطفلة / '
@@ -620,6 +621,8 @@ export default async function BarcodePage({
     patientCode: order.patient.patientCode,
     patientGender: order.patient.gender,
     patientAgeYears: order.patient.ageYears,
+    patientAgeValue: order.patient.ageValue,
+    patientAgeUnit: order.patient.ageUnit,
     patientCreatedAt: order.patient.createdAt.toISOString(),
     followUpBarcode,
     department: order.patient.department || null,

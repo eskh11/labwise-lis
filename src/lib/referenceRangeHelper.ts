@@ -26,7 +26,9 @@ function toDays(val: number, unit?: string | null): number {
 export function selectMatchingReferenceRange<T extends ReferenceRangeLike>(
   referenceRanges: T[] | undefined | null,
   gender?: string | null,
-  ageYears?: number | null
+  ageYears?: number | null,
+  ageValue?: number | null,
+  ageUnit?: string | null
 ): T | undefined {
   if (!referenceRanges || referenceRanges.length === 0) return undefined;
 
@@ -38,9 +40,17 @@ export function selectMatchingReferenceRange<T extends ReferenceRangeLike>(
       ? 'female'
       : 'both';
 
-  const hasAge = ageYears !== null && ageYears !== undefined && !Number.isNaN(Number(ageYears));
+  const hasExactAgeValue =
+    ageValue !== null && ageValue !== undefined && !Number.isNaN(Number(ageValue));
+  const hasAge =
+    hasExactAgeValue ||
+    (ageYears !== null && ageYears !== undefined && !Number.isNaN(Number(ageYears)));
   // When age is omitted on a patient chart, treat as adult (30y) rather than newborn (0d)
-  const patientDays = hasAge ? Math.max(0, Number(ageYears) * 365.25) : 30 * 365.25;
+  const patientDays = hasExactAgeValue
+    ? Math.max(0, toDays(Number(ageValue), ageUnit || 'years'))
+    : hasAge
+    ? Math.max(0, Number(ageYears) * 365.25)
+    : 30 * 365.25;
 
   const scored = referenceRanges
     .map((r) => {
@@ -78,7 +88,9 @@ export function evaluateResultFlag(
   },
   valStr: string,
   gender?: string | null,
-  ageYears?: number | null
+  ageYears?: number | null,
+  ageValue?: number | null,
+  ageUnit?: string | null
 ): string {
   const trimmed = String(valStr || '').trim();
   if (!trimmed) return 'normal';
@@ -136,7 +148,13 @@ export function evaluateResultFlag(
   const val = parseFloat(trimmed);
   if (Number.isNaN(val)) return 'normal';
 
-  const range = selectMatchingReferenceRange(test.referenceRanges, gender, ageYears);
+  const range = selectMatchingReferenceRange(
+    test.referenceRanges,
+    gender,
+    ageYears,
+    ageValue,
+    ageUnit
+  );
   if (!range) return 'normal';
 
   if (range.criticalLow !== null && range.criticalLow !== undefined && val <= range.criticalLow) {

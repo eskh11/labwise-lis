@@ -15,7 +15,7 @@ export function computeRealLabCbcComment(
   testResults: any[],
   gender?: string | null,
   ageYears?: number | null,
-  options?: { byMchc?: boolean }
+  options?: { byMchc?: boolean; ageValue?: number | null; ageUnit?: string | null }
 ): string | null {
   const byCode = new Map<string, { val: number | null; low: number | null; high: number | null }>();
 
@@ -23,7 +23,13 @@ export function computeRealLabCbcComment(
     const code = String(t.code || '').toUpperCase();
     const res = (testResults || []).find((r: any) => r.testDefinitionId === t.id);
     const val = toNum(res?.resultValue);
-    const range = selectMatchingReferenceRange(t.referenceRanges, gender, ageYears);
+    const range = selectMatchingReferenceRange(
+      t.referenceRanges,
+      gender,
+      ageYears,
+      options?.ageValue,
+      options?.ageUnit
+    );
     byCode.set(code, {
       val,
       low: range?.lowValue ?? null,

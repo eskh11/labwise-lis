@@ -23,6 +23,7 @@ import SmartBackButton from '@/components/SmartBackButton';
 import { buildPatientFollowUpBarcode } from '@/lib/barcode128';
 import { selectMatchingReferenceRange } from '@/lib/referenceRangeHelper';
 import { hasEnteredResultValue } from '@/lib/reportHelpers';
+import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 
 interface ReferenceRange {
   lowValue?: number | null;
@@ -101,6 +102,8 @@ interface Patient {
   name: string;
   nameAr?: string | null;
   ageYears?: number | null;
+  ageValue?: number | null;
+  ageUnit?: string | null;
   gender: string;
   phone?: string | null;
   nationalId?: string | null;
@@ -390,7 +393,9 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
         const range = selectMatchingReferenceRange(
           def.referenceRanges,
           patient.gender,
-          patient.ageYears
+          patient.ageYears,
+          patient.ageValue,
+          patient.ageUnit
         );
         itemMap.set(key, {
           key,
@@ -413,7 +418,9 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
         const range = selectMatchingReferenceRange(
           def.referenceRanges,
           patient.gender,
-          patient.ageYears
+          patient.ageYears,
+          patient.ageValue,
+          patient.ageUnit
         );
         if (range?.displayText) entry.referenceText = range.displayText;
       }
@@ -691,7 +698,9 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
           const range = selectMatchingReferenceRange(
             match.testDefinition?.referenceRanges,
             patient.gender,
-            patient.ageYears
+            patient.ageYears,
+            patient.ageValue,
+            patient.ageUnit
           );
           trendPoints.push({
             date: order.createdAt,
@@ -844,7 +853,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             <div>
               <span className="text-slate-400 block uppercase text-[10px] font-semibold">Age / Gender</span>
               <strong className="text-slate-800 text-sm">
-                {patient.ageYears ? `${patient.ageYears} yrs` : '—'} •{' '}
+                {getPatientAgeDisplayEn(patient, true)} •{' '}
                 <span className="capitalize">{patient.gender}</span>
               </strong>
             </div>
@@ -1210,7 +1219,9 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
                                 const range = selectMatchingReferenceRange(
                                   pt.referenceRanges,
                                   patient.gender,
-                                  patient.ageYears
+                                  patient.ageYears,
+                                  patient.ageValue,
+                                  patient.ageUnit
                                 );
                                 return (
                                   <tr key={pt.id} className="divide-x divide-slate-100 hover:bg-slate-50/70">

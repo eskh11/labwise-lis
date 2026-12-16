@@ -5,6 +5,7 @@ import Link from 'next/link';
 import SmartBackButton from '@/components/SmartBackButton';
 import { ArrowLeft, ClipboardList, FileText, Tag } from 'lucide-react';
 import { requireAuthenticatedPage } from '@/lib/auth';
+import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,7 +94,7 @@ export default async function OrderWorkstationPage({
           <div className="text-xs text-slate-500 flex flex-wrap gap-4 mt-1">
             <span>Code: <strong>{order.patient.patientCode}</strong></span>
             <span>Gender: <strong className="capitalize">{order.patient.gender}</strong></span>
-            <span>Age: <strong>{order.patient.ageYears ? `${order.patient.ageYears} yrs` : 'Unknown'}</strong></span>
+            <span>Age: <strong>{getPatientAgeDisplayEn(order.patient, true)}</strong></span>
             <span>Blood Group: <strong className="text-red-600">{order.patient.bloodGroup || 'Not Tested'}</strong></span>
             {order.patient.phone && <span>Phone: <strong>{order.patient.phone}</strong></span>}
           </div>

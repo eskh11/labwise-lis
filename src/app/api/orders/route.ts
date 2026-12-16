@@ -8,12 +8,16 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
+    const patientIdFilter = searchParams.get('patientId');
     const dateParam = searchParams.get('date'); // YYYY-MM-DD
     const all = searchParams.get('all') === 'true';
 
     const where: any = {};
     if (status) {
       where.status = status;
+    }
+    if (patientIdFilter) {
+      where.patientId = patientIdFilter;
     }
 
     if (dateParam && !all) {
@@ -50,6 +54,8 @@ export async function GET(request: Request) {
             nameAr: true,
             gender: true,
             ageYears: true,
+            ageValue: true,
+            ageUnit: true,
             department: true,
             insuranceNumber: true,
           },

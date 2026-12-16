@@ -215,9 +215,11 @@ export function evaluateTestFlag(
   },
   rawVal: string,
   patientGender: string,
-  patientAgeYears: number | null
+  patientAgeYears: number | null,
+  patientAgeValue?: number | null,
+  patientAgeUnit?: string | null
 ): string {
-  return evaluateResultFlag(testDef, rawVal, patientGender, patientAgeYears);
+  return evaluateResultFlag(testDef, rawVal, patientGender, patientAgeYears, patientAgeValue, patientAgeUnit);
 }
 
 function resolveMappedTestCode(
@@ -426,7 +428,14 @@ export async function processParsedAnalyzerPacket(options: {
     }
     mappedCodes.push(`${obs.code}->${td.code}`);
     const flag = order
-      ? evaluateTestFlag(td, obs.value, order.patient.gender, order.patient.ageYears)
+      ? evaluateTestFlag(
+          td,
+          obs.value,
+          order.patient.gender,
+          order.patient.ageYears,
+          order.patient.ageValue,
+          order.patient.ageUnit
+        )
       : 'normal';
     matchedOps.push({
       testDef: td,

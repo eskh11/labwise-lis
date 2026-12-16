@@ -30,8 +30,9 @@
         "maConky's agar"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Mid stream urine",
       "defaultOrganism": "Gram Negative bacilli",
@@ -147,8 +148,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Stool sample",
       "defaultOrganism": "Gram Negative bacilli",
@@ -272,8 +274,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Blood sample",
       "defaultOrganism": "Gram Negative bacilli",
@@ -396,8 +399,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Semen sample",
       "defaultOrganism": "Gram Negative bacilli",
@@ -521,8 +525,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Left Eye Swab",
       "defaultOrganism": "Gram Negative bacilli",
@@ -646,8 +651,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Left Ear Discharge",
       "defaultOrganism": "Gram Negative bacilli",
@@ -768,8 +774,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -890,8 +897,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1014,8 +1022,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Throat Swab",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1136,8 +1145,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1258,8 +1268,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1380,8 +1391,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1502,8 +1514,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1624,8 +1637,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1746,8 +1760,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1868,8 +1883,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -1990,8 +2006,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
       "defaultOrganism": "Gram Negative bacilli",
@@ -2108,8 +2125,9 @@
         "On nutrient agar for 48 hours oerobically"
       ],
       "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
         "More than 10,000 Bacterial/mL",
-        "More than 100,000 Bacterial/mL"
+        "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Urethral swab",
       "defaultOrganism": "Gram Negative bacilli",

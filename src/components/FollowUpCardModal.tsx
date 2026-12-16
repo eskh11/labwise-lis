@@ -11,6 +11,7 @@ import {
   generateCode128Svg,
   getCode128BarLayout,
 } from '@/lib/barcode128';
+import { getPatientAgeDisplayEn, isPatientChild } from '@/lib/ageHelper';
 
 export interface FollowUpCardPatient {
   id: string;
@@ -18,6 +19,8 @@ export interface FollowUpCardPatient {
   name: string;
   nameAr?: string | null;
   ageYears?: number | null;
+  ageValue?: number | null;
+  ageUnit?: string | null;
   gender: string;
   createdAt?: string;
 }
@@ -38,7 +41,7 @@ function formatArabicDisplayTitle(patient: FollowUpCardPatient): string {
     return raw;
   }
   const isFemale = patient.gender === 'female';
-  const isChild = Boolean(patient.ageYears && patient.ageYears < 12);
+  const isChild = isPatientChild(patient, 12);
   const prefix = isFemale
     ? isChild
       ? 'الطفلة / '
@@ -59,7 +62,9 @@ export default function FollowUpCardModal({ patient, onClose }: FollowUpCardModa
   useEffect(() => {
     setMounted(true);
     try {
-      const raw = localStorage.getItem('labwise_barcode_dimensions_v5');
+      const raw =
+        localStorage.getItem('labwise_barcode_dimensions_v6') ||
+        localStorage.getItem('labwise_barcode_dimensions_v5');
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.width >= 30 && parsed.width <= 120) setWidthMm(parsed.width);
@@ -80,7 +85,7 @@ export default function FollowUpCardModal({ patient, onClose }: FollowUpCardModa
 
   const displayNameAr = formatArabicDisplayTitle(patient);
   const genderLabel = patient.gender === 'female' ? 'Female' : 'Male';
-  const ageLabel = patient.ageYears ? `${patient.ageYears} Years` : '—';
+  const ageLabel = getPatientAgeDisplayEn(patient);
   const demographics = `${genderLabel} - ${ageLabel}`;
   const dateObj = patient.createdAt ? new Date(patient.createdAt) : new Date();
   const dateText = dateObj.toLocaleDateString('en-GB', {

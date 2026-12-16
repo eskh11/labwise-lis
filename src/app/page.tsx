@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Card, Button, Badge, StatCard, StaggerGrid, StaggerItem } from '@/components/ui';
 import { ensureBridgeBootedOnce } from '@/lib/analyzerBridge';
+import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,8 @@ export default async function DashboardPage() {
             name: true,
             nameAr: true,
             ageYears: true,
+            ageValue: true,
+            ageUnit: true,
             gender: true,
           },
         },
@@ -344,7 +347,7 @@ export default async function DashboardPage() {
                         </div>
                         <div className="text-[11px] text-slate-500 truncate">
                           {ord.patient.nameAr ? `${ord.patient.name} • ` : ''}
-                          {ord.patient.ageYears ? `${ord.patient.ageYears} yrs` : '—'} • {ord.patient.gender}
+                          {getPatientAgeDisplayEn(ord.patient, true)} • {ord.patient.gender}
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-1">
@@ -420,7 +423,7 @@ export default async function DashboardPage() {
                           )}
                         </td>
                         <td className="py-3.5 px-3 text-slate-500 text-xs whitespace-nowrap">
-                          {ord.patient.ageYears ? `${ord.patient.ageYears} yrs` : '—'} • {ord.patient.gender}
+                          {getPatientAgeDisplayEn(ord.patient, true)} • {ord.patient.gender}
                         </td>
                         <td className="py-3.5 px-3">
                           <div className="flex flex-wrap gap-1.5 max-w-md">

@@ -35,9 +35,16 @@ export default async function CulturePage({
   const [ordersRaw, specificOrder, cultureCategory, masterAntibiotics, cultureAntibiotics] =
     await Promise.all([
       prisma.order.findMany({
+        where: {
+          OR: [
+            { orderTests: { some: { category: { code: 'CULTURE' } } } },
+            { orderTests: { some: { testDefinition: { code: { startsWith: 'CULT_' } } } } },
+            { cultureResults: { some: {} } },
+          ],
+        },
         include: orderInclude,
         orderBy: { createdAt: 'desc' },
-        take: 80,
+        take: 150,
       }),
       resolvedParams?.orderId
         ? prisma.order.findUnique({

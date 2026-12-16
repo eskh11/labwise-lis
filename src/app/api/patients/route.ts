@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedSession } from '@/lib/auth';
+import { computeNormalizedAgeFields } from '@/lib/ageHelper';
 import { transliterateArabicName } from '@/lib/transliterate';
 import { expandPatientFollowUpBarcode } from '@/lib/barcode128';
 
@@ -75,10 +76,9 @@ export async function POST(request: Request) {
       name = nameAr || 'Unnamed Patient';
     }
 
-    const rawAge = data.ageYears;
-    const ageStr = rawAge === null || rawAge === undefined ? '' : String(rawAge).trim();
-    const parsedAge = ageStr === '' ? NaN : Number(ageStr);
-    if (!Number.isFinite(parsedAge) || parsedAge < 0 || parsedAge > 125) {
+    const rawAgeVal = data.ageValue !== undefined ? data.ageValue : data.ageYears;
+    const normalizedAge = computeNormalizedAgeFields(rawAgeVal, data.ageUnit);
+    if (!normalizedAge) {
       return NextResponse.json(
         { error: 'Age is required / يجب إدخال سن صحيح للمريض' },
         { status: 400 }
@@ -142,7 +142,9 @@ export async function POST(request: Request) {
         patientCode,
         name,
         nameAr,
-        ageYears: Math.trunc(parsedAge),
+        ageYears: normalizedAge.ageYears,
+        ageValue: normalizedAge.ageValue,
+        ageUnit: normalizedAge.ageUnit,
         gender,
         phone: data.phone?.trim() || null,
         nationalId: data.nationalId?.trim() || null,

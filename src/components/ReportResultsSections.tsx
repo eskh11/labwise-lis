@@ -232,7 +232,13 @@ export function ReportCategoryRows({
             if (hiddenTestSet.has(c)) continue;
             const res = order.testResults.find((r: any) => r.testDefinitionId === t.id);
             const val = res && hasEnteredResultValue(res.resultValue) ? String(res.resultValue).trim() : '';
-            const range = selectMatchingReferenceRange(t.referenceRanges, order.patient.gender, order.patient.ageYears);
+            const range = selectMatchingReferenceRange(
+              t.referenceRanges,
+              order.patient.gender,
+              order.patient.ageYears,
+              order.patient.ageValue,
+              order.patient.ageUnit
+            );
             resultByCode.set(c, {
               test: t,
               res,
@@ -272,7 +278,16 @@ export function ReportCategoryRows({
           const manualCbcComment = blankMode ? null : resultByCode.get('CBC_COMMENT')?.val;
           const autoCbcComment =
             !blankMode && showAutoCbcComment && !manualCbcComment
-              ? computeRealLabCbcComment(tests, order.testResults, order.patient.gender, order.patient.ageYears)
+              ? computeRealLabCbcComment(
+                  tests,
+                  order.testResults,
+                  order.patient.gender,
+                  order.patient.ageYears,
+                  {
+                    ageValue: order.patient.ageValue,
+                    ageUnit: order.patient.ageUnit,
+                  }
+                )
               : null;
           const finalCbcComment = manualCbcComment || autoCbcComment;
 
@@ -487,7 +502,9 @@ export function ReportCategoryRows({
                       const range = selectMatchingReferenceRange(
                         test.referenceRanges,
                         order.patient.gender,
-                        order.patient.ageYears
+                        order.patient.ageYears,
+                        order.patient.ageValue,
+                        order.patient.ageUnit
                       );
                       const refText = refOverrides[test.id] ?? (range ? range.displayText : '—');
                       const hs = getHighlightStyle(flag, highlightStyle, showCriticalInReport);
@@ -822,12 +839,15 @@ export function ReportCultureRows({
                         <span className="col-span-8 font-semibold">: {c.cultureCondition}</span>
                       </div>
                     )}
-                    {c.colonyCount && (
-                      <div className="grid grid-cols-12">
-                        <span className="col-span-4 font-semibold">▲ Colony Count</span>
-                        <span className="col-span-8 font-semibold">: {c.colonyCount}</span>
-                      </div>
-                    )}
+                    {(String(c.cultureCode || '') === '100' ||
+                      String(c.cultureName || '').toLowerCase().includes('urine') ||
+                      (!c.cultureCode && String(c.specimenType || '').toLowerCase().includes('urine'))) &&
+                      c.colonyCount?.trim() && (
+                        <div className="grid grid-cols-12">
+                          <span className="col-span-4 font-semibold">▲ Colony Count</span>
+                          <span className="col-span-8 font-semibold">: {c.colonyCount}</span>
+                        </div>
+                      )}
                   </div>
                 </div>
 
@@ -904,7 +924,9 @@ export function ReportCultureRows({
                     className="report-row-keep bg-slate-50 border border-slate-200 rounded px-3 py-2 text-[12.5px]"
                   >
                     <strong className="text-slate-900 mr-1.5">Comment:</strong>
-                    <span className="text-slate-800">{c.comment}</span>
+                    <span className="text-slate-800 whitespace-pre-line block mt-0.5 leading-relaxed">
+                      {c.comment}
+                    </span>
                   </div>
                 )}
               </div>

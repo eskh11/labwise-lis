@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedSession } from '@/lib/auth';
+import { computeNormalizedAgeFields } from '@/lib/ageHelper';
 import { transliterateArabicName } from '@/lib/transliterate';
 
 export async function GET(
@@ -88,7 +89,19 @@ export async function PATCH(
     if (data.nationalId !== undefined) updateData.nationalId = data.nationalId?.trim() || null;
     if (data.bloodGroup !== undefined) updateData.bloodGroup = data.bloodGroup || null;
     if (data.gender !== undefined) updateData.gender = data.gender;
-    if (data.ageYears !== undefined) updateData.ageYears = data.ageYears ? parseInt(data.ageYears) : null;
+    if (data.ageValue !== undefined || data.ageYears !== undefined || data.ageUnit !== undefined) {
+      const rawAgeVal = data.ageValue !== undefined ? data.ageValue : data.ageYears;
+      const normalizedAge = computeNormalizedAgeFields(rawAgeVal, data.ageUnit);
+      if (rawAgeVal === '' || rawAgeVal === null) {
+        updateData.ageYears = null;
+        updateData.ageValue = null;
+        if (data.ageUnit) updateData.ageUnit = data.ageUnit;
+      } else if (normalizedAge) {
+        updateData.ageYears = normalizedAge.ageYears;
+        updateData.ageValue = normalizedAge.ageValue;
+        updateData.ageUnit = normalizedAge.ageUnit;
+      }
+    }
     if (data.address !== undefined) updateData.address = data.address?.trim() || null;
     if (data.notes !== undefined) updateData.notes = data.notes?.trim() || null;
 
