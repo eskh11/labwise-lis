@@ -197,9 +197,9 @@ export default function CodeMappingPanel({
 
       {/* Auto-Discovered Unmapped Wire Codes */}
       {discoveredUnmappedCodes.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50/50 p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-950">
-            <Sparkles className="w-4 h-4 text-amber-600" />
+        <div className="ds-card border-slate-300 bg-slate-50/70 p-4 space-y-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900">
+            <Sparkles className="w-4 h-4 text-blue-600" />
             <span>
               Unmapped Instrument Wire Codes Detected ({discoveredUnmappedCodes.length}) — Link or Suppress in 1 Click
             </span>
@@ -208,10 +208,10 @@ export default function CodeMappingPanel({
             {discoveredUnmappedCodes.map(({ code, hits }) => (
               <div
                 key={code}
-                className="bg-white rounded-lg border border-amber-200 p-2.5 flex flex-wrap items-center justify-between gap-2"
+                className="bg-white rounded-xl border border-slate-300/80 p-2.5 flex flex-wrap items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
                     {code}
                   </span>
                   <span className="text-[11px] text-slate-500">seen in {hits} packet(s)</span>

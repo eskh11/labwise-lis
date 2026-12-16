@@ -10,6 +10,8 @@ export default function GlobalShortcuts() {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
+
         // 1. If an input, textarea, or select is currently focused, simply unfocus it first
         const activeEl = document.activeElement as HTMLElement | null;
         if (
@@ -23,7 +25,6 @@ export default function GlobalShortcuts() {
         }
 
         // 2. If any modal, dialog, or floating overlay is open on the page, try to close it
-        // Look for common modal dismiss buttons or dispatch custom escape event
         const openModalCloseBtn = document.querySelector<HTMLButtonElement>(
           '[role="dialog"] button[aria-label="Close"], [role="dialog"] .modal-close-btn, .app-modal-close'
         );
@@ -33,14 +34,18 @@ export default function GlobalShortcuts() {
         }
 
         // Dispatch a custom window event that local modals can listen for
-        const customDismissEvent = new CustomEvent('app:escape-pressed');
+        const customDismissEvent = new CustomEvent('app:escape-pressed', { cancelable: true });
         window.dispatchEvent(customDismissEvent);
+        if (customDismissEvent.defaultPrevented) return;
 
-        // 3. If there is a floating action bar or popup, or if not on root dashboard, navigate back
-        // But only if no modal dialog or drawer is visible in DOM
+        // 3. Never jump backwards via Escape inside Workstation (stays on current patient/queue)
+        if (pathname === '/workstation' || pathname?.startsWith('/workstation')) {
+          return;
+        }
+
+        // 4. Only navigate back via Escape outside Workstation / root / login when no modal is open
         const visibleModal = document.querySelector('[role="dialog"], .fixed.inset-0');
         if (!visibleModal && pathname && pathname !== '/' && pathname !== '/login') {
-          // Navigate to previous page
           window.history.back();
         }
       }

@@ -116,8 +116,8 @@ export async function generateReportPdfBlob({
   orderNumber?: string;
   patientName?: string;
 }): Promise<{ blob: Blob; filename: string; pageCount: number } | null> {
-  const element = document.querySelector('.print-page') as HTMLElement | null;
-  if (!element) {
+  const elements = Array.from(document.querySelectorAll('.print-page')) as HTMLElement[];
+  if (elements.length === 0) {
     return null;
   }
 
@@ -128,149 +128,183 @@ export async function generateReportPdfBlob({
     await document.fonts.ready;
   }
 
-  let offscreenStage: HTMLDivElement | null = null;
+  const pageWidthMm = 210;
+  const pageHeightMm = 297;
+  const marginXMm = 14;
+  const marginTopMm = 12;
+  const marginBottomMm = 14;
+  const contentWidthMm = pageWidthMm - marginXMm * 2;
 
-  try {
-    const sourceHeader = element.querySelector('[data-pdf-header="true"]') as HTMLElement | null;
-    const sourceBody = element.querySelector('[data-pdf-body="true"]') as HTMLElement | null;
+  const renderedSheets: Array<{
+    headerImgData: string | null;
+    headerHeightMm: number;
+    headerBodyGapMm: number;
+    bodyCanvas: HTMLCanvasElement;
+    canvasScaleY: number;
+    pageSlices: Array<{ startPx: number; endPx: number }>;
+  }> = [];
 
-    offscreenStage = document.createElement('div');
-    offscreenStage.className = 'labwise-pdf-offscreen';
-    offscreenStage.style.position = 'fixed';
-    offscreenStage.style.left = '-99999px';
-    offscreenStage.style.top = '0';
-    offscreenStage.style.width = '756px';
-    offscreenStage.style.background = '#ffffff';
-    offscreenStage.style.color = '#0f172a';
-    offscreenStage.style.zIndex = '-1';
-    offscreenStage.style.pointerEvents = 'none';
+  for (const element of elements) {
+    let offscreenStage: HTMLDivElement | null = null;
+    try {
+      const sourceHeader = element.querySelector('[data-pdf-header="true"]') as HTMLElement | null;
+      const sourceBody = element.querySelector('[data-pdf-body="true"]') as HTMLElement | null;
 
-    // Compensate html2canvas v1.4.1 text-baseline downward shift inside inline pills & monospace spans
-    const pdfStageStyle = document.createElement('style');
-    pdfStageStyle.textContent = `
-      .labwise-pdf-offscreen,
-      .labwise-pdf-offscreen * {
-        font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
-      }
-      .labwise-pdf-offscreen .font-mono {
-        font-family: "Segoe UI", Arial, sans-serif !important;
-        font-variant-numeric: tabular-nums !important;
-      }
-      .labwise-pdf-offscreen .report-pdf-badge {
-        display: inline-block !important;
-        line-height: 1.2 !important;
-        padding: 2px 7px 4px 7px !important;
-        vertical-align: middle !important;
-      }
-      .labwise-pdf-offscreen .report-pdf-result-pill {
-        display: inline-block !important;
-        line-height: 1.25 !important;
-        padding: 2px 8px 4px 8px !important;
-        vertical-align: middle !important;
-      }
-    `;
-    offscreenStage.appendChild(pdfStageStyle);
+      offscreenStage = document.createElement('div');
+      offscreenStage.className = 'labwise-pdf-offscreen';
+      offscreenStage.style.position = 'fixed';
+      offscreenStage.style.left = '-99999px';
+      offscreenStage.style.top = '0';
+      offscreenStage.style.width = '756px';
+      offscreenStage.style.background = '#ffffff';
+      offscreenStage.style.color = '#0f172a';
+      offscreenStage.style.zIndex = '-1';
+      offscreenStage.style.pointerEvents = 'none';
 
-    const headerWrap = document.createElement('div');
-    headerWrap.style.width = '756px';
-    headerWrap.style.background = '#ffffff';
-    if (sourceHeader) {
-      const clonedHeader = sourceHeader.cloneNode(true) as HTMLElement;
-      const masthead = clonedHeader.querySelector('.report-pdf-masthead') as HTMLElement | null;
-      if (masthead) {
-        masthead.style.display = 'flex';
-        masthead.style.flexDirection = 'row';
-        masthead.style.justifyContent = 'space-between';
-        masthead.style.alignItems = 'flex-start';
-      }
-      const meta = clonedHeader.querySelector('.report-pdf-masthead-meta') as HTMLElement | null;
-      if (meta) {
-        meta.style.textAlign = 'right';
-        meta.style.flexShrink = '0';
-      }
-      const demo = clonedHeader.querySelector('.report-pdf-demographics') as HTMLElement | null;
-      if (demo) {
-        demo.style.display = 'grid';
-        demo.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-      }
-      headerWrap.appendChild(clonedHeader);
-    }
-
-    const bodyWrap = document.createElement('div');
-    bodyWrap.style.width = '756px';
-    bodyWrap.style.background = '#ffffff';
-
-    if (sourceBody) {
-      const outerRows = Array.from(sourceBody.children) as HTMLElement[];
-      for (const tr of outerRows) {
-        const td = tr.querySelector(':scope > td') as HTMLElement | null;
-        const sectionBlock = document.createElement('div');
-        sectionBlock.className = 'bg-white';
-        sectionBlock.style.paddingBottom = '16px';
-
-        const sourceNode = td || tr;
-        for (const child of Array.from(sourceNode.childNodes)) {
-          sectionBlock.appendChild(child.cloneNode(true));
+      const pdfStageStyle = document.createElement('style');
+      pdfStageStyle.textContent = `
+        .labwise-pdf-offscreen,
+        .labwise-pdf-offscreen * {
+          font-family: "Segoe UI", Tahoma, Arial, sans-serif !important;
         }
-        bodyWrap.appendChild(sectionBlock);
+        .labwise-pdf-offscreen .font-mono {
+          font-family: "Segoe UI", Arial, sans-serif !important;
+          font-variant-numeric: tabular-nums !important;
+        }
+        .labwise-pdf-offscreen .report-pdf-badge {
+          display: inline-block !important;
+          line-height: 1.2 !important;
+          padding: 2px 7px 4px 7px !important;
+          vertical-align: middle !important;
+        }
+        .labwise-pdf-offscreen .report-pdf-result-pill {
+          display: inline-block !important;
+          line-height: 1.25 !important;
+          padding: 2px 8px 4px 8px !important;
+          vertical-align: middle !important;
+        }
+      `;
+      offscreenStage.appendChild(pdfStageStyle);
+
+      const headerWrap = document.createElement('div');
+      headerWrap.style.width = '756px';
+      headerWrap.style.background = '#ffffff';
+      if (sourceHeader) {
+        const clonedHeader = sourceHeader.cloneNode(true) as HTMLElement;
+        const masthead = clonedHeader.querySelector('.report-pdf-masthead') as HTMLElement | null;
+        if (masthead) {
+          masthead.style.display = 'flex';
+          masthead.style.flexDirection = 'row';
+          masthead.style.justifyContent = 'space-between';
+          masthead.style.alignItems = 'flex-start';
+        }
+        const meta = clonedHeader.querySelector('.report-pdf-masthead-meta') as HTMLElement | null;
+        if (meta) {
+          meta.style.textAlign = 'right';
+          meta.style.flexShrink = '0';
+        }
+        const demo = clonedHeader.querySelector('.report-pdf-demographics') as HTMLElement | null;
+        if (demo) {
+          demo.style.display = 'grid';
+          demo.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+        }
+        headerWrap.appendChild(clonedHeader);
       }
-    } else {
-      bodyWrap.appendChild(element.cloneNode(true));
+
+      const bodyWrap = document.createElement('div');
+      bodyWrap.style.width = '756px';
+      bodyWrap.style.background = '#ffffff';
+
+      if (sourceBody) {
+        const outerRows = Array.from(sourceBody.children) as HTMLElement[];
+        for (const tr of outerRows) {
+          const td = tr.querySelector(':scope > td') as HTMLElement | null;
+          const sectionBlock = document.createElement('div');
+          sectionBlock.className = 'bg-white';
+          sectionBlock.style.paddingBottom = '16px';
+
+          const sourceNode = td || tr;
+          for (const child of Array.from(sourceNode.childNodes)) {
+            sectionBlock.appendChild(child.cloneNode(true));
+          }
+          bodyWrap.appendChild(sectionBlock);
+        }
+      } else {
+        bodyWrap.appendChild(element.cloneNode(true));
+      }
+
+      offscreenStage.appendChild(headerWrap);
+      offscreenStage.appendChild(bodyWrap);
+      document.body.appendChild(offscreenStage);
+
+      const headerCanvas = sourceHeader
+        ? await html2canvas(headerWrap, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#ffffff',
+          })
+        : null;
+
+      const headerHeightMm = headerCanvas
+        ? (headerCanvas.height * contentWidthMm) / headerCanvas.width
+        : 0;
+      const headerImgData = headerCanvas ? headerCanvas.toDataURL('image/png') : null;
+
+      const bodyRect = bodyWrap.getBoundingClientRect();
+      const mmPerPx = contentWidthMm / (bodyRect.width || 756);
+      const headerBodyGapMm = headerCanvas ? 3 : 0;
+      const availableBodyHeightMm =
+        pageHeightMm - marginTopMm - marginBottomMm - headerHeightMm - headerBodyGapMm;
+      const maxSlicePx = Math.max(120, Math.floor(availableBodyHeightMm / mmPerPx));
+
+      const atoms = collectSafePdfAtoms(bodyWrap);
+      const pageSlices = paginateAtoms(atoms, bodyRect.height, maxSlicePx);
+
+      const bodyCanvas = await html2canvas(bodyWrap, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+      });
+      const canvasScaleY = bodyCanvas.height / (bodyRect.height || 1);
+
+      renderedSheets.push({
+        headerImgData,
+        headerHeightMm,
+        headerBodyGapMm,
+        bodyCanvas,
+        canvasScaleY,
+        pageSlices,
+      });
+    } finally {
+      if (offscreenStage) {
+        offscreenStage.remove();
+      }
     }
+  }
 
-    offscreenStage.appendChild(headerWrap);
-    offscreenStage.appendChild(bodyWrap);
-    document.body.appendChild(offscreenStage);
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
 
-    const pageWidthMm = 210;
-    const pageHeightMm = 297;
-    const marginXMm = 10;
-    const marginTopMm = 10;
-    const marginBottomMm = 12;
-    const contentWidthMm = pageWidthMm - marginXMm * 2;
+  const totalPages = renderedSheets.reduce((sum, s) => sum + s.pageSlices.length, 0);
+  let globalPageIdx = 0;
 
-    const headerCanvas = sourceHeader
-      ? await html2canvas(headerWrap, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-        })
-      : null;
+  for (const sheet of renderedSheets) {
+    const {
+      headerImgData,
+      headerHeightMm,
+      headerBodyGapMm,
+      bodyCanvas,
+      canvasScaleY,
+      pageSlices,
+    } = sheet;
 
-    const headerHeightMm = headerCanvas
-      ? (headerCanvas.height * contentWidthMm) / headerCanvas.width
-      : 0;
-    const headerImgData = headerCanvas ? headerCanvas.toDataURL('image/png') : null;
-
-    const bodyRect = bodyWrap.getBoundingClientRect();
-    const mmPerPx = contentWidthMm / (bodyRect.width || 756);
-    const headerBodyGapMm = headerCanvas ? 3 : 0;
-    const availableBodyHeightMm =
-      pageHeightMm - marginTopMm - marginBottomMm - headerHeightMm - headerBodyGapMm;
-    const maxSlicePx = Math.max(120, Math.floor(availableBodyHeightMm / mmPerPx));
-
-    const atoms = collectSafePdfAtoms(bodyWrap);
-    const pageSlices = paginateAtoms(atoms, bodyRect.height, maxSlicePx);
-
-    const bodyCanvas = await html2canvas(bodyWrap, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      backgroundColor: '#ffffff',
-    });
-    const canvasScaleY = bodyCanvas.height / (bodyRect.height || 1);
-
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
-
-    const totalPages = pageSlices.length;
-
-    pageSlices.forEach((slice, pageIdx) => {
-      if (pageIdx > 0) {
+    for (const slice of pageSlices) {
+      if (globalPageIdx > 0) {
         pdf.addPage();
       }
 
@@ -326,21 +360,18 @@ export async function generateReportPdfBlob({
       pdf.setFontSize(8);
       pdf.setTextColor(120, 130, 145);
       pdf.text(
-        `Order: ${orderNumber}   |   Page ${pageIdx + 1} of ${totalPages}`,
+        `Order: ${orderNumber}   |   Page ${globalPageIdx + 1} of ${totalPages}`,
         pageWidthMm / 2,
         pageHeightMm - 5,
         { align: 'center' }
       );
-    });
-
-    const filename = buildSafeReportPdfFilename(orderNumber, patientName);
-    const blob = pdf.output('blob');
-    return { blob, filename, pageCount: totalPages };
-  } finally {
-    if (offscreenStage) {
-      offscreenStage.remove();
+      globalPageIdx += 1;
     }
   }
+
+  const filename = buildSafeReportPdfFilename(orderNumber, patientName);
+  const blob = pdf.output('blob');
+  return { blob, filename, pageCount: totalPages };
 }
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {

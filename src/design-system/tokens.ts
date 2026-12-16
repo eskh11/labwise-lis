@@ -31,38 +31,48 @@ export const colors = {
 } as const;
 
 export const lightColors = {
-  // Base Canvas & Surfaces (Apple macOS Light Glass Mode)
-  canvas: "#E8EEF5",
-  surface: "rgba(255, 255, 255, 0.65)",
-  surfaceBorder: "rgba(255, 255, 255, 0.85)",
-  card: "rgba(255, 255, 255, 0.82)",
-  cardBorder: "rgba(255, 255, 255, 0.95)",
-  cardHover: "rgba(255, 255, 255, 0.95)",
-  pill: "rgba(0, 0, 0, 0.04)",
+  // Base Canvas & Surfaces (Vora SaaS Admin Design System × LabWise)
+  canvas: "#F4F4F4",
+  surface: "#FFFFFF",
+  surfaceBorder: "#EEEEEE",
+  card: "#FFFFFF",
+  cardHeader: "#FEFEFE",
+  cardBorder: "#F0F0F0",
+  cardHover: "#FFFFFF",
+  pill: "#F4F4F4",
 
   // Borders
-  borderSubtle: "rgba(0, 0, 0, 0.06)",
-  borderHover: "rgba(0, 0, 0, 0.12)",
-  borderFocus: "#2563EB",
+  borderSubtle: "#EEEEEE",
+  borderRow: "#F0F0F0",
+  borderInput: "#EAEAEA",
+  borderHover: "rgba(41, 83, 232, 0.35)",
+  borderFocus: "#2953E8",
 
   // Typography
-  textPrimary: "#1E293B",     // slate-900 / dark graphite
-  textSecondary: "#64748B",   // slate-500
-  textMuted: "#94A3B8",       // slate-400
+  textPrimary: "#0F0F0F",     // Hero KPI & High-contrast Ink
+  textLogo: "#3E486B",        // Wordmark Ink
+  textSecondary: "#404040",   // Subheadings & Labels
+  textTab: "#656565",         // Tab Labels
+  textMeta: "#858585",        // Secondary Meta
+  textMuted: "#9B9B9B",       // Sidebar Inactive & Muted
 
-  // Brand & Medical Accents (from reference image)
-  brandBlue: "#2563EB",       // Active pill background
-  brandBlueDark: "#1D4ED8",
-  accentEmerald: "#10B981",
-  accentAmber: "#F59E0B",
-  accentRose: "#EF4444",
-  accentCyan: "#06B6D4",
-  accentPurple: "#8B5CF6",
+  // Brand & Medical Accents (Vora Cobalt + Navy + Semantic Pills)
+  brandBlue: "#2953E8",       // Primary CTA, Active Cobalt Bar & Links
+  brandBlueHover: "#1F43C3",  // Hover State
+  brandBlueDark: "#09268A",   // Deep Navy Dark Feature Cards
+  accentEmerald: "#379941",   // Verified / Normal Text (#54D969 dot, #E2FFE7 bg)
+  accentSlate: "#0F172A",     // Structural Dark Accents
+  accentRose: "#FF4C41",      // Critical Alerts (#FFEBEB bg)
+  accentAmber: "#D2843C",     // Pending / Borderline (#FFF2EB bg, #FFAB2D dot)
+  accentCyan: "#29D1E8",      // Telemetry & Secondary Charts
+  accentPurple: "#9F65FF",    // Analyzers / Molecular
+  accentBlueSoft: "#EEF2FF",  // Primary Light Tint
+  accentIconTint: "#ECF0FF",  // KPI Icon Container Tint
 
-  // macOS Window Traffic Lights
-  trafficRed: "#FF5F56",
-  trafficYellow: "#FFBD2E",
-  trafficGreen: "#27C93F",
+  // Minimal Window Controls
+  trafficRed: "#FF4C41",
+  trafficYellow: "#FFAB2D",
+  trafficGreen: "#54D969",
 } as const;
 
 export const radii = {
@@ -84,11 +94,12 @@ export const shadows = {
 } as const;
 
 export const lightShadows = {
-  glass: "0 20px 48px -10px rgba(30, 58, 90, 0.12), 0 1px 3px rgba(0, 0, 0, 0.04)",
-  card: "0 4px 20px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02)",
-  cardHover: "0 14px 34px -6px rgba(30, 60, 100, 0.12)",
-  brandBlue: "0 6px 18px rgba(37, 99, 235, 0.35)",
-  drawer: "-20px 0 60px rgba(0, 0, 0, 0.12)",
+  glass: "0 12px 23px rgba(62, 73, 84, 0.04)",
+  card: "0 12px 23px rgba(62, 73, 84, 0.04)",
+  cardHover: "0 16px 32px rgba(41, 83, 232, 0.08), 0 4px 10px rgba(62, 73, 84, 0.04)",
+  brandBlue: "0 4px 25px rgba(67, 220, 128, 0.18)",
+  sidebar: "18px 4px 35px rgba(0, 0, 0, 0.02)",
+  drawer: "-16px 0 40px rgba(15, 23, 42, 0.08)",
 } as const;
 
 export const glass = {

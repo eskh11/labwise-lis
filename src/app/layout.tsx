@@ -29,7 +29,15 @@ export default async function RootLayout({
 
   return (
     <html lang="en" dir="ltr" className="light">
-      <body className="light-mode-canvas min-h-screen text-slate-800 antialiased font-sans">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Fredoka+One&family=Poppins:wght@300;400;500;600;700&display=swap"
+        />
+      </head>
+      <body className="light-mode-canvas min-h-screen text-[#0F0F0F] antialiased font-sans">
         <AuthProvider initialUser={initialUser} isInternalPdfRender={isInternalPdfRender}>
           {!isInternalPdfRender && <GlobalShortcuts />}
           <AppShell isInternalPdfRender={isInternalPdfRender}>{children}</AppShell>

@@ -1,8 +1,8 @@
-# LabWise LIS — El-Obour Hospital Laboratory Information System (`v1.1.0`)
+# LabWise LIS — El-Obour Hospital Laboratory Information System (`v1.2`)
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-v1.1.0-2563EB?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v1.2-2563EB?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-14.2-black?style=for-the-badge&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=for-the-badge&logo=typescript)
 ![Prisma](https://img.shields.io/badge/Prisma-5.22-2D3748?style=for-the-badge&logo=prisma)
@@ -70,7 +70,7 @@ winget install --id Google.Chrome -e --source winget --accept-package-agreements
    git clone https://github.com/eskh11/labwise-lis.git C:\LabWise
    cd C:\LabWise
    ```
-   *(Or download directly as ZIP from https://github.com/eskh11/labwise-lis/archive/refs/tags/v1.1.0.zip if Git is not installed yet.)*
+   *(Or download directly as ZIP from https://github.com/eskh11/labwise-lis/archive/refs/tags/v1.2.zip if Git is not installed yet.)*
 
 2. Double-click **`Install-LabWise.bat`** inside `C:\LabWise` *(or run `powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1`)*.
    - Automatically verifies **Node.js** & **Chrome/Edge**.
@@ -193,4 +193,4 @@ Then start normally with `Start-LabWise-HTTPS.bat` or `Start-LabWise.bat` (your 
 
 ---
 
-**Release:** `v1.1.0` • Built with Next.js 14, React 18, TypeScript, Tailwind CSS, Prisma & SQLite.
+**Release:** `v1.2` • Built with Next.js 14, React 18, TypeScript, Tailwind CSS, Prisma & SQLite.

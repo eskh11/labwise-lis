@@ -107,7 +107,7 @@ export default function RealLabStoolForm({
                     const nv = e.target.value;
                     onUpdateField(test, nv, isAbnormalStoolValue(code, nv) ? 'high' : 'normal');
                   }}
-                  className="flex-1 px-2.5 py-1 text-xs font-bold border border-slate-300 rounded-xl bg-white"
+                  className="flex-1 px-2.5 py-1 text-xs font-bold text-center border border-slate-300 rounded-xl bg-white"
                 />
                 <button
                   type="button"
@@ -152,7 +152,7 @@ export default function RealLabStoolForm({
                 <button
                   type="button"
                   onClick={() => onUpdateField(test, 'Over 100', 'high')}
-                  className="text-[10px] px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold"
+                  className="text-[10px] px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold cursor-pointer"
                 >
                   Over
                 </button>
@@ -167,10 +167,10 @@ export default function RealLabStoolForm({
     return (
       <div
         key={test.id}
-        className="grid grid-cols-12 items-center gap-2 py-1.5 border-b border-slate-100 last:border-b-0"
+        className="grid grid-cols-12 items-center gap-2 py-1.5 border-b border-slate-200 last:border-b-0"
       >
         <div className="col-span-5 min-w-0">
-          <div className={`text-xs font-bold truncate ${isAbnormal ? 'text-rose-700' : 'text-slate-800'}`}>
+          <div className={`text-xs font-bold truncate ${isAbnormal ? 'text-rose-700' : 'text-slate-900'}`}>
             {test.name}
           </div>
           {test.nameAr && (
@@ -186,10 +186,10 @@ export default function RealLabStoolForm({
               onChangeValue={(nv) =>
                 onUpdateField(test, nv, isAbnormalStoolValue(code, nv) ? 'high' : 'normal')
               }
-              className={`semantic-field w-full px-2.5 py-1.5 text-xs font-semibold border rounded-xl transition-colors ${
+              className={`semantic-field w-full py-1.5 text-xs font-semibold text-center border rounded-xl transition-colors ${
                 isAbnormal
                   ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-400'
-                  : 'border-slate-300 bg-white text-slate-800 focus:ring-emerald-500'
+                  : 'border-slate-300 bg-white text-slate-900 focus:ring-blue-500'
               }`}
             />
           ) : (
@@ -209,10 +209,10 @@ export default function RealLabStoolForm({
   };
 
   return (
-    <div className="p-4 sm:p-5 space-y-4 bg-emerald-50/25">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2 text-xs text-emerald-900">
+    <div className="p-4 sm:p-5 space-y-4 bg-slate-50/50">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700">
         <div className="flex items-center gap-2 font-semibold">
-          <Microscope className="w-4 h-4 text-emerald-700 shrink-0" />
+          <Microscope className="w-4 h-4 text-slate-600 shrink-0" />
           <span>
             نموذج RealLab لفحص البراز: مرر عجلة الماوس على أي قائمة للتبديل السريع بين الخيارات.
           </span>
@@ -220,7 +220,7 @@ export default function RealLabStoolForm({
         <button
           type="button"
           onClick={onResetDefaults}
-          className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+          className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-1 shrink-0 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>تعبئة القيم الطبيعية</span>
@@ -228,16 +228,16 @@ export default function RealLabStoolForm({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-emerald-200/80 shadow-2xs p-3.5">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 border-b border-emerald-100 pb-1.5 mb-2 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3.5">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-1.5 mb-2 flex items-center justify-between">
             <span>Physical Examination</span>
             <span className="font-arabic text-slate-500 font-semibold">الفحص الفيزيائي</span>
           </div>
           <div>{PHYSICAL_STOOL_CODES.map((c) => renderRow(c))}</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-teal-200/80 shadow-2xs p-3.5">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-teal-800 border-b border-teal-100 pb-1.5 mb-2 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3.5">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-1.5 mb-2 flex items-center justify-between">
             <span>Microscopic Examination</span>
             <span className="font-arabic text-slate-500 font-semibold">الفحص الميكروسكوبي</span>
           </div>

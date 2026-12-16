@@ -120,8 +120,8 @@ export default function AnalyzerClientHub({
 
   return (
     <div className="space-y-4">
-      {/* Step Navigation Bar matching the 6-step LIS workflow */}
-      <div className="rounded-xl bg-gradient-to-r from-[#0b4c8c] to-[#135c9e] p-2 shadow-md flex flex-wrap items-center justify-between gap-2">
+      {/* Step Navigation Bar matching the 6-step LIS workflow (Vora Design System) */}
+      <div className="rounded-[20px] bg-white border border-[#F0F0F0] p-2.5 shadow-vora-card flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -131,22 +131,20 @@ export default function AnalyzerClientHub({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-white text-[#0b4c8c] shadow-sm'
-                    : 'text-sky-100 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#2953E8] text-white shadow-brand-blue'
+                    : 'text-[#656565] hover:bg-[#F8F9FC] hover:text-[#2953E8]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                       active
-                        ? tab.id === 'status'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-sky-100 text-sky-900'
-                        : 'bg-white/20 text-white'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#EEF2FF] text-[#2953E8]'
                     }`}
                   >
                     {tab.badge}
@@ -159,15 +157,15 @@ export default function AnalyzerClientHub({
 
         <div className="flex items-center gap-2 pr-1">
           <span
-            className={`text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5 ${
+            className={`text-[11px] font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 ${
               activeListeners > 0
-                ? 'bg-emerald-400/20 text-emerald-100 border border-emerald-300/30'
-                : 'bg-white/10 text-sky-100 border border-white/20'
+                ? 'bg-[#E2FFE7] text-[#379941]'
+                : 'bg-[#F4F4F4] text-[#656565]'
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                activeListeners > 0 ? 'bg-emerald-300 animate-pulse' : 'bg-amber-300'
+                activeListeners > 0 ? 'bg-[#54D969]' : 'bg-[#9B9B9B]'
               }`}
             />
             <span>

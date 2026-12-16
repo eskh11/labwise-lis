@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { LayoutGroup, motion } from 'framer-motion';
-import { MotionModal, springBouncy, springSmooth } from '@/components/ui/Motion';
+import { MotionModal, springSmooth } from '@/components/ui/Motion';
 import { X } from 'lucide-react';
 
 interface Transaction {
@@ -182,134 +182,115 @@ export default function InventoryClient({ initialItems }: Props) {
   };
 
   const getExpiryStatus = (dateStr?: string | null) => {
-    if (!dateStr) return { label: 'No Expiry', color: 'bg-slate-100 text-slate-700' };
+    if (!dateStr) return { label: 'No Expiry', color: 'bg-[#F4F4F4] text-[#656565]' };
     const date = new Date(dateStr);
     if (date <= now) {
-      return { label: 'Expired', color: 'bg-red-100 text-red-700 border border-red-300' };
+      return { label: 'Expired', color: 'bg-[#FFEBEB] text-[#FF4C41]' };
     }
     if (date <= in30Days) {
-      return { label: 'Expiring Soon', color: 'bg-amber-100 text-amber-800 border border-amber-300' };
+      return { label: 'Expiring Soon', color: 'bg-[#FFF2EB] text-[#D2843C]' };
     }
     return {
       label: new Date(dateStr).toLocaleDateString('en-GB'),
-      color: 'bg-emerald-50 text-emerald-700',
+      color: 'bg-[#E2FFE7] text-[#379941]',
     };
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="ds-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#2953E8] text-white flex items-center justify-center font-bold text-lg shadow-brand-blue">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
               </svg>
             </div>
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Inventory & Reagents Management</h1>
-              <p className="text-xs sm:text-sm text-slate-500">إدارة المستودع والمحاليل والمستهلكات المعملية</p>
+              <h1 className="text-xl sm:text-2xl font-semibold text-[#0F0F0F]">Inventory &amp; Reagents Management</h1>
+              <p className="text-xs sm:text-sm text-[#858585]">إدارة المستودع والمحاليل والمستهلكات المعملية</p>
             </div>
           </div>
         </div>
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <motion.button
+          <button
             type="button"
-            whileHover={{ scale: 1.03, y: -1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={springBouncy}
             onClick={() => setShowAddModal(true)}
-            className="w-full md:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium text-sm shadow transition-colors whitespace-nowrap cursor-pointer"
+            className="ds-btn-primary w-full md:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2 rounded-full font-semibold text-sm whitespace-nowrap cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
             </svg>
             Add Reagent / Consumable
-          </motion.button>
+          </button>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
-        <motion.div
-          whileHover={{ y: -2, scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          transition={springBouncy}
+        <div
           onClick={() => {
             setSelectedCategory('all');
             setStatusFilter('all');
           }}
-          className="cursor-pointer bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-teal-400 transition-colors"
+          className="ds-card-interactive cursor-pointer p-4"
         >
           <div className="text-xs font-semibold text-slate-500 uppercase">Total Items (الأصناف)</div>
           <div className="mt-2 text-2xl font-bold text-slate-900">{totalItemsCount}</div>
           <div className="text-xs text-slate-400 mt-1">Reagents & Supplies</div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          whileHover={{ y: -2, scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          transition={springBouncy}
+        <div
           onClick={() => setStatusFilter(statusFilter === 'low_stock' ? 'all' : 'low_stock')}
-          className={`cursor-pointer p-4 rounded-xl border shadow-sm transition-colors ${
+          className={`cursor-pointer p-4 rounded-2xl border transition-all ${
             statusFilter === 'low_stock'
-              ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-300'
-              : 'bg-white border-slate-200 hover:border-amber-300'
+              ? 'bg-blue-50/70 border-blue-500 ring-2 ring-blue-500/20 shadow-minimal-hover'
+              : 'ds-card-interactive'
           }`}
         >
-          <div className="text-xs font-semibold text-amber-700 uppercase">Low Stock (نواقص)</div>
-          <div className="mt-2 text-2xl font-bold text-amber-600">{lowStockCount}</div>
-          <div className="text-xs text-amber-600/80 mt-1">Below minimum threshold</div>
-        </motion.div>
+          <div className="text-xs font-semibold text-slate-700 uppercase">Low Stock (نواقص)</div>
+          <div className="mt-2 text-2xl font-bold text-blue-700">{lowStockCount}</div>
+          <div className="text-xs text-slate-500 mt-1">Below minimum threshold</div>
+        </div>
 
-        <motion.div
-          whileHover={{ y: -2, scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          transition={springBouncy}
+        <div
           onClick={() => setStatusFilter(statusFilter === 'expiring' ? 'all' : 'expiring')}
-          className={`cursor-pointer p-4 rounded-xl border shadow-sm transition-colors ${
+          className={`cursor-pointer p-4 rounded-2xl border transition-all ${
             statusFilter === 'expiring'
-              ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300'
-              : 'bg-white border-slate-200 hover:border-orange-300'
+              ? 'bg-blue-50/70 border-blue-500 ring-2 ring-blue-500/20 shadow-minimal-hover'
+              : 'ds-card-interactive'
           }`}
         >
-          <div className="text-xs font-semibold text-orange-700 uppercase">Expiring &lt;30d (قرب انتهاء)</div>
-          <div className="mt-2 text-2xl font-bold text-orange-600">{expiringCount}</div>
-          <div className="text-xs text-orange-600/80 mt-1">Requires rotation/usage</div>
-        </motion.div>
+          <div className="text-xs font-semibold text-slate-700 uppercase">Expiring &lt;30d (قرب انتهاء)</div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">{expiringCount}</div>
+          <div className="text-xs text-slate-500 mt-1">Requires rotation/usage</div>
+        </div>
 
-        <motion.div
-          whileHover={{ y: -2, scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          transition={springBouncy}
+        <div
           onClick={() => setStatusFilter(statusFilter === 'expired' ? 'all' : 'expired')}
-          className={`cursor-pointer p-4 rounded-xl border shadow-sm transition-colors ${
+          className={`cursor-pointer p-4 rounded-2xl border transition-all ${
             statusFilter === 'expired'
-              ? 'bg-red-50 border-red-400 ring-2 ring-red-300'
-              : 'bg-white border-slate-200 hover:border-red-300'
+              ? 'bg-rose-50 border-rose-500 ring-2 ring-rose-500/20 shadow-minimal-hover'
+              : 'ds-card-interactive hover:border-rose-300'
           }`}
         >
-          <div className="text-xs font-semibold text-red-700 uppercase">Expired (منتهي الصلاحية)</div>
-          <div className="mt-2 text-2xl font-bold text-red-600">{expiredCount}</div>
-          <div className="text-xs text-red-600/80 mt-1">Must be discarded</div>
-        </motion.div>
+          <div className="text-xs font-semibold text-rose-700 uppercase">Expired (منتهي الصلاحية)</div>
+          <div className="mt-2 text-2xl font-bold text-rose-600">{expiredCount}</div>
+          <div className="text-xs text-rose-600/80 mt-1">Must be discarded</div>
+        </div>
 
-        <motion.div
-          whileHover={{ y: -2, scale: 1.01 }}
-          transition={springSmooth}
-          className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"
-        >
-          <div className="text-xs font-semibold text-teal-700 uppercase">Inventory Value (القيمة)</div>
-          <div className="mt-2 text-2xl font-bold text-teal-700">
+        <div className="ds-card-interactive p-4">
+          <div className="text-xs font-semibold text-blue-600 uppercase">Inventory Value (القيمة)</div>
+          <div className="mt-2 text-2xl font-bold text-blue-700">
             {totalValuation.toLocaleString()} <span className="text-sm font-normal">EGP</span>
           </div>
           <div className="text-xs text-slate-400 mt-1">Current on-shelf valuation</div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Filters & Search Toolbar */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm space-y-4">
+      <div className="ds-card p-3.5 sm:p-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Category Tabs */}
           <LayoutGroup id="inventory-category-tabs">
@@ -325,20 +306,20 @@ export default function InventoryClient({ initialItems }: Props) {
                   <motion.button
                     key={tab.id}
                     type="button"
-                    whileTap={{ scale: 0.95 }}
-                    transition={springBouncy}
+                    whileTap={{ scale: 0.98 }}
+                    transition={springSmooth}
                     onClick={() => setSelectedCategory(tab.id)}
-                    className={`relative min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`relative min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'text-white keep-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="inventory-category-pill"
-                        transition={springBouncy}
-                        className="absolute inset-0 rounded-lg brand-blue-pill shadow-sm"
+                        transition={springSmooth}
+                        className="absolute inset-0 rounded-xl brand-blue-pill shadow-sm"
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
@@ -355,7 +336,7 @@ export default function InventoryClient({ initialItems }: Props) {
               placeholder="Search by name, lot #, supplier..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full min-h-[44px] pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full min-h-[44px] pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-base sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
             <svg
               className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
@@ -369,12 +350,12 @@ export default function InventoryClient({ initialItems }: Props) {
         </div>
 
         {statusFilter !== 'all' && (
-          <div className="flex flex-wrap items-center gap-2 text-xs bg-slate-50 p-2.5 rounded-lg text-slate-700">
+          <div className="flex flex-wrap items-center gap-2 text-xs bg-slate-50 p-2.5 rounded-xl text-slate-700 border border-slate-200">
             <span>Filtering by status: <strong>{statusFilter.replace('_', ' ').toUpperCase()}</strong></span>
             <button
               type="button"
               onClick={() => setStatusFilter('all')}
-              className="min-h-[34px] px-2.5 py-1 rounded bg-white border border-slate-200 text-teal-600 hover:bg-slate-100 font-semibold ml-auto whitespace-nowrap cursor-pointer"
+              className="ds-btn-secondary min-h-[34px] px-2.5 py-1 rounded-lg text-blue-600 font-semibold ml-auto whitespace-nowrap cursor-pointer"
             >
               Clear Filter
             </button>
@@ -383,7 +364,7 @@ export default function InventoryClient({ initialItems }: Props) {
       </div>
 
       {/* Main Table (Desktop xl+) & Cards (< xl) */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="ds-card overflow-hidden">
         {/* Mobile & Tablet Reagent Cards (< xl) */}
         <div className="xl:hidden p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/40">
           {filteredItems.length === 0 ? (
@@ -395,7 +376,7 @@ export default function InventoryClient({ initialItems }: Props) {
               const isLow = item.quantity <= item.minStock;
               const expiryInfo = getExpiryStatus(item.expiryDate);
               return (
-                <div key={item.id} className="rounded-2xl p-4 bg-white border border-slate-200/90 flex flex-col justify-between gap-3 shadow-2xs">
+                <div key={item.id} className="ds-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3">
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
@@ -404,15 +385,15 @@ export default function InventoryClient({ initialItems }: Props) {
                           {item.supplier || 'Standard Supplier'} • {item.unit}
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold capitalize bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shrink-0">
+                      <span className="px-2 py-0.5 rounded-lg text-[11px] font-semibold capitalize bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap shrink-0">
                         {item.category}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className={`font-bold whitespace-nowrap ${isLow ? 'text-red-600' : 'text-slate-900'}`}>
+                      <span className={`font-bold whitespace-nowrap ${isLow ? 'text-rose-600' : 'text-slate-900'}`}>
                         الرصيد: {item.quantity} / min {item.minStock}
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-medium whitespace-nowrap ${expiryInfo.color}`}>
+                      <span className={`px-2 py-0.5 rounded-lg text-[11px] font-medium whitespace-nowrap ${expiryInfo.color}`}>
                         {expiryInfo.label}
                       </span>
                     </div>
@@ -424,7 +405,7 @@ export default function InventoryClient({ initialItems }: Props) {
                         setSelectedItem(item);
                         setShowAdjustModal(true);
                       }}
-                      className="min-h-[44px] px-2 bg-teal-50 text-teal-700 border border-teal-200 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap"
+                      className="ds-btn-blue-soft min-h-[44px] px-2 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
                       تعديل الرصيد (Adjust)
                     </button>
@@ -434,7 +415,7 @@ export default function InventoryClient({ initialItems }: Props) {
                         setSelectedItem(item);
                         setShowHistoryModal(true);
                       }}
-                      className="min-h-[44px] px-2 bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap"
+                      className="ds-btn-secondary min-h-[44px] px-2 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
                       السجل (Logs)
                     </button>
@@ -447,7 +428,7 @@ export default function InventoryClient({ initialItems }: Props) {
 
         <div className="hidden xl:block overflow-x-auto">
           <table className="w-full min-w-[840px] text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+            <thead className="bg-[#FEFEFE] text-[11px] uppercase font-semibold text-[#858585] border-b border-[#F0F0F0]">
               <tr>
                 <th className="px-4 py-3">Item Details (الصنف)</th>
                 <th className="px-4 py-3">Category</th>
@@ -458,7 +439,7 @@ export default function InventoryClient({ initialItems }: Props) {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {filteredItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
@@ -471,7 +452,7 @@ export default function InventoryClient({ initialItems }: Props) {
                   const expiryInfo = getExpiryStatus(item.expiryDate);
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition">
+                    <tr key={item.id} className="ds-tr-interactive">
                       {/* Name & Supplier */}
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{item.name}</div>
@@ -489,7 +470,7 @@ export default function InventoryClient({ initialItems }: Props) {
                             item.category === 'reagent'
                               ? 'bg-blue-50 text-blue-700 border border-blue-200'
                               : item.category === 'control'
-                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                              ? 'bg-slate-100 text-slate-800 border border-slate-300'
                               : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           }`}
                         >
@@ -518,9 +499,9 @@ export default function InventoryClient({ initialItems }: Props) {
                           {/* Mini Progress Bar */}
                           <div className="w-24 bg-slate-100 h-1.5 rounded-full mt-1 overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${
-                                isLow ? 'bg-red-500' : 'bg-teal-500'
-                              }`}
+                                className={`h-full rounded-full ${
+                                  isLow ? 'bg-rose-500' : 'bg-blue-600'
+                                }`}
                               style={{
                                 width: `${Math.min(
                                   100,
@@ -549,34 +530,28 @@ export default function InventoryClient({ initialItems }: Props) {
                       {/* Actions */}
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
-                          <motion.button
+                          <button
                             type="button"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.94 }}
-                            transition={springBouncy}
                             onClick={() => {
                               setSelectedItem(item);
                               setShowAdjustModal(true);
                             }}
-                            className="min-h-[34px] px-3 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                            className="ds-btn-blue-soft min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer"
                             title="Stock In / Out"
                           >
                             Adjust
-                          </motion.button>
-                          <motion.button
+                          </button>
+                          <button
                             type="button"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.94 }}
-                            transition={springBouncy}
                             onClick={() => {
                               setSelectedItem(item);
                               setShowHistoryModal(true);
                             }}
-                            className="min-h-[34px] px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
+                            className="ds-btn-secondary min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer"
                             title="View Logs"
                           >
                             Logs
-                          </motion.button>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -596,17 +571,14 @@ export default function InventoryClient({ initialItems }: Props) {
       >
             <div className="p-4 bg-slate-900 text-white flex items-center justify-between gap-2">
               <h3 className="font-bold text-base keep-white text-white truncate">Add New Reagent or Consumable</h3>
-              <motion.button
+              <button
                 type="button"
                 aria-label="Close"
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
                 onClick={() => setShowAddModal(false)}
-                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" strokeWidth={2.2} />
-              </motion.button>
+              </button>
             </div>
             <form onSubmit={handleAddItem} className="p-4 sm:p-6 space-y-4 text-sm">
               <div>
@@ -619,7 +591,7 @@ export default function InventoryClient({ initialItems }: Props) {
                   value={newItem.name}
                   onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
                   placeholder="e.g. Cobas c pack Glucose HK or EDTA Tubes"
-                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -631,7 +603,7 @@ export default function InventoryClient({ initialItems }: Props) {
                   <select
                     value={newItem.category}
                     onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none bg-white"
                   >
                     <option value="reagent">Reagent (محلول فحص)</option>
                     <option value="control">Quality Control (كنترول)</option>
@@ -650,7 +622,7 @@ export default function InventoryClient({ initialItems }: Props) {
                     value={newItem.unit}
                     onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
                     placeholder="e.g. kit (500 tests), box, 20L"
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -665,7 +637,7 @@ export default function InventoryClient({ initialItems }: Props) {
                     step="0.1"
                     value={newItem.quantity}
                     onChange={(e) => setNewItem({ ...newItem, quantity: parseFloat(e.target.value) || 0 })}
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
@@ -678,7 +650,7 @@ export default function InventoryClient({ initialItems }: Props) {
                     step="0.1"
                     value={newItem.minStock}
                     onChange={(e) => setNewItem({ ...newItem, minStock: parseFloat(e.target.value) || 0 })}
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -693,7 +665,7 @@ export default function InventoryClient({ initialItems }: Props) {
                     value={newItem.lotNumber}
                     onChange={(e) => setNewItem({ ...newItem, lotNumber: e.target.value })}
                     placeholder="e.g. LOT-883912"
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
@@ -705,7 +677,7 @@ export default function InventoryClient({ initialItems }: Props) {
                     type="date"
                     value={newItem.expiryDate}
                     onChange={(e) => setNewItem({ ...newItem, expiryDate: e.target.value })}
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -720,7 +692,7 @@ export default function InventoryClient({ initialItems }: Props) {
                     value={newItem.supplier}
                     onChange={(e) => setNewItem({ ...newItem, supplier: e.target.value })}
                     placeholder="Roche, Sysmex, BD..."
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
@@ -732,31 +704,25 @@ export default function InventoryClient({ initialItems }: Props) {
                     type="number"
                     value={newItem.unitCost}
                     onChange={(e) => setNewItem({ ...newItem, unitCost: parseFloat(e.target.value) || 0 })}
-                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-100">
-                <motion.button
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-200">
+                <button
                   type="button"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={springBouncy}
                   onClick={() => setShowAddModal(false)}
-                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 font-medium transition-colors whitespace-nowrap cursor-pointer"
+                  className="ds-btn-secondary min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl font-medium whitespace-nowrap cursor-pointer"
                 >
                   Cancel
-                </motion.button>
-                <motion.button
+                </button>
+                <button
                   type="submit"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={springBouncy}
-                  className="min-h-[44px] sm:min-h-[38px] px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium shadow transition-colors whitespace-nowrap cursor-pointer"
+                  className="ds-btn-primary min-h-[44px] sm:min-h-[38px] px-5 py-2 rounded-xl font-medium whitespace-nowrap cursor-pointer"
                 >
                   Save Item
-                </motion.button>
+                </button>
               </div>
             </form>
       </MotionModal>
@@ -769,22 +735,19 @@ export default function InventoryClient({ initialItems }: Props) {
       >
         {selectedItem && (
           <>
-            <div className="p-4 bg-teal-700 text-white flex items-center justify-between gap-2">
+            <div className="p-4 bg-slate-900 text-white flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="font-bold text-base keep-white text-white truncate">Adjust Stock: {selectedItem.name}</h3>
-                <p className="text-xs text-teal-100">Current Stock: {selectedItem.quantity} {selectedItem.unit}</p>
+                <p className="text-xs text-slate-300">Current Stock: {selectedItem.quantity} {selectedItem.unit}</p>
               </div>
-              <motion.button
+              <button
                 type="button"
                 aria-label="Close"
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
                 onClick={() => setShowAdjustModal(false)}
-                className="w-10 h-10 rounded-full hover:bg-white/10 text-teal-100 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" strokeWidth={2.2} />
-              </motion.button>
+              </button>
             </div>
             <form onSubmit={handleAdjustStock} className="p-4 sm:p-6 space-y-4 text-sm">
               <div>
@@ -794,7 +757,7 @@ export default function InventoryClient({ initialItems }: Props) {
                 <select
                   value={adjustForm.type}
                   onChange={(e) => setAdjustForm({ ...adjustForm, type: e.target.value })}
-                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none bg-white"
                 >
                   <option value="purchase">Stock In / Purchase (إضافة رصيد شحنة جديدة)</option>
                   <option value="consume">Daily Lab Consumption (صرف استهلاك معملي)</option>
@@ -816,7 +779,7 @@ export default function InventoryClient({ initialItems }: Props) {
                   onChange={(e) =>
                     setAdjustForm({ ...adjustForm, quantity: parseFloat(e.target.value) || 0 })
                   }
-                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
@@ -829,30 +792,24 @@ export default function InventoryClient({ initialItems }: Props) {
                   value={adjustForm.notes}
                   onChange={(e) => setAdjustForm({ ...adjustForm, notes: e.target.value })}
                   placeholder="e.g. Routine daily consumption or Invoice #1234"
-                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                 />
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-100">
-                <motion.button
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-200">
+                <button
                   type="button"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={springBouncy}
                   onClick={() => setShowAdjustModal(false)}
-                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 font-medium transition-colors whitespace-nowrap cursor-pointer"
+                  className="ds-btn-secondary min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl font-medium whitespace-nowrap cursor-pointer"
                 >
                   Cancel
-                </motion.button>
-                <motion.button
+                </button>
+                <button
                   type="submit"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={springBouncy}
-                  className="min-h-[44px] sm:min-h-[38px] px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium shadow transition-colors whitespace-nowrap cursor-pointer"
+                  className="ds-btn-primary min-h-[44px] sm:min-h-[38px] px-5 py-2 rounded-xl font-medium whitespace-nowrap cursor-pointer"
                 >
                   Confirm Adjustment
-                </motion.button>
+                </button>
               </div>
             </form>
           </>
@@ -872,17 +829,14 @@ export default function InventoryClient({ initialItems }: Props) {
                 <h3 className="font-bold text-base keep-white text-white truncate">Transaction Log: {selectedItem.name}</h3>
                 <p className="text-xs text-slate-400">History of stock receipts and consumptions</p>
               </div>
-              <motion.button
+              <button
                 type="button"
                 aria-label="Close"
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
                 onClick={() => setShowHistoryModal(false)}
-                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" strokeWidth={2.2} />
-              </motion.button>
+              </button>
             </div>
             <div className="p-4 sm:p-6 flex-1 min-h-0 max-h-[55dvh] overflow-y-auto">
               {(!selectedItem.transactions || selectedItem.transactions.length === 0) ? (
@@ -926,17 +880,14 @@ export default function InventoryClient({ initialItems }: Props) {
                 </div>
               )}
             </div>
-            <div className="p-4 bg-slate-50 border-t border-slate-100 text-right shrink-0">
-              <motion.button
+            <div className="p-4 bg-slate-50 border-t border-slate-200 text-right shrink-0">
+              <button
                 type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.95 }}
-                transition={springBouncy}
                 onClick={() => setShowHistoryModal(false)}
-                className="min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-medium transition-colors cursor-pointer"
+                className="ds-btn-secondary min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl text-sm font-medium cursor-pointer"
               >
                 Close
-              </motion.button>
+              </button>
             </div>
           </>
         )}

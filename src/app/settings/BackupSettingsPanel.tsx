@@ -630,63 +630,63 @@ export default function BackupSettingsPanel({
 
       {/* Summary Health Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5 min-w-0">
-          <div className="text-xs font-semibold text-slate-500 flex items-center justify-between gap-2">
+        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-1.5 min-w-0">
+          <div className="text-xs font-medium text-[#858585] flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 truncate">
-              <HardDrive className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={2} />
+              <HardDrive className="w-3.5 h-3.5 text-[#404040] shrink-0" strokeWidth={2} />
               <span className="truncate">قاعدة البيانات المحلية</span>
             </span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono whitespace-nowrap shrink-0">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F4F4F4] text-[#656565] font-mono whitespace-nowrap shrink-0">
               SQLite
             </span>
           </div>
-          <div className="text-xl font-bold text-slate-900 font-mono" dir="ltr">
+          <div className="text-xl font-bold text-[#0F0F0F] font-mono" dir="ltr">
             {formatBytes(status?.database.sizeBytes || 0)}
           </div>
-          <div className="text-[11px] text-slate-500 truncate" dir="ltr">
+          <div className="text-[11px] text-[#858585] truncate" dir="ltr">
             {status?.database.pathLabel} • {status?.database.totalBackupFiles || 0} نسخة محفوظة
           </div>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5 min-w-0">
-          <div className="text-xs font-semibold text-slate-500 flex items-center justify-between gap-2">
+        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-1.5 min-w-0">
+          <div className="text-xs font-medium text-[#858585] flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 truncate">
-              <Clock className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={2} />
+              <Clock className="w-3.5 h-3.5 text-[#404040] shrink-0" strokeWidth={2} />
               <span className="truncate">نظام النسخ الحالي</span>
             </span>
             <span
-              className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
+              className={`text-[11px] px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
                 status?.schedule.mode === 'manual'
-                  ? 'bg-slate-100 text-slate-700'
-                  : 'bg-sky-50 text-sky-700 border border-sky-200'
+                  ? 'bg-[#EEF2FF] text-[#2953E8]'
+                  : 'bg-[#E8FAFC] text-[#379981]'
               }`}
             >
               {scheduleLabel(status?.schedule.mode || 'manual')}
             </span>
           </div>
-          <div className="text-sm font-bold text-slate-900">
+          <div className="text-sm font-bold text-[#0F0F0F]">
             آخر نسخة: {formatDateTimeAr(status?.lastBackup.at || null)}
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-[11px] text-[#858585]">
             {status?.schedule.nextRunAt
               ? `القادمة: ${formatDateTimeAr(status.schedule.nextRunAt)}`
               : 'التشغيل يدوي عند الطلب'}
           </div>
         </div>
 
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1.5 min-w-0">
-          <div className="text-xs font-semibold text-slate-500 flex items-center justify-between gap-2">
+        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-1.5 min-w-0">
+          <div className="text-xs font-medium text-[#858585] flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 truncate">
-              <Cloud className="w-3.5 h-3.5 text-sky-600 shrink-0" strokeWidth={2} />
+              <Cloud className="w-3.5 h-3.5 text-[#2953E8] shrink-0" strokeWidth={2} />
               <span className="truncate">Google Drive</span>
             </span>
             <span
-              className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0 ${
                 status?.googleDrive.connected
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  ? 'bg-[#E2FFE7] text-[#379941]'
                   : status?.googleDrive.localMirrorDir
-                  ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+                  ? 'bg-[#EEF2FF] text-[#2953E8]'
+                  : 'bg-[#F4F4F4] text-[#656565]'
               }`}
             >
               {status?.googleDrive.connectionMethod === 'apps_script' ? (
@@ -719,14 +719,14 @@ export default function BackupSettingsPanel({
       </div>
 
       {/* Card 1: Backup Schedule & Instant Backup Actions */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="bg-white p-5 sm:p-6 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F0F0F0] pb-4">
           <div>
-            <h3 className="font-bold text-base text-slate-900">
+            <h3 className="font-bold text-base text-[#0F0F0F]">
               النسخ الاحتياطي والجدولة التلقائية (Manual / Daily / Weekly)
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              يتم أخذ نسخة آمنة ومتسقة من قاعدة البيانات باستخدام SQLite <code className="bg-slate-100 px-1 rounded">VACUUM INTO</code> دون إيقاف العمل في المعمل.
+            <p className="text-xs text-[#858585] mt-0.5">
+              يتم أخذ نسخة آمنة ومتسقة من قاعدة البيانات باستخدام SQLite <code className="bg-[#F4F4F4] px-1.5 py-0.5 rounded">VACUUM INTO</code> دون إيقاف العمل في المعمل.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -734,7 +734,7 @@ export default function BackupSettingsPanel({
               type="button"
               onClick={handleBackupNow}
               disabled={actionBusy !== null}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2"
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#2953E8] hover:bg-[#1F43C3] disabled:opacity-60 text-white text-sm font-semibold shadow-brand-blue transition-colors flex items-center gap-2 cursor-pointer"
             >
               <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>
@@ -743,7 +743,7 @@ export default function BackupSettingsPanel({
             </button>
             <a
               href="/api/backup/download?live=1"
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors flex items-center gap-2 border border-slate-200"
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#E7ECFF] hover:bg-[#DCE4FF] text-[#2953E8] text-sm font-semibold transition-colors flex items-center gap-2"
             >
               <Download className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>تحميل نسخة فورية (.db)</span>
@@ -782,20 +782,20 @@ export default function BackupSettingsPanel({
                 key={opt.id}
                 type="button"
                 onClick={() => setMode(opt.id)}
-                className={`text-right p-4 rounded-xl border-2 transition-all ${
+                className={`text-right p-4 rounded-[18px] border-2 transition-all cursor-pointer ${
                   active
-                    ? 'border-sky-600 bg-sky-50/70 shadow-sm'
-                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                    ? 'border-[#2953E8] bg-[#EEF2FF]/75'
+                    : 'border-[#EAEAEA] hover:border-[#2953E8]/35 bg-white'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                    <OptIcon className="w-4 h-4 text-sky-600 shrink-0" strokeWidth={2} />
+                  <span className="font-bold text-sm text-[#0F0F0F] flex items-center gap-2">
+                    <OptIcon className="w-4 h-4 text-[#2953E8] shrink-0" strokeWidth={2} />
                     <span>{opt.title}</span>
                   </span>
                   <span
                     className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      active ? 'border-sky-600 bg-sky-600' : 'border-slate-300'
+                      active ? 'border-[#2953E8] bg-[#2953E8]' : 'border-[#D2D2D2]'
                     }`}
                   >
                     {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -1093,7 +1093,7 @@ export default function BackupSettingsPanel({
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs text-slate-600 leading-relaxed">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      <Zap className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={2.2} />
+                      <Zap className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2.2} />
                       <span>خطوات الربط السريع في دقيقتين (مرة واحدة فقط — بدون Google Cloud Console):</span>
                     </div>
                     <button
@@ -1206,7 +1206,7 @@ export default function BackupSettingsPanel({
                   <p className="text-xs text-slate-600 leading-relaxed">
                     عند تفعيل تطبيق Google Drive للكمبيوتر على الويندوز، اختر المجلد أو اكتب مساره وسيتم حفظ نسخة آلية من قاعدة البيانات (<code dir="ltr">.db</code>) وتقارير المرضى (<code dir="ltr">PDF</code>) داخله فور كل حفظ دون الحاجة لأي خطوات سحابية.
                   </p>
-                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  <p className="text-[11px] text-slate-800 bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5">
                     ملاحظة: المجلد المحلي لا يُنشئ رابط مشاركة خارجي لزر الواتساب بمفرده؛ للحصول على رابط واتساب مباشر للمريض استخدم تبويب &quot;الربط السريع&quot; (ويمكنك استخدام الطريقتين معاً).
                   </p>
                 </div>
@@ -1312,7 +1312,7 @@ export default function BackupSettingsPanel({
                   </div>
 
                   {isLanHost && (
-                    <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">
+                    <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-900">
                       <strong>ملاحظة هامة للشبكة المحلية:</strong> افتح هذه الصفحة من جهاز السيرفر عبر{' '}
                       <code className="font-mono font-bold" dir="ltr">http://localhost:3000/settings?tab=backup</code>{' '}
                       لأن Google لا تسمح بعناوين IP المحلية في OAuth.

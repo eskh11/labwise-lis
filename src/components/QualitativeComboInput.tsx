@@ -134,11 +134,11 @@ export default function QualitativeComboInput({
   const selectColorClass = isAbnormal
     ? 'border-rose-400 bg-rose-50/90 text-rose-900 font-bold focus:ring-rose-400'
     : status
-    ? 'border-emerald-300 bg-emerald-50/60 text-emerald-950 font-semibold focus:ring-teal-500'
-    : 'border-slate-300 bg-white text-slate-800 focus:ring-blue-500';
+    ? 'border-blue-300 bg-blue-50/60 text-blue-950 font-semibold focus:ring-blue-500'
+    : 'border-slate-300 bg-white text-slate-900 focus:ring-blue-500';
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-1.5 w-full">
       <WheelSelect
         value={status}
         options={options}
@@ -148,12 +148,13 @@ export default function QualitativeComboInput({
         }
         onKeyDown={onKeyDownEnter}
         wrapperClassName="flex-1 min-w-[140px]"
-        className={`semantic-field result-entry-input w-full px-3 py-1.5 text-sm border rounded-xl ${selectColorClass}`}
+        className={`semantic-field result-entry-input w-full py-1.5 text-sm text-center border rounded-xl ${selectColorClass}`}
       />
 
       <div className="relative w-full sm:w-32 shrink-0">
         <input
           type="text"
+          dir="ltr"
           list={datalistId}
           value={extra}
           onKeyDown={onKeyDownEnter}
@@ -162,12 +163,12 @@ export default function QualitativeComboInput({
           }
           placeholder={titerPresets ? 'Titer (1/80)' : unit ? `الرقم (${unit})` : 'الرقم / COI'}
           title="أدخل القيمة الرقمية أو الـ Titer بجانب النتيجة (اختياري)"
-          className={`semantic-field result-entry-input w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-xl border focus:outline-none focus:ring-2 transition-colors ${
+          className={`semantic-field result-entry-input w-full px-2.5 py-1.5 text-sm font-mono font-bold text-center rounded-xl border focus:outline-none focus:ring-2 transition-colors ${
             extra
               ? isAbnormal
                 ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-400'
-                : 'border-blue-300 bg-blue-50/60 text-blue-950 focus:ring-blue-500'
-              : 'border-slate-200 bg-slate-50/80 text-slate-700 focus:bg-white focus:ring-blue-500'
+                : 'border-blue-400 bg-blue-50/70 text-blue-950 focus:ring-blue-500'
+              : 'border-slate-300 bg-white text-slate-800 focus:border-blue-600 focus:ring-blue-500/20'
           }`}
         />
         {datalistId && titerPresets && (

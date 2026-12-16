@@ -7,7 +7,7 @@ cls
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object {$_.IPv4DefaultGateway -and $_.InterfaceAlias -notmatch 'Tailscale|Virtual|VMware|Hyper-V|Loopback' -and $_.IPv4Address.IPAddress -notlike '192.168.137.*'} | Select-Object -First 1 -ExpandProperty IPv4Address | Select-Object -ExpandProperty IPAddress); if(-not $ip){$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '100.*' -and $_.IPAddress -notlike '192.168.137.*' -and $_.PrefixOrigin -ne 'WellKnown'} | Select-Object -First 1 -ExpandProperty IPAddress)}; if($ip){$ip}else{'127.0.0.1'}"`) do set "LAN_IP=%%I"
 
 echo =========================================================================
-echo       LabWise LIS v1.1.0 - El-Obour Hospital Laboratory
+echo       LabWise LIS v1.2.0 - El-Obour Hospital Laboratory
 echo       El-Obour Laboratory Information System
 echo =========================================================================
 echo.

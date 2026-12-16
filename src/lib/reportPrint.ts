@@ -1,4 +1,6 @@
-export function enforceA4ReportPrintCss(): void {
+export type ReportPaperSize = 'A4' | 'A5' | 'B5';
+
+export function enforceA4ReportPrintCss(paperSize: ReportPaperSize = 'A4'): void {
   if (typeof document === 'undefined') return;
 
   // Remove any lingering thermal barcode print CSS left over from SPA navigation
@@ -12,11 +14,18 @@ export function enforceA4ReportPrintCss(): void {
     document.head.appendChild(styleTag);
   }
 
+  const pageSizeCss = paperSize === 'A5' ? 'A5 portrait' : paperSize === 'B5' ? 'B5 portrait' : 'A4 portrait';
+  const pageMargin = paperSize === 'A5' ? '8mm 8mm' : '12mm 14mm';
+
   styleTag.textContent = `
     @media print {
       @page {
-        size: A4 portrait;
-        margin: 6mm 8mm;
+        size: ${pageSizeCss};
+        margin: ${pageMargin};
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
       html, body, main, .light-mode-canvas {
         width: 100% !important;
@@ -43,11 +52,20 @@ export function enforceA4ReportPrintCss(): void {
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
-        padding: 0 5mm !important;
+        padding: 0 2mm !important;
         background: #ffffff !important;
         border: none !important;
         box-shadow: none !important;
         box-sizing: border-box !important;
+      }
+      .report-pdf-masthead,
+      .report-pdf-demographics,
+      .report-pdf-demographics *,
+      [data-pdf-header="true"],
+      [data-pdf-footer="true"] {
+        background-color: #ffffff !important;
+        background-image: none !important;
+        box-shadow: none !important;
       }
       .print-page:last-of-type,
       .print-report-item:last-child {
@@ -74,13 +92,13 @@ export function enforceA4ReportPrintCss(): void {
         display: table-header-group !important;
       }
       .report-repeating-header > tr > td {
-        padding-top: 4mm !important;
+        padding-top: 3mm !important;
       }
       .report-repeating-footer {
         display: table-footer-group !important;
       }
       .report-repeating-footer > tr > td {
-        padding-bottom: 4mm !important;
+        padding-bottom: 3mm !important;
       }
       .report-inner-thead {
         display: table-header-group !important;
@@ -104,7 +122,8 @@ export function cleanupA4ReportPrintCss(): void {
   document.getElementById('report-a4-print-style')?.remove();
 }
 
-export function triggerA4Print(): void {
-  enforceA4ReportPrintCss();
+export function triggerA4Print(paperSize: ReportPaperSize = 'A4'): void {
+  if (typeof window === 'undefined') return;
+  enforceA4ReportPrintCss(paperSize);
   window.print();
 }

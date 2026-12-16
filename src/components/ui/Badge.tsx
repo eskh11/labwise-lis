@@ -17,45 +17,43 @@ export interface BadgeProps
 export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
   ({ className, variant = "neutral", dot = true, children, ...props }, ref) => {
     const variants = {
-      completed: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-      pending: "bg-amber-50 text-amber-700 border-amber-200/80",
-      critical: "bg-rose-50 text-rose-700 border-rose-200/80 font-bold",
-      neutral: "bg-slate-100 text-slate-700 border-slate-200/80",
-      cyan: "bg-sky-50 text-sky-700 border-sky-200/80",
-      blue: "bg-blue-50 text-blue-700 border-blue-200/80",
+      completed: "bg-[#E2FFE7] text-[#379941] border-transparent",
+      pending: "bg-[#FFF2EB] text-[#D2843C] border-transparent",
+      critical: "bg-[#FFEBEB] text-[#FF4C41] border-transparent font-bold",
+      neutral: "bg-[#F4F4F4] text-[#656565] border-transparent",
+      cyan: "bg-[#E8FAFC] text-[#379981] border-transparent",
+      blue: "bg-[#EEF2FF] text-[#2953E8] border-transparent",
     };
 
     const dotColors = {
-      completed: "bg-emerald-500",
-      pending: "bg-amber-500",
-      critical: "bg-rose-500",
-      neutral: "bg-slate-400",
-      cyan: "bg-sky-500",
-      blue: "bg-blue-600",
+      completed: "bg-[#54D969]",
+      pending: "bg-[#FFAB2D]",
+      critical: "bg-[#FF4C41]",
+      neutral: "bg-[#9B9B9B]",
+      cyan: "bg-[#29D1E8]",
+      blue: "bg-[#2953E8]",
     };
 
     return (
       <motion.span
         ref={ref}
-        initial={{ opacity: 0, scale: 0.94 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={springSmooth}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.15 }}
         className={cn(
-          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border tracking-wide select-none shadow-xs whitespace-nowrap",
+          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border tracking-wide select-none whitespace-nowrap",
           variants[variant],
           className
         )}
         {...props}
       >
         {dot && (
-          <motion.span
-            animate={
-              variant === "critical" || variant === "completed"
-                ? { scale: [1, 1.35, 1], opacity: [1, 0.6, 1] }
-                : undefined
-            }
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColors[variant])}
+          <span
+            className={cn(
+              "w-1.5 h-1.5 rounded-full shrink-0",
+              variant === "critical" && "animate-pulse",
+              dotColors[variant]
+            )}
           />
         )}
         {children}

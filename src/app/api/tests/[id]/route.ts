@@ -45,6 +45,8 @@ export async function PATCH(
     if (data.price !== undefined) updateData.price = parseFloat(data.price) || 0;
     if (data.sampleType !== undefined) updateData.sampleType = data.sampleType.trim();
     if (data.defaultValues !== undefined) updateData.defaultValues = data.defaultValues?.trim() || null;
+    if (data.interpretation !== undefined) updateData.interpretation = data.interpretation?.trim() || null;
+    if (data.sortOrder !== undefined) updateData.sortOrder = parseInt(data.sortOrder, 10) || 0;
     if (data.isActive !== undefined) updateData.isActive = Boolean(data.isActive);
 
     const updatedTest = await prisma.testDefinition.update({
@@ -56,8 +58,46 @@ export async function PATCH(
       },
     });
 
-    // Update reference ranges if provided
+    // Update reference ranges if full multi-rule array is supplied (RealLab Reference Setting Image 6)
     const unit = updateData.unit !== undefined ? updateData.unit : updatedTest.unit || '';
+
+    if (Array.isArray(data.referenceRanges)) {
+      await prisma.referenceRange.deleteMany({
+        where: { testDefinitionId: updatedTest.id },
+      });
+      for (const r of data.referenceRanges) {
+        const lowVal =
+          r?.lowValue !== '' && r?.lowValue !== null && r?.lowValue !== undefined && !Number.isNaN(Number(r.lowValue))
+            ? Number(r.lowValue)
+            : null;
+        const highVal =
+          r?.highValue !== '' && r?.highValue !== null && r?.highValue !== undefined && !Number.isNaN(Number(r.highValue))
+            ? Number(r.highValue)
+            : null;
+        const normTxt = r?.normalText ? String(r.normalText).trim() : null;
+        const dispTxt =
+          String(r?.displayText || '').trim() ||
+          normTxt ||
+          (lowVal !== null || highVal !== null
+            ? `${lowVal ?? '—'} - ${highVal ?? '—'} ${unit}`.trim()
+            : '');
+        if (!dispTxt) continue;
+        await prisma.referenceRange.create({
+          data: {
+            testDefinitionId: updatedTest.id,
+            gender: String(r?.gender || 'both'),
+            ageMin: Number.isFinite(Number(r?.ageMin)) ? Number(r.ageMin) : 0,
+            ageMax: Number.isFinite(Number(r?.ageMax)) ? Number(r.ageMax) : 120,
+            ageUnit: String(r?.ageUnit || 'years'),
+            lowValue: lowVal,
+            highValue: highVal,
+            normalText: normTxt,
+            displayText: dispTxt,
+          },
+        });
+      }
+    } else {
+      // Backward-compatible single Male / Female / Both update
 
     // Handle Male Range
     if (data.refMaleLow !== undefined || data.refMaleHigh !== undefined) {
@@ -140,6 +180,7 @@ export async function PATCH(
       } else if (existingBoth) {
         await prisma.referenceRange.delete({ where: { id: existingBoth.id } });
       }
+    }
     }
 
     const reloaded = await prisma.testDefinition.findUnique({

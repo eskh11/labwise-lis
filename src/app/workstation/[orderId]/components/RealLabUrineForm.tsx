@@ -16,6 +16,10 @@ interface RealLabUrineFormProps {
   results: Record<string, ResultStateEntry>;
   onUpdateField: (test: any, value: string, flag?: string, comment?: string) => void;
   onResetDefaults: () => void;
+  isVerified?: boolean;
+  isPrintSelected?: boolean;
+  onToggleVerified?: () => void;
+  onTogglePrintSelected?: () => void;
 }
 
 // Section grouping matching RealLab URINE.ini & Urine Examination window
@@ -105,6 +109,10 @@ export default function RealLabUrineForm({
   results,
   onUpdateField,
   onResetDefaults,
+  isVerified,
+  isPrintSelected,
+  onToggleVerified,
+  onTogglePrintSelected,
 }: RealLabUrineFormProps) {
   const testByCode = useMemo(() => {
     const m = new Map<string, any>();
@@ -262,7 +270,7 @@ export default function RealLabUrineForm({
                 <button
                   type="button"
                   onClick={() => onUpdateField(test, 'Over 100', 'high')}
-                  className="text-[10px] px-1.5 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold"
+                  className="text-[10px] px-1.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold cursor-pointer"
                   title="Set Over 100 /HPF"
                 >
                   Over
@@ -276,8 +284,26 @@ export default function RealLabUrineForm({
 
     const opts = getOptions(test);
     const hasMod = MODIFIER_CODES.has(code);
-    const { base, modifier } = parseValueAndModifier(entry.value);
+    const supportsDual = code === 'U_CRYS' || code === 'U_CAST';
+    const splitParts = supportsDual
+      ? String(entry.value || '')
+          .split(/\s*;\s*/)
+          .filter(Boolean)
+      : [String(entry.value || '')];
+    const { base, modifier } = parseValueAndModifier(splitParts[0] || '');
+    const secondParsed = parseValueAndModifier(splitParts[1] || '');
     const showModifier = hasMod && base && base.toLowerCase() !== 'absent';
+
+    const combineDual = (b1: string, m1: string, b2: string, m2: string) => {
+      const p1 = b1 ? (m1 && b1.toLowerCase() !== 'absent' ? `${b1} (${m1})` : b1) : '';
+      const p2 =
+        supportsDual && b2 && b2.toLowerCase() !== 'absent'
+          ? m2
+            ? `${b2} (${m2})`
+            : b2
+          : '';
+      return [p1, p2].filter(Boolean).join(' ; ');
+    };
 
     return (
       <div
@@ -307,13 +333,16 @@ export default function RealLabUrineForm({
               value={opts.includes(base) ? base : base || ''}
               options={opts}
               placeholderOption="-- Select --"
-              onChangeValue={(nv) =>
-                onUpdateField(test, nv, isAbnormalUrineValue(code, nv) ? 'high' : 'normal')
-              }
-              className={`semantic-field w-full px-2.5 py-1.5 text-xs font-semibold border rounded-xl transition-colors ${
+              onChangeValue={(nv) => {
+                const combined = supportsDual
+                  ? combineDual(nv, nv.toLowerCase() === 'absent' ? '' : modifier, nv.toLowerCase() === 'absent' ? '' : secondParsed.base, secondParsed.modifier)
+                  : nv;
+                onUpdateField(test, combined, isAbnormalUrineValue(code, combined) ? 'high' : 'normal');
+              }}
+              className={`semantic-field w-full py-1.5 text-xs font-semibold text-center border rounded-xl transition-colors ${
                 isAbnormal
                   ? 'border-rose-400 bg-rose-50 text-rose-900 focus:ring-rose-400'
-                  : 'border-slate-300 bg-white text-slate-800 focus:ring-sky-500'
+                  : 'border-slate-300 bg-white text-slate-900 focus:ring-blue-500'
               }`}
             />
           ) : (
@@ -324,7 +353,7 @@ export default function RealLabUrineForm({
                 const nv = e.target.value;
                 onUpdateField(test, nv, isAbnormalUrineValue(code, nv) ? 'high' : 'normal');
               }}
-              className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white"
+              className="w-full px-2.5 py-1.5 text-xs text-center border border-slate-300 rounded-xl bg-white"
             />
           )}
 
@@ -334,11 +363,42 @@ export default function RealLabUrineForm({
               options={QUANTITY_MODIFIERS}
               placeholderOption="+ Grade / Count (Few, +, ++...)"
               onChangeValue={(mod) => {
-                const combined = mod ? `${base} (${mod})` : base;
+                const combined = supportsDual
+                  ? combineDual(base, mod, secondParsed.base, secondParsed.modifier)
+                  : mod
+                  ? `${base} (${mod})`
+                  : base;
                 onUpdateField(test, combined, 'high');
               }}
-              className="semantic-field w-full px-2.5 py-1 text-[11px] bg-amber-50 border border-amber-200 rounded-xl text-amber-900 font-semibold focus:ring-amber-400"
+              className="semantic-field w-full py-1 text-[11px] text-center bg-blue-50 border border-blue-200 rounded-xl text-blue-900 font-semibold focus:ring-blue-500"
             />
+          )}
+
+          {supportsDual && showModifier && opts.length > 0 && (
+            <div className="pt-1 border-t border-dashed border-slate-200 space-y-1">
+              <WheelSelect
+                value={secondParsed.base || ''}
+                options={opts.filter((o) => o.toLowerCase() !== 'absent')}
+                placeholderOption="+ Secondary Finding (Optional)..."
+                onChangeValue={(b2) => {
+                  const combined = combineDual(base, modifier, b2, b2 ? secondParsed.modifier : '');
+                  onUpdateField(test, combined, 'high');
+                }}
+                className="semantic-field w-full py-1 text-[11px] text-center border border-slate-300 bg-slate-50 rounded-xl text-slate-800 font-semibold"
+              />
+              {secondParsed.base && (
+                <WheelSelect
+                  value={secondParsed.modifier}
+                  options={QUANTITY_MODIFIERS}
+                  placeholderOption="+ 2nd Grade / Count..."
+                  onChangeValue={(m2) => {
+                    const combined = combineDual(base, modifier, secondParsed.base, m2);
+                    onUpdateField(test, combined, 'high');
+                  }}
+                  className="semantic-field w-full py-1 text-[11px] text-center bg-blue-50/70 border border-blue-200 rounded-xl text-blue-900 font-semibold"
+                />
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -356,21 +416,45 @@ export default function RealLabUrineForm({
   return (
     <div className="p-4 sm:p-5 space-y-4 bg-slate-50/40">
       {/* Header hint */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-sky-50/90 border border-sky-200 rounded-xl px-3.5 py-2 text-xs text-sky-900">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-700">
         <div className="flex items-center gap-2 font-semibold">
-          <Microscope className="w-4 h-4 text-sky-700 shrink-0" />
+          <Microscope className="w-4 h-4 text-slate-600 shrink-0" />
           <span>
-            وضع RealLab السريع: القيم الطبيعية الافتراضية (<code className="font-mono font-bold">Absent / Normal / Clear</code>) جاهزة تلقائياً — عدّل فقط ما رأيته تحت الميكروسكوب أو بالشريط.
+            وضع RealLab السريع: القيم الطبيعية الافتراضية (<code className="font-mono font-bold">Absent / Normal / Clear</code>) جاهزة — عدّل فقط ما رأيته تحت الميكروسكوب أو بالشريط.
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onResetDefaults}
-          className="px-2.5 py-1 rounded-lg bg-white border border-sky-300 hover:bg-sky-100 text-sky-800 font-bold flex items-center gap-1 shrink-0"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>إعادة ضبط القيم الطبيعية</span>
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          {onToggleVerified && (
+            <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(isVerified)}
+                onChange={onToggleVerified}
+                className="rounded border-slate-300 text-emerald-600 h-4 w-4"
+              />
+              <span>Verified</span>
+            </label>
+          )}
+          {onTogglePrintSelected && (
+            <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPrintSelected !== false}
+                onChange={onTogglePrintSelected}
+                className="rounded border-slate-300 text-sky-600 h-4 w-4"
+              />
+              <span>Print</span>
+            </label>
+          )}
+          <button
+            type="button"
+            onClick={onResetDefaults}
+            className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>إعادة ضبط القيم الطبيعية</span>
+          </button>
+        </div>
       </div>
 
       {/* 2-Column Organized Sections mirroring RealLab screenshot */}
@@ -378,7 +462,7 @@ export default function RealLabUrineForm({
         {/* LEFT COLUMN: Physical Examination + Microscopic Examination */}
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-3.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-sky-800 border-b border-sky-100 pb-1.5 mb-2 flex items-center justify-between">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-1.5 mb-2 flex items-center justify-between">
               <span>Physical Examination</span>
               <span className="font-arabic text-slate-500 font-semibold">الفحص الفيزيائي</span>
             </div>
@@ -386,7 +470,7 @@ export default function RealLabUrineForm({
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-3.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-teal-800 border-b border-teal-100 pb-1.5 mb-2 flex items-center justify-between">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-1.5 mb-2 flex items-center justify-between">
               <span>Microscopic Examination</span>
               <span className="font-arabic text-slate-500 font-semibold">الفحص الميكروسكوبي</span>
             </div>
@@ -397,7 +481,7 @@ export default function RealLabUrineForm({
         {/* RIGHT COLUMN: Chemical Examination + Microscopic Findings */}
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-3.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-800 border-b border-indigo-100 pb-1.5 mb-2 flex items-center justify-between">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-100 pb-1.5 mb-2 flex items-center justify-between">
               <span>Chemical Examination</span>
               <span className="font-arabic text-slate-500 font-semibold">الفحص الكيميائي (الشريط)</span>
             </div>

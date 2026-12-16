@@ -65,15 +65,11 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* ── Top Hero Banner / Hospital Welcome ── */}
-      <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] glass-light-surface p-4 sm:p-8 border border-white/90 shadow-light-glass">
-        {/* Ambient Subtle Gradients */}
-        <div className="absolute -top-20 -right-20 w-72 h-72 bg-blue-400/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-indigo-400/15 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="relative overflow-hidden rounded-[20px] bg-white p-5 sm:p-8 border border-[#F0F0F0] shadow-vora-card">
         <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5 sm:gap-6">
-          <div className="space-y-2 w-full min-w-0">
+          <div className="space-y-2.5 w-full min-w-0">
             <div className="flex flex-wrap items-center gap-2 max-w-full">
-              <Badge variant="blue" dot={false} className="font-mono text-[11px] sm:text-xs max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-snug gap-1.5">
+              <Badge variant="blue" dot={false} className="text-[11px] sm:text-xs max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-snug gap-1.5">
                 <Building2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                 <span>El-Obour Hospital Laboratory Information System</span>
               </Badge>
@@ -81,10 +77,10 @@ export default async function DashboardPage() {
                 LIS Online
               </Badge>
             </div>
-            <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight break-words">
+            <h1 className="text-xl sm:text-3xl font-bold text-[#0F0F0F] tracking-tight break-words font-arabic">
               معمل مستشفي العبور للتحاليل الطبية
             </h1>
-            <p className="text-slate-600 text-sm max-w-2xl leading-relaxed break-words">
+            <p className="text-[#858585] text-sm max-w-2xl leading-relaxed break-words font-arabic">
               المنظومة المخبرية المتكاملة للربط الآلي مع الأجهزة الطبية، طباعة الباركود الحراري، واعتماد النتائج المخبرية الفورية.
             </p>
           </div>
@@ -106,15 +102,15 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* ── KPI Metrics Row (2×2 on phones, 4-col on desktop) ── */}
-      <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* ── KPI Metrics Row ── */}
+      <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StaggerItem>
           <StatCard
-            title="Registered Patients / المرضى المسجلين"
+            title="Registered Patients / المرضى"
             value={patientCount}
-            icon={<Users className="w-5 h-5" strokeWidth={2} />}
-            iconBgColor="rgba(37, 99, 235, 0.12)"
-            iconColor="#2563EB"
+            icon={<Users className="w-6 h-6" strokeWidth={2} />}
+            iconBgColor="#ECF0FF"
+            iconColor="#2953E8"
             trend={{ value: '12%', isUp: true }}
           />
         </StaggerItem>
@@ -122,9 +118,9 @@ export default async function DashboardPage() {
           <StatCard
             title="Total Orders / إجمالي الفحوصات"
             value={orderCount}
-            icon={<ClipboardList className="w-5 h-5" strokeWidth={2} />}
-            iconBgColor="rgba(14, 165, 233, 0.12)"
-            iconColor="#0284C7"
+            icon={<ClipboardList className="w-6 h-6" strokeWidth={2} />}
+            iconBgColor="#E8FAFC"
+            iconColor="#29D1E8"
             trend={{ value: '8%', isUp: true }}
           />
         </StaggerItem>
@@ -132,18 +128,18 @@ export default async function DashboardPage() {
           <StatCard
             title="Pending Workstation / قيد التحليل"
             value={pendingResultsCount}
-            icon={<Clock className="w-5 h-5" strokeWidth={2} />}
-            iconBgColor="rgba(245, 158, 11, 0.12)"
-            iconColor="#D97706"
+            icon={<Clock className="w-6 h-6" strokeWidth={2} />}
+            iconBgColor="#F3EEFF"
+            iconColor="#9F65FF"
           />
         </StaggerItem>
         <StaggerItem>
           <StatCard
             title="Connected Analyzers / الأجهزة المتصلة"
             value="6 / 6"
-            icon={<Cpu className="w-5 h-5" strokeWidth={2} />}
-            iconBgColor="rgba(16, 185, 129, 0.12)"
-            iconColor="#059669"
+            icon={<Cpu className="w-6 h-6" strokeWidth={2} />}
+            iconBgColor="#E2FFE7"
+            iconColor="#379941"
             trend={{ value: '100%', isUp: true }}
           />
         </StaggerItem>
@@ -179,20 +175,20 @@ export default async function DashboardPage() {
             <svg className="w-full h-full overflow-visible" viewBox="0 0 800 160" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="curveGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563EB" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#2953E8" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#2953E8" stopOpacity="0.0" />
                 </linearGradient>
                 <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#0284C7" />
-                  <stop offset="50%" stopColor="#2563EB" />
-                  <stop offset="100%" stopColor="#10B981" />
+                  <stop offset="0%" stopColor="#29D1E8" />
+                  <stop offset="50%" stopColor="#2953E8" />
+                  <stop offset="100%" stopColor="#54D969" />
                 </linearGradient>
               </defs>
 
               {/* Horizontal Reference Lines */}
-              <line x1="0" y1="30" x2="800" y2="30" stroke="#E2E8F0" strokeDasharray="4 4" strokeWidth="1" />
-              <line x1="0" y1="75" x2="800" y2="75" stroke="#E2E8F0" strokeDasharray="4 4" strokeWidth="1" />
-              <line x1="0" y1="120" x2="800" y2="120" stroke="#E2E8F0" strokeDasharray="4 4" strokeWidth="1" />
+              <line x1="0" y1="30" x2="800" y2="30" stroke="#F0F0F0" strokeDasharray="4 4" strokeWidth="1" />
+              <line x1="0" y1="75" x2="800" y2="75" stroke="#F0F0F0" strokeDasharray="4 4" strokeWidth="1" />
+              <line x1="0" y1="120" x2="800" y2="120" stroke="#F0F0F0" strokeDasharray="4 4" strokeWidth="1" />
 
               {/* Shaded Area */}
               <path
@@ -205,14 +201,14 @@ export default async function DashboardPage() {
                 d="M 0,140 Q 100,120 200,80 T 400,30 T 600,60 T 800,90"
                 fill="none"
                 stroke="url(#lineGradient)"
-                strokeWidth="3.5"
+                strokeWidth="4"
                 strokeLinecap="round"
               />
 
               {/* Key Data Points */}
-              <circle cx="200" cy="80" r="5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="2.5" />
-              <circle cx="400" cy="30" r="6" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="2.5" />
-              <circle cx="600" cy="60" r="5" fill="#059669" stroke="#FFFFFF" strokeWidth="2.5" />
+              <circle cx="200" cy="80" r="6" fill="#2953E8" stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="400" cy="30" r="7" fill="#09268A" stroke="#FFFFFF" strokeWidth="3" />
+              <circle cx="600" cy="60" r="6" fill="#54D969" stroke="#FFFFFF" strokeWidth="3" />
             </svg>
           </div>
 

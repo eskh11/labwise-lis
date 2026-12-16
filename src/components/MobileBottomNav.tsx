@@ -34,8 +34,8 @@ export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
       >
         <Link
           href="/"
-          className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
-            isActive('/') ? 'text-blue-600 bg-blue-50/90' : 'text-slate-600'
+          className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
+            isActive('/') ? 'text-[#2953E8] bg-[#EEF2FF]' : 'text-[#656565]'
           }`}
         >
           <Home className="w-5 h-5" strokeWidth={2} />
@@ -44,8 +44,8 @@ export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
 
         <Link
           href="/workstation"
-          className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
-            isActive('/workstation') ? 'text-blue-600 bg-blue-50/90' : 'text-slate-600'
+          className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
+            isActive('/workstation') ? 'text-[#2953E8] bg-[#EEF2FF]' : 'text-[#656565]'
           }`}
         >
           <FlaskConical className="w-5 h-5" strokeWidth={2} />
@@ -57,7 +57,7 @@ export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
           onClick={() => setScannerOpen(true)}
           data-testid="mobile-dock-scan-btn"
           aria-label="مسح باركود أو QR بالكاميرا"
-          className="min-h-[48px] rounded-2xl brand-blue-pill text-white keep-white flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold shadow-brand-blue cursor-pointer active:scale-95 transition-transform"
+          className="min-h-[48px] rounded-2xl brand-blue-pill text-white keep-white flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold shadow-brand-blue cursor-pointer active:scale-95 transition-transform"
         >
           <Camera className="w-5 h-5" strokeWidth={2.1} aria-hidden="true" />
           <span>مسح</span>
@@ -65,8 +65,8 @@ export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
 
         <Link
           href="/patients"
-          className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
-            isActive('/patients') ? 'text-blue-600 bg-blue-50/90' : 'text-slate-600'
+          className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
+            isActive('/patients') ? 'text-[#2953E8] bg-[#EEF2FF]' : 'text-[#656565]'
           }`}
         >
           <Users className="w-5 h-5" strokeWidth={2} />
@@ -78,7 +78,7 @@ export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
           onClick={onOpenMenu}
           data-testid="mobile-dock-more-btn"
           aria-label="فتح المزيد من الأقسام"
-          className="min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+          className="min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-[#656565] hover:bg-[#F4F4F4] cursor-pointer"
         >
           <Menu className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
           <span>الأقسام</span>

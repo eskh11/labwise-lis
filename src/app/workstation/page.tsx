@@ -5,36 +5,44 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import {
-  ArrowDown,
-  ArrowUp,
   Building2,
   Calendar,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Clock,
   FileText,
   FlaskConical,
   Globe,
   Lock,
   Pencil,
   Printer,
+  RefreshCw,
   Search,
+  ShieldCheck,
   Siren,
   Tag,
   Trash2,
   Zap,
 } from 'lucide-react';
-import { springSmooth, springBouncy } from '@/components/ui/Motion';
+import { springSmooth } from '@/components/ui/Motion';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
 import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
 import AddOrderTestsModal from '@/components/AddOrderTestsModal';
+import ResultEntryForm from '@/app/workstation/[orderId]/ResultEntryForm';
 import {
   hasEnteredResultValue,
   summarizeOrderPrintState,
 } from '@/lib/reportHelpers';
+import {
+  expandCompactSpecimenBarcode,
+  expandOrderFileBarcode,
+  expandPatientFollowUpBarcode,
+} from '@/lib/barcode128';
 import { useAuth } from '@/context/AuthContext';
 
 interface Order {
@@ -43,6 +51,7 @@ interface Order {
   createdAt: string;
   status: string;
   priority: string;
+  isExternalSample?: boolean;
   reportPrintedAt?: string | null;
   reportPrintedBy?: string | null;
   reportPrintCount?: number;
@@ -131,6 +140,8 @@ export default function WorkstationQueuePage() {
   const router = useRouter();
   const { hasRole } = useAuth();
   const isAdmin = hasRole(['admin']);
+  const WORKSTATION_DATE_KEY = 'labwise_workstation_date';
+  const WORKSTATION_ORDER_KEY = 'labwise_workstation_order_id';
 
   // Format today's date in local YYYY-MM-DD
   const getTodayString = () => {
@@ -142,17 +153,20 @@ export default function WorkstationQueuePage() {
   };
 
   const [selectedDate, setSelectedDate] = useState<string>(getTodayString());
+  const [dateReady, setDateReady] = useState(false);
   const [showAllDates, setShowAllDates] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sidebarChipFilter, setSidebarChipFilter] = useState<'all' | 'pending' | 'printed'>('all');
 
   // Sorting State: Newest First vs Oldest First
   const [sortDirection, setSortDirection] = useState<'newest' | 'oldest'>('newest');
 
-  // Language settings: Show Arabic vs Pure English
+  // Language & Layout Settings loaded from /api/settings
   const [showArabicNames, setShowArabicNames] = useState(true);
+  const [defaultEntryView, setDefaultEntryView] = useState<'summary' | 'expanded'>('summary');
 
   // Batch Selection State
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
@@ -165,17 +179,122 @@ export default function WorkstationQueuePage() {
   // Edit Tests (Add / Remove Tests) to Existing Order Modal State
   const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
 
-  const loadOrders = async (date: string, all: boolean) => {
-    setLoading(true);
+  // RealLab Master-Detail Split View State
+  const [workspaceView, setWorkspaceView] = useState<'split' | 'table'>('split');
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const [activeOrderDetail, setActiveOrderDetail] = useState<any | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const selectOrderForSplit = async (
+    orderId: string,
+    syncDateFromOrder = false,
+    silent = false
+  ) => {
+    setActiveOrderId(orderId);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(WORKSTATION_ORDER_KEY, orderId);
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('orderId', orderId);
+        window.history.replaceState(window.history.state, '', nextUrl.toString());
+      } catch {
+        // ignore URL sync error
+      }
+    }
+    if (!silent) {
+      setLoadingDetail(true);
+    }
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setActiveOrderDetail(data);
+        if (syncDateFromOrder && data?.createdAt) {
+          const orderDay = new Date(data.createdAt).toLocaleDateString('en-CA');
+          if (/^\d{4}-\d{2}-\d{2}$/.test(orderDay)) {
+            setSelectedDate(orderDay);
+            setShowAllDates(false);
+            if (typeof window !== 'undefined') {
+              sessionStorage.setItem(WORKSTATION_DATE_KEY, orderDay);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load order detail:', err);
+    } finally {
+      if (!silent) {
+        setLoadingDetail(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const paramDate = params.get('date');
+    const savedDate = sessionStorage.getItem(WORKSTATION_DATE_KEY);
+    const validDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    if (paramDate && validDateRegex.test(paramDate)) {
+      setSelectedDate(paramDate);
+      sessionStorage.setItem(WORKSTATION_DATE_KEY, paramDate);
+    } else if (savedDate && validDateRegex.test(savedDate)) {
+      setSelectedDate(savedDate);
+    }
+
+    const paramOrderId = params.get('orderId');
+    const savedOrderId = sessionStorage.getItem(WORKSTATION_ORDER_KEY);
+    if (paramOrderId) {
+      void selectOrderForSplit(paramOrderId, !paramDate);
+    } else if (savedOrderId) {
+      setActiveOrderId(savedOrderId);
+    }
+    setDateReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (workspaceView !== 'split') return;
+    const withTests = orders.filter((o) => o.orderTests && o.orderTests.length > 0);
+    if (withTests.length === 0) return;
+
+    const urlOrderId =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('orderId')
+        : null;
+    const preferredId =
+      urlOrderId ||
+      activeOrderId ||
+      (typeof window !== 'undefined' ? sessionStorage.getItem(WORKSTATION_ORDER_KEY) : null);
+
+    if (preferredId && withTests.some((o) => o.id === preferredId)) {
+      if ((!activeOrderDetail || activeOrderDetail.id !== preferredId) && !loadingDetail) {
+        void selectOrderForSplit(preferredId);
+      }
+    } else if (preferredId && activeOrderDetail?.id === preferredId) {
+      // Preserve explicitly loaded/selected patient order without jumping back to queue #1
+      return;
+    } else if (!urlOrderId && !loadingDetail && !activeOrderDetail) {
+      void selectOrderForSplit(withTests[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceView, orders]);
+
+  const loadOrders = async (date: string, all: boolean, silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const url = all ? '/api/orders?all=true' : `/api/orders?date=${date}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-store' });
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load orders:', err);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -188,6 +307,8 @@ export default function WorkstationQueuePage() {
         const sMap: Record<string, string> = {};
         settings.forEach((s: any) => (sMap[s.key] = s.value));
         setShowArabicNames(sMap['show_arabic_test_names'] !== 'false');
+        setWorkspaceView(sMap['workstation_layout_mode'] === 'table' ? 'table' : 'split');
+        setDefaultEntryView(sMap['workstation_entry_view'] === 'expanded' ? 'expanded' : 'summary');
       }
     } catch (err) {
       console.error('Failed to load settings:', err);
@@ -195,15 +316,17 @@ export default function WorkstationQueuePage() {
   };
 
   useEffect(() => {
-    loadOrders(selectedDate, showAllDates);
-    loadSettings();
-  }, [selectedDate, showAllDates]);
+    if (!dateReady) return;
+    void loadOrders(selectedDate, showAllDates);
+    void loadSettings();
+  }, [dateReady, selectedDate, showAllDates]);
 
   // Global Keyboard Shortcuts (Escape to dismiss, Ctrl+Alt+Del for Developer Delete)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Escape key: Close any active modal or deselect
+      // 1. Escape key: Close any active modal or deselect (unless already handled by ResultEntryForm)
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
         if (showDeveloperDeleteModal) {
           setShowDeveloperDeleteModal(false);
           setDeveloperPin('');
@@ -233,22 +356,48 @@ export default function WorkstationQueuePage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isAdmin, showDeveloperDeleteModal, orderToEdit, selectedOrderIds]);
 
+  const updateSelectedDate = (nextDate: string) => {
+    setShowAllDates(false);
+    setSelectedDate(nextDate);
+    setSelectedOrderIds([]);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(WORKSTATION_DATE_KEY, nextDate);
+    }
+  };
+
   // Navigate date
   const changeDateByDays = (days: number) => {
-    const current = new Date(selectedDate);
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const current = new Date(y, m - 1, d);
     current.setDate(current.getDate() + days);
     const year = current.getFullYear();
     const month = String(current.getMonth() + 1).padStart(2, '0');
     const day = String(current.getDate()).padStart(2, '0');
-    setShowAllDates(false);
-    setSelectedDate(`${year}-${month}-${day}`);
-    setSelectedOrderIds([]);
+    updateSelectedDate(`${year}-${month}-${day}`);
   };
 
   const setToday = () => {
+    const today = getTodayString();
+    updateSelectedDate(today);
+    void loadOrders(today, false);
+  };
+
+  const handleRefreshToToday = () => {
+    const today = getTodayString();
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(WORKSTATION_DATE_KEY, today);
+      sessionStorage.removeItem(WORKSTATION_ORDER_KEY);
+    }
     setShowAllDates(false);
-    setSelectedDate(getTodayString());
+    setStatusFilter('all');
+    setSidebarChipFilter('all');
+    setSearchFilter('');
     setSelectedOrderIds([]);
+    if (selectedDate !== today) {
+      setSelectedDate(today);
+    } else {
+      void loadOrders(today, false);
+    }
   };
 
   // Admin Permanent Delete: Delete selected orders permanently
@@ -292,27 +441,52 @@ export default function WorkstationQueuePage() {
         if (statusFilter === 'completed' && ord.status !== 'completed' && ord.status !== 'verified') {
           return false;
         }
+        if (statusFilter === 'verified' && ord.status !== 'verified') {
+          return false;
+        }
+        if (statusFilter === 'printed' && !ord.reportPrintedAt) {
+          return false;
+        }
+      }
+
+      if (sidebarChipFilter === 'pending' && (ord.status === 'completed' || ord.status === 'verified')) {
+        return false;
+      }
+      if (sidebarChipFilter === 'printed' && !ord.reportPrintedAt) {
+        return false;
       }
 
       if (!searchFilter.trim()) return true;
-      const q = searchFilter.trim().toLowerCase();
+      const rawSearch = searchFilter.trim();
+      const q = rawSearch.toLowerCase();
       const baseOrderQuery =
         q.includes('-') && /^[a-z0-9]+$/i.test(q.slice(q.lastIndexOf('-') + 1))
           ? q.slice(0, q.lastIndexOf('-'))
           : q;
+      const expandedOrders = [
+        ...expandCompactSpecimenBarcode(rawSearch),
+        ...expandOrderFileBarcode(rawSearch),
+      ].map((c) => c.toLowerCase());
+      const expandedPatients = expandPatientFollowUpBarcode(rawSearch).map((c) =>
+        c.toLowerCase()
+      );
+      const ordNumLower = ord.orderNumber.toLowerCase();
+      const patCodeLower = ord.patient.patientCode.toLowerCase();
       const dailyNum = getDailyDisplayNumber(ord.orderNumber).toLowerCase();
       return (
         dailyNum.includes(q) ||
-        ord.orderNumber.toLowerCase().includes(q) ||
-        ord.orderNumber.toLowerCase().includes(baseOrderQuery) ||
+        ordNumLower.includes(q) ||
+        ordNumLower.includes(baseOrderQuery) ||
+        expandedOrders.includes(ordNumLower) ||
+        expandedPatients.includes(patCodeLower) ||
         ord.patient.name.toLowerCase().includes(q) ||
-        (ord.patient.nameAr && ord.patient.nameAr.includes(q)) ||
-        ord.patient.patientCode.toLowerCase().includes(q) ||
+        (ord.patient.nameAr && ord.patient.nameAr.includes(rawSearch)) ||
+        patCodeLower.includes(q) ||
         (ord.patient.department && ord.patient.department.toLowerCase().includes(q)) ||
         (ord.patient.insuranceNumber && ord.patient.insuranceNumber.toLowerCase().includes(q))
       );
     });
-  }, [orders, statusFilter, searchFilter]);
+  }, [orders, statusFilter, sidebarChipFilter, searchFilter]);
 
   // Sort filtered orders: Newest First vs Oldest First
   const sortedOrders = useMemo(() => {
@@ -322,6 +496,11 @@ export default function WorkstationQueuePage() {
       return sortDirection === 'newest' ? timeB - timeA : timeA - timeB;
     });
   }, [filteredOrders, sortDirection]);
+
+  const sidebarOrders = useMemo(
+    () => sortedOrders.filter((ord) => ord.orderTests && ord.orderTests.length > 0),
+    [sortedOrders]
+  );
 
   // Selection handlers
   const allVisibleSelected =
@@ -385,10 +564,17 @@ export default function WorkstationQueuePage() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-24">
-      {/* ── Page Header / Banner ── */}
+    <div
+      className={
+        workspaceView === 'split'
+          ? 'w-full max-w-none flex flex-col gap-2.5 lg:flex-1 lg:min-h-0 lg:overflow-hidden pb-20 lg:pb-0'
+          : 'space-y-5 sm:space-y-6 w-full max-w-[1640px] mx-auto pb-24'
+      }
+    >
+      {/* ── Table View Top Strip ONLY (Split Mode keeps top clean so Results & Patients Sidebar fill full height) ── */}
+      {workspaceView !== 'split' && (
+      <>
       <div className="relative overflow-hidden glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 border border-slate-200/80 shadow-light-glass flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        {/* Ambient Glow */}
         <div className="absolute -top-20 -left-20 w-60 h-60 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-1 min-w-0">
@@ -396,21 +582,13 @@ export default function WorkstationQueuePage() {
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               Laboratory Workstation Queue
             </h1>
-            <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
-              معمل مستشفى العبور
-            </span>
           </div>
           <p className="text-xs text-slate-600 font-medium">
-            قائمة فحوصات المرضى وإدخال النتائج المخبرية — مرقمة يومياً وتبدأ من رقم 1 كل صباح مع التنبيه الفوري للنتائج الحرجة
+            قائمة فحوصات المرضى وإدخال النتائج المخبرية (يمكن تغيير نمط العرض من الإعدادات)
           </p>
         </div>
 
-        <motion.div
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.95 }}
-          transition={springBouncy}
-          className="relative z-10 flex items-center gap-2 w-full md:w-auto shrink-0"
-        >
+        <div className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto shrink-0">
           <Link
             href="/orders/new"
             className="w-full md:w-auto min-h-[44px] sm:min-h-[40px] px-5 py-2.5 brand-blue-pill text-white font-bold rounded-pill text-sm shadow-brand-blue hover:brightness-105 transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
@@ -418,10 +596,10 @@ export default function WorkstationQueuePage() {
             <span className="text-lg leading-none font-bold">+</span>
             <span>طلب فحص جديد (New Order)</span>
           </Link>
-        </motion.div>
+        </div>
       </div>
 
-      {/* ── Date Filter & Control Bar ── */}
+      {/* ── Date Filter & Control Bar (Table View) ── */}
       <div className="glass-panel p-3.5 sm:p-4 rounded-2xl text-slate-900 shadow-light-glass border border-slate-200/80 flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3 sm:gap-4">
         {/* Date Picker & Quick Navigation */}
         <div className="flex flex-wrap items-center gap-2">
@@ -435,9 +613,8 @@ export default function WorkstationQueuePage() {
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.95 }}
-            transition={springBouncy}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.14 }}
             onClick={() => changeDateByDays(-1)}
             className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1"
             title="اليوم السابق"
@@ -451,9 +628,7 @@ export default function WorkstationQueuePage() {
             value={selectedDate}
             onChange={(e) => {
               if (e.target.value) {
-                setShowAllDates(false);
-                setSelectedDate(e.target.value);
-                setSelectedOrderIds([]);
+                updateSelectedDate(e.target.value);
               }
             }}
             className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white text-slate-800 border border-slate-200/90 shadow-2xs rounded-pill text-sm sm:text-xs font-mono font-bold focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shrink-0"
@@ -461,9 +636,8 @@ export default function WorkstationQueuePage() {
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.95 }}
-            transition={springBouncy}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.14 }}
             onClick={() => changeDateByDays(1)}
             className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1"
             title="اليوم التالي"
@@ -474,9 +648,8 @@ export default function WorkstationQueuePage() {
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.95 }}
-            transition={springBouncy}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.14 }}
             onClick={setToday}
             className={`min-h-[40px] sm:min-h-[36px] px-4 py-1.5 rounded-pill text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               selectedDate === getTodayString() && !showAllDates
@@ -490,9 +663,8 @@ export default function WorkstationQueuePage() {
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.95 }}
-            transition={springBouncy}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.14 }}
             onClick={() => {
               setShowAllDates(!showAllDates);
               setSelectedOrderIds([]);
@@ -531,8 +703,11 @@ export default function WorkstationQueuePage() {
           </div>
         </div>
       </div>
+      </>
+      )}
 
-      {/* ── Filter, Sort, and Search Bar ── */}
+      {/* ── Filter, Sort, and Search Bar (Table view only — Split View keeps search inside Right Sidebar per RealLab) ── */}
+      {workspaceView === 'table' && (
       <div className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center gap-3">
         {/* Search Field + Mobile/Tablet Camera Scan Trigger */}
         <div className="flex-1 flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
@@ -565,28 +740,6 @@ export default function WorkstationQueuePage() {
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-          {/* Chronological Sort Toggle: Newest First vs Oldest First */}
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.94 }}
-            transition={springBouncy}
-            onClick={() => setSortDirection((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
-            className={`min-h-[42px] sm:min-h-[38px] px-3.5 py-2 text-xs font-bold rounded-pill border transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap ${
-              sortDirection === 'newest'
-                ? 'bg-accent-blue/15 text-accent-blue border-accent-blue/30 hover:bg-accent-blue/25'
-                : 'bg-accent-amber/15 text-accent-amber border-accent-amber/30 hover:bg-accent-amber/25'
-            }`}
-            title="انقر للتبديل بين ترتيب الأحدث أولاً أو الأقدم أولاً"
-          >
-            {sortDirection === 'newest' ? (
-              <ArrowDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-            ) : (
-              <ArrowUp className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-            )}
-            <span>{sortDirection === 'newest' ? 'الأحدث أولاً' : 'الأقدم أولاً'}</span>
-          </motion.button>
-
           {/* Status Tab Filter (Sliding Blue Pill via Framer Motion layoutId) */}
           <LayoutGroup id="workstation-tabs">
             <div
@@ -603,8 +756,8 @@ export default function WorkstationQueuePage() {
                   <motion.button
                     key={tab.key}
                     type="button"
-                    whileTap={{ scale: 0.96 }}
-                    transition={springBouncy}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.14 }}
                     onClick={() => setStatusFilter(tab.key)}
                     className={`relative min-h-[36px] sm:min-h-[32px] px-3 sm:px-3.5 py-1.5 text-xs font-bold rounded-pill transition-colors cursor-pointer whitespace-nowrap shrink-0 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 ${
                       active ? 'text-white keep-white' : 'text-slate-600 hover:text-slate-900'
@@ -630,8 +783,227 @@ export default function WorkstationQueuePage() {
           </LayoutGroup>
         </div>
       </div>
+      )}
 
-      {/* ── Orders Table (Desktop) & Dedicated Cards (Mobile Phone) ── */}
+      {/* ── MASTER-DETAIL SPLIT VIEW (Exact RealLab frmResults layout: RTL so Sidebar sits RIGHT, Fixed Viewport, Inner Scroll) ── */}
+      {workspaceView === 'split' ? (
+        loading ? (
+          <div className="glass-panel rounded-3xl border border-slate-300/80 p-4 flex-1 min-h-0">
+            <RowsListSkeleton rows={6} />
+          </div>
+        ) : (
+          <div
+            dir="rtl"
+            className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-hidden"
+          >
+            {/* RIGHT SIDEBAR (RTL right column): Clean Vora Patient Queue */}
+            <aside className="w-full lg:w-[300px] xl:w-[335px] shrink-0 lg:h-full rounded-[20px] border border-[#F0F0F0] bg-white shadow-vora-card flex flex-col overflow-hidden">
+              {/* 1. Pinned Top Box: عدد المرضى + البحث في سطر واحد */}
+              <div className="bg-[#FEFEFE] text-[#0F0F0F] px-3.5 py-3 flex items-center gap-2 shrink-0 border-b border-[#F0F0F0]">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs font-bold text-[#0F0F0F] whitespace-nowrap">
+                    المرضى
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#2953E8] font-mono font-bold text-xs">
+                    {sidebarOrders.length}
+                  </span>
+                </div>
+
+                <div className="flex-1 relative min-w-0">
+                  <input
+                    type="text"
+                    placeholder="بحث اسم / كود / #..."
+                    value={searchFilter}
+                    onChange={(e) => setSearchFilter(e.target.value)}
+                    className="w-full pl-2 pr-7 py-1.5 text-xs font-medium bg-[#F8F8F8] border border-[#EAEAEA] rounded-full text-[#0F0F0F] placeholder:text-[#AAAAAA] focus:outline-none focus:border-[#2953E8]"
+                  />
+                  <Search className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9B9B9B] pointer-events-none" />
+                </div>
+
+                <MobileCameraTrigger
+                  label=""
+                  title="مسح باركود الأنبوبة أو المريض"
+                  subtitle="وجّه الكاميرا نحو الملصق لفتح نتائج المريض"
+                  onDetected={(decodedText: string, resolved: ScanLookupResponse | null) => {
+                    if (resolved?.found && resolved.matchedOrder?.id) {
+                      void selectOrderForSplit(resolved.matchedOrder.id);
+                      return;
+                    }
+                    if (resolved?.found && resolved.patient?.patientCode) {
+                      setSearchFilter(resolved.patient.patientCode);
+                      return;
+                    }
+                    setSearchFilter(decodedText);
+                  }}
+                />
+              </div>
+
+              {/* 2. Scrollable Patients List Box */}
+              <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 bg-white max-h-[340px] lg:max-h-none">
+                {sidebarOrders.length === 0 ? (
+                  <div className="py-16 px-4 text-center text-xs text-slate-500 space-y-2">
+                    <ClipboardList className="w-7 h-7 mx-auto text-slate-400" />
+                    <div className="font-bold">لا يوجد مرضى مطابقون في هذا اليوم</div>
+                  </div>
+                ) : (
+                  sidebarOrders.map((ord) => {
+                    const isActive = ord.id === activeOrderId;
+                    const isVerified = ord.status === 'verified';
+                    const isCompleted = ord.status === 'completed';
+                    const hasCritical = ord.testResults?.some((r) =>
+                      r.flag?.toLowerCase().includes('critical')
+                    );
+                    const isPrinted = Boolean(ord.reportPrintedAt);
+
+                    return (
+                      <button
+                        key={ord.id}
+                        type="button"
+                        onClick={() => void selectOrderForSplit(ord.id)}
+                        className={`w-full text-right px-3.5 py-3 transition-all duration-150 flex items-center justify-between gap-2 cursor-pointer ${
+                          isActive
+                            ? 'bg-[#EEF2FF] text-[#0F0F0F] border-r-4 border-r-[#2953E8]'
+                            : 'bg-white hover:bg-[#F8F9FC] text-[#0F0F0F]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <span className="shrink-0">
+                            {hasCritical ? (
+                              <Siren className="w-4 h-4 text-[#FF4C41]" />
+                            ) : isPrinted ? (
+                              <Printer className={`w-4 h-4 ${isActive ? 'text-[#2953E8]' : 'text-[#379941]'}`} />
+                            ) : isVerified ? (
+                              <ShieldCheck className={`w-4 h-4 ${isActive ? 'text-[#2953E8]' : 'text-[#379941]'}`} />
+                            ) : isCompleted ? (
+                              <CheckCircle2 className="w-4 h-4 text-[#2953E8]" />
+                            ) : (
+                              <Clock className="w-4 h-4 text-[#9B9B9B]" />
+                            )}
+                          </span>
+
+                          <div className="min-w-0 flex-1">
+                            <div className={`font-bold text-[13px] font-arabic truncate ${isActive ? 'text-[#2953E8]' : 'text-[#0F0F0F]'}`}>
+                              {ord.patient.nameAr || ord.patient.name}
+                            </div>
+                            <div className="text-[11px] truncate flex items-center gap-1.5 text-[#858585]">
+                              <span className="font-mono font-semibold">{getDailyDisplayNumber(ord.orderNumber)}</span>
+                              {ord.patient.department && (
+                                <span className="truncate">• {ord.patient.department}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                          isActive ? 'bg-[#2953E8] text-white' : 'bg-[#F4F4F4] text-[#656565]'
+                        }`}>
+                          {ord.orderTests.length}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* 3. Pinned 2-Row Compact Footer */}
+              <div className="p-2.5 bg-[#FEFEFE] border-t border-[#F0F0F0] space-y-2 shrink-0">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleRefreshToToday}
+                    title="تحديث والعودة إلى تاريخ اليوم"
+                    className="w-8 h-8 shrink-0 rounded-full bg-[#2953E8] hover:bg-[#1F43C3] text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                  </button>
+
+                  <div className="grid grid-cols-3 gap-1 flex-1 text-[11px] font-semibold bg-[#F4F4F4] p-0.5 rounded-full">
+                    {[
+                      { key: 'all', label: 'الكل' },
+                      { key: 'pending', label: 'غير مكتملة' },
+                      { key: 'printed', label: 'مطبوعة' },
+                    ].map((chip) => (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        onClick={() => setSidebarChipFilter(chip.key as 'all' | 'pending' | 'printed')}
+                        className={`h-7 px-1.5 rounded-full transition truncate cursor-pointer ${
+                          sidebarChipFilter === chip.key
+                            ? 'bg-white text-[#2953E8] shadow-vora-sm'
+                            : 'text-[#656565] hover:text-[#0F0F0F]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => changeDateByDays(-1)}
+                    title="اليوم السابق"
+                    className="h-8 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                    <span>السابق</span>
+                  </button>
+
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        updateSelectedDate(e.target.value);
+                      }
+                    }}
+                    className="flex-1 min-w-0 h-8 px-2 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs font-mono font-bold text-center focus:outline-none focus:border-blue-500"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => changeDateByDays(1)}
+                    title="اليوم التالي"
+                    className="h-8 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                  >
+                    <span>التالي</span>
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </aside>
+
+            {/* MAIN WORKSPACE ON LEFT: Compact Patient Header + Expanded Results Table + Bottom Buttons */}
+            <section className="flex-1 min-w-0 lg:h-full flex flex-col overflow-hidden">
+              {loadingDetail ? (
+                <div className="glass-panel rounded-2xl border-2 border-slate-300 p-6 flex-1">
+                  <RowsListSkeleton rows={6} />
+                </div>
+              ) : activeOrderDetail ? (
+                <ResultEntryForm
+                  key={activeOrderDetail.id}
+                  order={activeOrderDetail}
+                  embedded={true}
+                  fillHeight={true}
+                  defaultViewMode={defaultEntryView}
+                  onSavedCallback={() => {
+                    void loadOrders(selectedDate, showAllDates, true);
+                    if (activeOrderDetail?.id) {
+                      void selectOrderForSplit(activeOrderDetail.id, false, true);
+                    }
+                  }}
+                />
+              ) : (
+                <div className="glass-panel rounded-2xl border-2 border-slate-300 p-12 text-center text-sm text-slate-600 font-bold flex-1 flex items-center justify-center">
+                  اختر مريضاً من القائمة على اليمين لعرض تحاليله وإدخال النتائج
+                </div>
+              )}
+            </section>
+          </div>
+        )
+      ) : (
+      /* ── Orders Table (Desktop) & Dedicated Cards (Mobile Phone) ── */
       <div className="glass-panel rounded-3xl border border-slate-200/80 shadow-light-glass overflow-hidden">
         {loading ? (
           <RowsListSkeleton rows={6} />
@@ -715,8 +1087,8 @@ export default function WorkstationQueuePage() {
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${
                               isCompleted
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-300'
                             }`}
                           >
                             {(ord.status === 'completed' || ord.status === 'verified') && (
@@ -811,7 +1183,7 @@ export default function WorkstationQueuePage() {
                         <button
                           type="button"
                           onClick={() => setOrderToEdit(ord)}
-                          className="min-h-[44px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          className="min-h-[44px] ds-btn-secondary font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                           <span>تعديل التحاليل</span>
@@ -822,6 +1194,15 @@ export default function WorkstationQueuePage() {
                         >
                           <Tag className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                           <span>الباركود</span>
+                        </Link>
+                        <Link
+                          href={`/worklists/order/${ord.id}`}
+                          className="col-span-2 min-h-[40px] ds-btn-blue-soft font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        >
+                          <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                          <span>أمر شغل / ظرف المريض</span>
                         </Link>
                       </div>
                     </div>
@@ -953,7 +1334,7 @@ export default function WorkstationQueuePage() {
                           )}
 
                           {ord.patient.insuranceNumber ? (
-                            <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono font-bold text-[11px] 2xl:text-xs">
+                            <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 font-mono font-bold text-[11px] 2xl:text-xs">
                               تأمين: {ord.patient.insuranceNumber}
                             </span>
                           ) : (
@@ -983,8 +1364,8 @@ export default function WorkstationQueuePage() {
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] 2xl:text-xs font-bold px-2 2xl:px-2.5 py-0.5 rounded-full border ${
                               isCompleted
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-300'
                             }`}
                           >
                             {(ord.status === 'completed' || ord.status === 'verified') && (
@@ -1004,7 +1385,7 @@ export default function WorkstationQueuePage() {
                               ord.priority === 'stat'
                                 ? 'bg-rose-50 text-rose-700 border border-rose-200 animate-alert-pulse'
                                 : ord.priority === 'urgent'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
@@ -1051,7 +1432,7 @@ export default function WorkstationQueuePage() {
                       {/* Actions */}
                       <td className="py-3.5 px-2 2xl:px-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex flex-nowrap items-center justify-end gap-1 2xl:gap-1.5">
-                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy}>
+                          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }}>
                             <Link
                               href={`/workstation/${ord.id}`}
                               className="inline-flex items-center justify-center gap-1 h-8 px-2.5 2xl:px-3.5 brand-blue-pill text-white keep-white font-bold text-xs rounded-pill shadow-brand-blue hover:brightness-105 whitespace-nowrap shrink-0"
@@ -1061,7 +1442,7 @@ export default function WorkstationQueuePage() {
                             </Link>
                           </motion.div>
 
-                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy}>
+                          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }}>
                             <Link
                               href={`/reports/${ord.id}`}
                               className="inline-flex items-center justify-center h-8 px-2.5 2xl:px-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-pill transition-colors border border-slate-200/90 shadow-2xs whitespace-nowrap shrink-0"
@@ -1072,24 +1453,35 @@ export default function WorkstationQueuePage() {
 
                           <motion.button
                             type="button"
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.95 }}
-                            transition={springBouncy}
+                            whileTap={{ scale: 0.98 }}
+                            transition={{ duration: 0.14 }}
                             onClick={() => setOrderToEdit(ord)}
-                            className="inline-flex items-center justify-center gap-1 h-8 px-2.5 2xl:px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs rounded-pill border border-amber-200/90 shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-flex items-center justify-center gap-1 h-8 px-2.5 2xl:px-3 ds-btn-secondary font-semibold text-xs rounded-pill cursor-pointer whitespace-nowrap shrink-0"
                             title="تعديل تحاليل الحالة"
                           >
                             <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                             <span>تعديل</span>
                           </motion.button>
 
-                          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy}>
+                          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }}>
                             <Link
                               href={`/barcode/${ord.id}`}
-                              className="inline-flex items-center justify-center h-8 w-8 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs font-mono rounded-pill border border-slate-200/90 transition-colors shadow-2xs shrink-0"
+                              className="inline-flex items-center justify-center h-8 w-8 ds-btn-secondary text-xs font-mono rounded-pill shrink-0"
                               title="طباعة باركود العينات"
                             >
                               <Tag className="w-3.5 h-3.5" strokeWidth={2} />
+                            </Link>
+                          </motion.div>
+                          <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }}>
+                            <Link
+                              href={`/worklists/order/${ord.id}`}
+                              className="inline-flex items-center justify-center h-8 px-2.5 ds-btn-blue-soft text-[11px] font-bold rounded-pill shrink-0 gap-1 whitespace-nowrap"
+                              title="طباعة أمر شغل وظرف المريض"
+                            >
+                              <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                              <span>أمر شغل / ظرف</span>
                             </Link>
                           </motion.div>
                         </div>
@@ -1103,6 +1495,7 @@ export default function WorkstationQueuePage() {
           </>
         )}
       </div>
+      )}
 
       {/* ========================================================= */}
       {/* FLOATING ACTION BAR FOR BATCH PRINTING & ACTIONS          */}

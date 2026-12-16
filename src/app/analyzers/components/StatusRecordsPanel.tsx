@@ -109,8 +109,8 @@ export default function StatusRecordsPanel({
           <div className="mt-1 text-2xl font-bold text-emerald-700">{stats.matched}</div>
         </div>
         <div
-          className={`rounded-xl border p-3.5 shadow-sm ${
-            stats.unmatched > 0 ? 'bg-amber-50/70 border-amber-300' : 'bg-white border-slate-200'
+          className={`rounded-xl border p-3.5 shadow-minimal ${
+            stats.unmatched > 0 ? 'bg-blue-50/50 border-blue-300' : 'bg-white border-slate-200'
           }`}
         >
           <div className="text-[11px] font-semibold text-slate-600 uppercase">
@@ -118,7 +118,7 @@ export default function StatusRecordsPanel({
           </div>
           <div
             className={`mt-1 text-2xl font-bold ${
-              stats.unmatched > 0 ? 'text-amber-700' : 'text-slate-900'
+              stats.unmatched > 0 ? 'text-blue-700' : 'text-slate-900'
             }`}
           >
             {stats.unmatched}
@@ -196,23 +196,23 @@ export default function StatusRecordsPanel({
             return (
               <div
                 key={log.id}
-                className={`bg-white rounded-xl border p-3.5 shadow-sm space-y-2 ${
+                className={`bg-white rounded-xl border p-3.5 shadow-minimal space-y-2 ${
                   log.status === 'matched'
                     ? 'border-slate-200'
                     : log.status === 'unmatched'
-                    ? 'border-amber-300 bg-amber-50/20'
+                    ? 'border-slate-300 bg-slate-50/40'
                     : 'border-rose-300 bg-rose-50/20'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full flex items-center gap-1 border ${
                         log.status === 'matched'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : log.status === 'unmatched'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-rose-100 text-rose-800'
+                          ? 'bg-slate-100 text-slate-800 border-slate-300'
+                          : 'bg-rose-50 text-rose-700 border-rose-200'
                       }`}
                     >
                       {log.status === 'matched' ? (
@@ -223,7 +223,7 @@ export default function StatusRecordsPanel({
                       {log.status}
                     </span>
                     {isHold && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 flex items-center gap-1">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1">
                         <Shield className="w-3 h-3" /> Held Safety Guard
                       </span>
                     )}
@@ -256,14 +256,14 @@ export default function StatusRecordsPanel({
                     Saved Tests: <strong className="text-emerald-700">{log.savedCount}</strong>
                   </span>
                   {parsedSummary.unmappedCodes && parsedSummary.unmappedCodes.length > 0 && (
-                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 font-mono">
                       Unmapped: {parsedSummary.unmappedCodes.join(', ')}
                     </span>
                   )}
                 </div>
 
                 {log.status === 'unmatched' && (
-                  <div className="pt-2 border-t border-amber-200/70 flex flex-wrap items-center gap-2">
+                  <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-2">
                     <select
                       value={selectedOrderMap[log.id] || ''}
                       onChange={(e) =>
@@ -282,7 +282,7 @@ export default function StatusRecordsPanel({
                       type="button"
                       onClick={() => handleAssignOrder(log.id)}
                       disabled={assigningId === log.id || !selectedOrderMap[log.id]}
-                      className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                      className="ds-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                     >
                       <Link2 className="w-3.5 h-3.5" />
                       <span>{assigningId === log.id ? 'Assigning...' : 'Assign & Save'}</span>

@@ -3,34 +3,34 @@
 import React, { useEffect } from "react";
 import { motion, AnimatePresence, HTMLMotionProps, Variants } from "framer-motion";
 
-// Apple macOS / iOS Spring Physics Presets
+// Minimal Clinical Micro-Animation Presets
 export const springSmooth = {
   type: "spring" as const,
-  stiffness: 360,
-  damping: 32,
-  mass: 0.8,
+  stiffness: 380,
+  damping: 34,
+  mass: 0.7,
 };
 
 export const springBouncy = {
   type: "spring" as const,
-  stiffness: 450,
-  damping: 26,
+  stiffness: 420,
+  damping: 32,
   mass: 0.7,
 };
 
-export const easeApple = [0.16, 1, 0.3, 1] as const;
+export const easeApple = [0.22, 1, 0.36, 1] as const;
 
 export const fadeSlideVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 0, y: 4 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.3, ease: easeApple },
+    transition: { duration: 0.18, ease: easeApple },
   },
   exit: {
     opacity: 0,
-    y: -6,
-    transition: { duration: 0.18, ease: easeApple },
+    y: -3,
+    transition: { duration: 0.14, ease: easeApple },
   },
 };
 
@@ -39,18 +39,17 @@ export const staggerContainerVariants: Variants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.04,
+      staggerChildren: 0.025,
     },
   },
 };
 
 export const staggerItemVariants: Variants = {
-  hidden: { opacity: 0, y: 10, scale: 0.98 },
+  hidden: { opacity: 0, y: 4 },
   visible: {
     opacity: 1,
     y: 0,
-    scale: 1,
-    transition: springSmooth,
+    transition: { duration: 0.18, ease: easeApple },
   },
 };
 
@@ -62,10 +61,10 @@ export function FadeIn({
 }: HTMLMotionProps<"div"> & { delay?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.28, delay, ease: easeApple }}
+      exit={{ opacity: 0, y: -3 }}
+      transition={{ duration: 0.18, delay, ease: easeApple }}
       className={className}
       {...props}
     >
@@ -81,10 +80,10 @@ export function ScalePopover({
 }: HTMLMotionProps<"div">) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.94, y: -6 }}
+      initial={{ opacity: 0, scale: 0.98, y: -3 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.94, y: -6 }}
-      transition={springSmooth}
+      exit={{ opacity: 0, scale: 0.98, y: -3 }}
+      transition={{ duration: 0.16, ease: easeApple }}
       className={className}
       {...props}
     >
@@ -100,9 +99,8 @@ export function MotionButton({
 }: HTMLMotionProps<"button">) {
   return (
     <motion.button
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.95 }}
-      transition={springBouncy}
+      whileTap={{ scale: 0.985 }}
+      transition={{ duration: 0.12, ease: easeApple }}
       className={className}
       {...props}
     >

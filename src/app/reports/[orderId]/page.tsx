@@ -1,11 +1,7 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
-import Link from 'next/link';
-import { Tag } from 'lucide-react';
 import { requireAuthenticatedPage } from '@/lib/auth';
-import ReportPrintClient from './ReportPrintClient';
-import WhatsAppShareModal from '@/components/WhatsAppShareModal';
-import ReportDocumentShell from '@/components/ReportDocumentShell';
+import ReportWorkspaceClient from '@/components/ReportWorkspaceClient';
 import {
   buildReportCategoryGroups,
   summarizeOrderPrintState,
@@ -18,12 +14,23 @@ export default async function OrderReportPage({
   searchParams,
 }: {
   params: { orderId: string };
-  searchParams?: { __pdf_token?: string };
+  searchParams?: {
+    __pdf_token?: string;
+    blank?: string;
+    tests?: string;
+    autoprint?: string;
+    combined?: string;
+    unprinted?: string;
+    culture?: string;
+    onlyCulture?: string;
+    from?: string;
+  };
 }) {
   await requireAuthenticatedPage({
     pdfOrderId: params.orderId,
     pdfToken: searchParams?.__pdf_token ?? null,
   });
+
   const order = await prisma.order.findUnique({
     where: { id: params.orderId },
     include: {
@@ -49,6 +56,9 @@ export default async function OrderReportPage({
         },
       },
       cultureResults: true,
+      microscopyImages: {
+        orderBy: { createdAt: 'asc' },
+      },
     },
   });
 
@@ -64,65 +74,84 @@ export default async function OrderReportPage({
     return <div className="text-center py-20 text-slate-500">Order not found</div>;
   }
 
-  const categories = buildReportCategoryGroups(order.orderTests);
+  // RealLab Patient History In Our Lab (up to last 10 prior visits for same patient)
+  const historyOrders = await prisma.order.findMany({
+    where: {
+      patientId: order.patientId,
+      id: { not: order.id },
+      createdAt: { lte: order.createdAt },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 10,
+    select: {
+      id: true,
+      orderNumber: true,
+      createdAt: true,
+      testResults: {
+        select: {
+          testDefinitionId: true,
+          resultValue: true,
+          testDefinition: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const allCategories = buildReportCategoryGroups(order.orderTests);
+  const selectedTestIds = searchParams?.tests
+    ? searchParams.tests
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const selectedSet = new Set(selectedTestIds);
+  const onlyCulture = searchParams?.onlyCulture === '1';
+  const categories = onlyCulture
+    ? []
+    : selectedSet.size > 0
+    ? allCategories
+        .map((g) => ({
+          ...g,
+          tests: g.tests.filter((t) => selectedSet.has(t.id)),
+        }))
+        .filter((g) => g.tests.length > 0)
+    : allCategories;
+
+  const hasSelectedCulture =
+    onlyCulture ||
+    searchParams?.culture === '1' ||
+    (searchParams?.culture !== '0' &&
+      (selectedSet.size === 0 || categories.some((g) => g.category.code === 'CULTURE')));
+
+  const scopedOrder = hasSelectedCulture
+    ? order
+    : { ...order, cultureResults: [] };
+
+  const blankMode = searchParams?.blank === '1' || searchParams?.blank === 'true';
+  const autoPrint = searchParams?.autoprint === '1' || searchParams?.autoprint === 'true';
   const printState = summarizeOrderPrintState(order);
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-20 md:pb-16">
-      {/* Action Bar (Hidden on print) */}
-      <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/workstation/${order.id}`}
-            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs transition inline-flex items-center whitespace-nowrap shrink-0"
-          >
-            ← Back to Workstation
-          </Link>
-          <span className="text-xs text-slate-500 font-mono whitespace-nowrap">Order: {order.orderNumber}</span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 w-full lg:w-auto">
-          <WhatsAppShareModal
-            patientName={order.patient.name}
-            patientNameAr={order.patient.nameAr}
-            patientPhone={order.patient.phone}
-            orderNumber={order.orderNumber}
-            orderId={order.id}
-            orderDate={order.createdAt.toISOString()}
-            testNames={Array.from(
-              new Set(order.orderTests.map((ot: any) => ot.testDefinition?.name || ot.category.name))
-            )}
-          />
-          <ReportPrintClient
-            orderId={order.id}
-            orderNumber={order.orderNumber}
-            patientName={order.patient.name}
-            initialPrintState={printState}
-          />
-          <Link
-            href={`/barcode/${order.id}`}
-            className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-pill shadow-xs transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-          >
-            <Tag className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span>Barcode</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Official Medical Lab Report Page (A4 Paper Print Ready with Repeating Multi-Page Patient Info) */}
-      <ReportDocumentShell
-        order={order}
-        categories={categories}
-        settingsMap={settingsMap}
-        showCriticalInReport={showCriticalInReport}
-        showQrCodeInReport={showQrCodeInReport}
-        showArabicInReport={showArabicInReport}
-        wrapperClassName="print-page bg-white p-5 sm:p-8 md:p-12 rounded-2xl border border-slate-200 shadow-xl text-slate-900"
-        skipEmptyTests={true}
-        showOrderStatus={false}
-        bannerStyle="underline"
-        footerVariant="consultant-line"
-      />
-    </div>
+    <ReportWorkspaceClient
+      initialOrder={JSON.parse(JSON.stringify(scopedOrder))}
+      categories={JSON.parse(JSON.stringify(categories))}
+      settingsMap={settingsMap}
+      showCriticalInReport={showCriticalInReport}
+      showQrCodeInReport={showQrCodeInReport}
+      showArabicInReport={showArabicInReport}
+      printState={printState}
+      historyOrders={JSON.parse(JSON.stringify(historyOrders))}
+      isPdfRenderMode={Boolean(searchParams?.__pdf_token)}
+      blankMode={blankMode}
+      autoPrint={autoPrint}
+      fromSource={searchParams?.from || ''}
+      isSelectivePrint={selectedSet.size > 0 || onlyCulture || searchParams?.culture === '0'}
+    />
   );
 }

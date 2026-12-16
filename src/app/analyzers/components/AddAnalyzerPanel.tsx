@@ -339,7 +339,7 @@ export default function AddAnalyzerPanel({
     if (rt?.state === 'error') return 'bg-rose-500';
     if (rt?.state === 'connected') return 'bg-emerald-500 animate-pulse';
     if (rt?.state === 'listening' || rt?.state === 'watching') return 'bg-sky-500 animate-pulse';
-    return 'bg-amber-400';
+    return 'bg-blue-400';
   };
 
   return (
@@ -793,7 +793,7 @@ export default function AddAnalyzerPanel({
                   />
                   <div>
                     <div className="text-xs font-bold text-slate-800 flex items-center gap-1">
-                      <Shield className="w-3.5 h-3.5 text-amber-600" />
+                      <Shield className="w-3.5 h-3.5 text-blue-600" />
                       <span>Strict Barcode Mode (No Daily Seq # Fallback)</span>
                     </div>
                     <div className="text-[11px] text-slate-500">
@@ -805,20 +805,20 @@ export default function AddAnalyzerPanel({
 
               {/* Bilingual Setup Guide shown prominently */}
               {matchedProfile && matchedProfile.setupSteps.length > 0 && (
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/45 p-3.5 space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-indigo-900">
-                    <BookOpen className="w-4 h-4 text-indigo-700" />
+                <div className="rounded-xl border border-slate-300 bg-slate-50/70 p-3.5 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <BookOpen className="w-4 h-4 text-blue-600" />
                     <span>
                       Instrument Setup Instructions ({matchedProfile.displayName})
                     </span>
                   </div>
                   <ol className="space-y-1.5 text-xs">
                     {matchedProfile.setupSteps.map((step, i) => (
-                      <li key={i} className="bg-white/80 rounded-lg px-3 py-2 border border-indigo-100">
-                        <div className="font-semibold text-slate-800">
+                      <li key={i} className="bg-white rounded-lg px-3 py-2 border border-slate-200">
+                        <div className="font-semibold text-slate-900">
                           {i + 1}. {step.en}
                         </div>
-                        <div className="text-indigo-900/90 mt-0.5 text-[11px]" dir="rtl">
+                        <div className="text-slate-600 mt-0.5 text-[11px]" dir="rtl">
                           {step.ar}
                         </div>
                       </li>
@@ -907,7 +907,7 @@ export default function AddAnalyzerPanel({
                   Models: {profile.models.join(', ')}
                 </div>
                 {profile.setupSteps?.[0] && (
-                  <div className="text-[10px] text-indigo-800 bg-indigo-50/70 rounded px-2 py-1 mt-1.5 line-clamp-2">
+                  <div className="text-[10px] text-blue-800 bg-blue-50/80 border border-blue-100 rounded px-2 py-1 mt-1.5 line-clamp-2">
                     Setup: {profile.setupSteps[0].en}
                   </div>
                 )}

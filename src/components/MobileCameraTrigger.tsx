@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Camera } from 'lucide-react';
 import { useIsMobileOrTablet } from '@/hooks/useIsMobileOrTablet';
-import { springBouncy } from '@/components/ui/Motion';
 import MobileCameraScannerModal, {
   ScanLookupResponse,
 } from '@/components/MobileCameraScannerModal';
@@ -39,8 +38,8 @@ export default function MobileCameraTrigger({
     <>
       <motion.button
         type="button"
-        whileTap={{ scale: 0.94 }}
-        transition={springBouncy}
+        whileTap={{ scale: 0.97 }}
+        transition={{ duration: 0.14 }}
         onClick={() => setIsOpen(true)}
         data-testid="mobile-camera-scan-trigger"
         className={`min-h-[44px] px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white keep-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm whitespace-nowrap cursor-pointer ${className}`}

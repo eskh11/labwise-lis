@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { springBouncy } from '@/components/ui/Motion';
 
 export default function QCClientModule({ tests }: { tests: any[] }) {
   const [selectedTestId, setSelectedTestId] = useState(tests.length > 0 ? tests[0].id : '');
@@ -69,8 +68,8 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left: QC Form & Parameters */}
       <div className="space-y-4">
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-sm space-y-4">
-          <h3 className="font-bold text-sm text-slate-800 border-b pb-2">
+        <div className="ds-card p-4 sm:p-5 space-y-4">
+          <h3 className="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">
             Record Daily Quality Control
           </h3>
 
@@ -79,7 +78,7 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
             <select
               value={selectedTestId}
               onChange={(e) => setSelectedTestId(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 font-medium"
+              className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium bg-white"
             >
               {tests.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -95,7 +94,7 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
               <select
                 value={level}
                 onChange={(e) => setLevel(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500"
+                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
               >
                 <option value="1">Level 1 (Normal)</option>
                 <option value="2">Level 2 (High/Path)</option>
@@ -107,7 +106,7 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
                 type="text"
                 value={lotNumber}
                 onChange={(e) => setLotNumber(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg font-mono"
+                className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               />
             </div>
           </div>
@@ -124,51 +123,48 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
                 placeholder="e.g. 100.5"
                 value={measuredValue}
                 onChange={(e) => setMeasuredValue(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 text-base font-bold font-mono border rounded-lg focus:ring-2 focus:ring-teal-500"
+                className="w-full min-h-[44px] px-3 py-2 text-base font-bold font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               />
             </div>
 
-            <motion.button
+            <button
               type="submit"
-              whileHover={{ scale: 1.02, y: -1 }}
-              whileTap={{ scale: 0.96 }}
-              transition={springBouncy}
-              className="w-full min-h-[44px] py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg text-sm shadow transition-colors cursor-pointer"
+              className="ds-btn-primary w-full min-h-[44px] py-2.5 font-bold rounded-xl text-sm cursor-pointer"
             >
               + Record QC Run
-            </motion.button>
+            </button>
           </form>
         </div>
 
-        {/* Statistical Summary Box */}
-        <div className="bg-slate-900 text-white p-4 sm:p-5 rounded-xl shadow-md space-y-3 text-xs">
-          <h4 className="font-bold text-teal-300 border-b border-slate-800 pb-2">
-            Target Statistics & Westgard Evaluation
+        {/* Statistical Summary Box (Vora Deep Navy Feature Card) */}
+        <div className="bg-[#09268A] text-white p-5 sm:p-6 rounded-[20px] shadow-vora-card space-y-3 text-xs">
+          <h4 className="font-semibold text-[#29D1E8] text-sm border-b border-white/10 pb-2.5">
+            Target Statistics &amp; Westgard Evaluation
           </h4>
           <div className="flex justify-between gap-2">
-            <span className="text-slate-400">Target Mean (x̄):</span>
+            <span className="text-white/75">Target Mean (x̄):</span>
             <span className="font-bold font-mono whitespace-nowrap">{mean.toFixed(2)}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-slate-400">Target SD (1s):</span>
+            <span className="text-white/75">Target SD (1s):</span>
             <span className="font-bold font-mono whitespace-nowrap">{sd.toFixed(2)}</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-slate-400">Coefficient of Variation (%CV):</span>
+            <span className="text-white/75">Coefficient of Variation (%CV):</span>
             <span className="font-bold font-mono whitespace-nowrap">{((sd / mean) * 100).toFixed(2)}%</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-slate-400">Latest Z-Score (SDI):</span>
+            <span className="text-white/75">Latest Z-Score (SDI):</span>
             <span className="font-bold font-mono whitespace-nowrap">{lastZScore} SD</span>
           </div>
-          <div className="pt-2 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2">
-            <span className="text-slate-400">Run Status:</span>
-            <span className={`px-2.5 py-0.5 rounded font-bold uppercase text-[11px] whitespace-nowrap shrink-0 ${
+          <div className="pt-2.5 border-t border-white/10 flex flex-wrap justify-between items-center gap-2">
+            <span className="text-white/75">Run Status:</span>
+            <span className={`px-3 py-1 rounded-full font-bold uppercase text-[11px] whitespace-nowrap shrink-0 ${
               isOut
-                ? 'bg-red-500 text-white'
+                ? 'bg-[#FF4C41] text-white'
                 : isWarning
-                ? 'bg-amber-400 text-slate-900'
-                : 'bg-emerald-500 text-white'
+                ? 'bg-[#FFAB2D] text-[#0F0F0F]'
+                : 'bg-[#2953E8] text-white'
             }`}>
               {isOut ? 'Rejected (1-3s)' : isWarning ? 'Warning (1-2s)' : 'Accepted (In Control)'}
             </span>
@@ -177,7 +173,7 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
       </div>
 
       {/* Right: Levey-Jennings Chart */}
-      <div className="lg:col-span-2 bg-white p-4 sm:p-5 rounded-xl border border-slate-200/80 shadow-sm space-y-4">
+      <div className="lg:col-span-2 ds-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
           <div className="min-w-0">
             <h3 className="font-bold text-base text-slate-800">
@@ -198,36 +194,36 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
             <line x1={padding} y1={getY(mean + 3 * sd)} x2={width - 20} y2={getY(mean + 3 * sd)} stroke="#ef4444" strokeWidth="1" strokeDasharray="4 4" />
             <text x="5" y={getY(mean + 3 * sd) + 4} fontSize="9" fill="#ef4444" fontFamily="monospace">+3SD</text>
 
-            {/* +2SD Line (Amber) */}
-            <line x1={padding} y1={getY(mean + 2 * sd)} x2={width - 20} y2={getY(mean + 2 * sd)} stroke="#f59e0b" strokeWidth="1" strokeDasharray="3 3" />
-            <text x="5" y={getY(mean + 2 * sd) + 4} fontSize="9" fill="#f59e0b" fontFamily="monospace">+2SD</text>
+            {/* +2SD Line (Slate Bold) */}
+            <line x1={padding} y1={getY(mean + 2 * sd)} x2={width - 20} y2={getY(mean + 2 * sd)} stroke="#64748b" strokeWidth="1" strokeDasharray="3 3" />
+            <text x="5" y={getY(mean + 2 * sd) + 4} fontSize="9" fill="#475569" fontFamily="monospace">+2SD</text>
 
             {/* +1SD Line */}
             <line x1={padding} y1={getY(mean + 1 * sd)} x2={width - 20} y2={getY(mean + 1 * sd)} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="2 2" />
             <text x="5" y={getY(mean + 1 * sd) + 4} fontSize="9" fill="#94a3b8" fontFamily="monospace">+1SD</text>
 
-            {/* Mean Line (Green/Teal Bold) */}
-            <line x1={padding} y1={getY(mean)} x2={width - 20} y2={getY(mean)} stroke="#0d9488" strokeWidth="2" />
-            <text x="5" y={getY(mean) + 4} fontSize="10" fill="#0d9488" fontWeight="bold" fontFamily="monospace">MEAN</text>
+            {/* Mean Line (Vora Cobalt Blue) */}
+            <line x1={padding} y1={getY(mean)} x2={width - 20} y2={getY(mean)} stroke="#2953E8" strokeWidth="2" />
+            <text x="5" y={getY(mean) + 4} fontSize="10" fill="#2953E8" fontWeight="bold" fontFamily="monospace">MEAN</text>
 
             {/* -1SD Line */}
             <line x1={padding} y1={getY(mean - 1 * sd)} x2={width - 20} y2={getY(mean - 1 * sd)} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="2 2" />
             <text x="5" y={getY(mean - 1 * sd) + 4} fontSize="9" fill="#94a3b8" fontFamily="monospace">-1SD</text>
 
-            {/* -2SD Line (Amber) */}
-            <line x1={padding} y1={getY(mean - 2 * sd)} x2={width - 20} y2={getY(mean - 2 * sd)} stroke="#f59e0b" strokeWidth="1" strokeDasharray="3 3" />
-            <text x="5" y={getY(mean - 2 * sd) + 4} fontSize="9" fill="#f59e0b" fontFamily="monospace">-2SD</text>
+            {/* -2SD Line (Slate Bold) */}
+            <line x1={padding} y1={getY(mean - 2 * sd)} x2={width - 20} y2={getY(mean - 2 * sd)} stroke="#64748b" strokeWidth="1" strokeDasharray="3 3" />
+            <text x="5" y={getY(mean - 2 * sd) + 4} fontSize="9" fill="#475569" fontFamily="monospace">-2SD</text>
 
             {/* -3SD Line (Red) */}
-            <line x1={padding} y1={getY(mean - 3 * sd)} x2={width - 20} y2={getY(mean - 3 * sd)} stroke="#ef4444" strokeWidth="1" strokeDasharray="4 4" />
-            <text x="5" y={getY(mean - 3 * sd) + 4} fontSize="9" fill="#ef4444" fontFamily="monospace">-3SD</text>
+            <line x1={padding} y1={getY(mean - 3 * sd)} x2={width - 20} y2={getY(mean - 3 * sd)} stroke="#FF4C41" strokeWidth="1" strokeDasharray="4 4" />
+            <text x="5" y={getY(mean - 3 * sd) + 4} fontSize="9" fill="#FF4C41" fontFamily="monospace">-3SD</text>
 
             {/* Plotting points & connecting line */}
             {qcPoints.length > 1 && (
               <polyline
                 fill="none"
-                stroke="#0f172a"
-                strokeWidth="1.5"
+                stroke="#2953E8"
+                strokeWidth="2.5"
                 points={qcPoints
                   .map((p, i) => {
                     const step = (width - padding - 40) / Math.max(qcPoints.length - 1, 1);
@@ -251,11 +247,11 @@ export default function QCClientModule({ tests }: { tests: any[] }) {
                   <motion.circle
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    transition={{ ...springBouncy, delay: i * 0.025 }}
+                    transition={{ duration: 0.16, delay: i * 0.015 }}
                     cx={x}
                     cy={y}
-                    r="4"
-                    fill={isPtOut ? '#ef4444' : isPtWarn ? '#f59e0b' : '#0d9488'}
+                    r="4.5"
+                    fill={isPtOut ? '#FF4C41' : isPtWarn ? '#FFAB2D' : '#2953E8'}
                     stroke="#ffffff"
                     strokeWidth="1.5"
                   />

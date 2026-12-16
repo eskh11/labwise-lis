@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedSession } from '@/lib/auth';
 import { decodeEgyptianNationalId } from '@/lib/nationalId';
-import { expandCompactSpecimenBarcode } from '@/lib/barcode128';
+import {
+  expandCompactSpecimenBarcode,
+  expandOrderFileBarcode,
+  expandPatientFollowUpBarcode,
+} from '@/lib/barcode128';
 
 const PATIENT_INCLUDE = {
   _count: {
@@ -35,6 +39,7 @@ function parseOrderFromScan(rawQuery: string): {
     trimmed,
     trimmed.toUpperCase(),
     ...expandCompactSpecimenBarcode(trimmed),
+    ...expandOrderFileBarcode(trimmed),
   ];
   let tubeSuffix: string | null = null;
 
@@ -67,11 +72,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Query parameter is required' }, { status: 400 });
     }
 
-    // 1. Check direct Patient match (patientCode, nationalId, insuranceNumber, phone, id)
+    // 1. Check direct Patient match (patientCode + Lab ID follow-up barcode, nationalId, insuranceNumber, phone, id)
+    const followUpCandidates = expandPatientFollowUpBarcode(query);
     const directPatient = await prisma.patient.findFirst({
       where: {
         OR: [
           { patientCode: { equals: query } },
+          ...followUpCandidates.map((code) => ({ patientCode: { equals: code } })),
           { nationalId: { equals: query } },
           { insuranceNumber: { equals: query } },
           { phone: { equals: query } },

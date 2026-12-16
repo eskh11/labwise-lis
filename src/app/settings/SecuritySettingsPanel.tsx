@@ -208,7 +208,7 @@ export default function SecuritySettingsPanel() {
   return (
     <div className="space-y-6">
       {/* Section 1: Change Current User Password */}
-      <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200/80 shadow-sm space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
           <div>
             <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
@@ -243,7 +243,7 @@ export default function SecuritySettingsPanel() {
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-teal-500"
+              className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="••••••••"
             />
           </div>
@@ -257,7 +257,7 @@ export default function SecuritySettingsPanel() {
               minLength={6}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-teal-500"
+              className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="••••••••"
             />
           </div>
@@ -271,7 +271,7 @@ export default function SecuritySettingsPanel() {
               minLength={6}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-teal-500"
+              className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               placeholder="••••••••"
             />
           </div>
@@ -289,14 +289,14 @@ export default function SecuritySettingsPanel() {
 
       {/* Section 2: Admin Staff Account & Password Management */}
       {isAdmin && (
-        <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+        <div className="bg-white p-5 sm:p-6 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0F0F0] pb-3">
             <div>
-              <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0" strokeWidth={2} />
+              <h3 className="font-bold text-base text-[#0F0F0F] flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#2953E8] shrink-0" strokeWidth={2} />
                 <span>إدارة حسابات المعمل وكلمات المرور (Admin)</span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#858585] mt-0.5">
                 تحكم في حسابات الاستقبال والأطباء والفنيين — غيّر كلمات المرور الافتراضية أو عطّل أي حساب فوراً.
               </p>
             </div>
@@ -310,8 +310,8 @@ export default function SecuritySettingsPanel() {
           </div>
 
           {defaultUsersCount > 0 && (
-            <div className="p-3.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-xs font-semibold flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" strokeWidth={2.2} />
+            <div className="p-4 bg-[#09268A] text-white rounded-2xl text-xs font-semibold flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-[#29D1E8] shrink-0 mt-0.5" strokeWidth={2.2} />
               <div>
                 يوجد <strong>{defaultUsersCount}</strong> حساب ما زال يستخدم كلمة المرور الافتراضية (مثل admin123 / tech123). يرجى تغييرها فوراً قبل تشغيل الجهاز التاني على الشبكة.
               </div>
@@ -426,8 +426,8 @@ export default function SecuritySettingsPanel() {
                           </span>
                         )}
                         {u.usesDefaultPassword && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full">
-                            <AlertTriangle className="w-3 h-3 shrink-0" strokeWidth={2.2} />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300 px-2 py-0.5 rounded-full">
+                            <AlertTriangle className="w-3 h-3 shrink-0 text-blue-600" strokeWidth={2.2} />
                             <span>باسورد افتراضي</span>
                           </span>
                         )}

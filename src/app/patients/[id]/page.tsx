@@ -20,8 +20,19 @@ export default async function PatientDetailPage({
         include: {
           orderTests: {
             include: {
-              category: true,
-              testDefinition: true,
+              category: {
+                include: {
+                  tests: {
+                    orderBy: { sortOrder: 'asc' },
+                    include: { referenceRanges: true },
+                  },
+                },
+              },
+              testDefinition: {
+                include: {
+                  referenceRanges: true,
+                },
+              },
             },
           },
           testResults: {

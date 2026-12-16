@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Printer } from 'lucide-react';
-import { springBouncy } from '@/components/ui/Motion';
 import {
   cleanupA4ReportPrintCss,
   enforceA4ReportPrintCss,
@@ -67,10 +66,9 @@ export default function BatchPrintClient({
       <motion.button
         type="button"
         onClick={handlePrint}
-        whileHover={{ scale: 1.03, y: -1 }}
-        whileTap={{ scale: 0.95 }}
-        transition={springBouncy}
-        className="min-h-[42px] sm:min-h-[38px] px-4 py-2 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shadow-brand-blue transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.14 }}
+        className="ds-btn-primary min-h-[42px] sm:min-h-[38px] px-4 py-2 font-bold text-xs rounded-pill flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
       >
         <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
         <span>طباعة كافة التقارير ({count} تقرير)</span>

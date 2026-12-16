@@ -19,15 +19,14 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <motion.div
         ref={ref}
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
-        whileHover={isInteractive ? { y: -3 } : undefined}
-        whileTap={onClick ? { scale: 0.985 } : undefined}
-        transition={springSmooth}
+        whileTap={onClick ? { scale: 0.992 } : undefined}
+        transition={{ duration: 0.16 }}
         onClick={onClick}
         className={cn(
-          "glass-light-card rounded-2xl p-4 sm:p-6 text-slate-800",
-          isInteractive && "hover:shadow-light-card-hover cursor-pointer",
+          "bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card p-5 sm:p-6 text-[#0F0F0F] transition-all duration-150",
+          isInteractive && "hover:border-[#2953E8]/35 hover:shadow-minimal-hover cursor-pointer",
           className
         )}
         {...props}

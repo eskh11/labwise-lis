@@ -111,6 +111,7 @@ export async function POST(request: Request) {
       categoryIds,
       items, // array of { categoryId, testDefinitionId, price }
       priority = 'routine',
+      isExternalSample = false,
       notes,
       paidAmount = 0,
     } = body;
@@ -210,6 +211,7 @@ export async function POST(request: Request) {
         patientId,
         referralDoctorId: referralDoctorId || null,
         priority,
+        isExternalSample: Boolean(isExternalSample),
         notes,
         totalAmount,
         paidAmount: parseFloat(paidAmount) || 0,

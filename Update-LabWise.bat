@@ -1,5 +1,5 @@
 @echo off
-title LabWise LIS v1.1.0 - Safe Hospital Updater
+title LabWise LIS v1.2.0 - Safe Hospital Updater
 color 0B
 cls
 echo Launching LabWise LIS safe updater (automatic DB backup + Git pull + rebuild)...

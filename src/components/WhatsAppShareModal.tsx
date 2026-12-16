@@ -14,7 +14,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { MotionModal, springBouncy } from '@/components/ui/Motion';
+import { MotionModal } from '@/components/ui/Motion';
 import {
   buildSafeReportPdfFilename,
   generateReportPdfBlob,
@@ -364,15 +364,14 @@ export default function WhatsAppShareModal({
     <>
       <motion.button
         type="button"
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.95 }}
-        transition={springBouncy}
+        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.14 }}
         onClick={() => {
           setErrorMsg(null);
           setSuccessMsg(null);
           setIsOpen(true);
         }}
-        className="min-h-[42px] sm:min-h-[36px] px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-pill shadow transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+        className="min-h-[42px] sm:min-h-[36px] px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-pill shadow-minimal transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
       >
         <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={2} />
         <span>Send WhatsApp</span>
@@ -398,8 +397,8 @@ export default function WhatsAppShareModal({
             <motion.button
               type="button"
               aria-label="Close"
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ duration: 0.14 }}
               onClick={() => setIsOpen(false)}
               className="w-10 h-10 rounded-full hover:bg-white/10 text-emerald-100 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
@@ -416,7 +415,7 @@ export default function WhatsAppShareModal({
               </div>
               <div className="text-left shrink-0" dir="ltr">
                 <span className="text-slate-400 block">Order Number:</span>
-                <strong className="font-mono text-teal-700 font-bold">{orderNumber}</strong>
+                <strong className="font-mono text-blue-700 font-bold">{orderNumber}</strong>
               </div>
             </div>
 
@@ -448,7 +447,7 @@ export default function WhatsAppShareModal({
                 ) : googleConnected === false ? (
                   <Link
                     href="/settings?tab=backup"
-                    className="inline-flex items-center min-h-[32px] text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full underline whitespace-nowrap"
+                    className="inline-flex items-center min-h-[32px] text-[11px] font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-full underline whitespace-nowrap transition-colors"
                   >
                     اربط حساب Google من الإعدادات ←
                   </Link>
@@ -527,7 +526,7 @@ export default function WhatsAppShareModal({
                     type="button"
                     disabled={sharingNative}
                     onClick={handleNativeSharePdf}
-                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="ds-btn-primary w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                     <span>{sharingNative ? 'جاري المشاركة...' : 'مشاركة PDF مباشرة'}</span>
@@ -581,32 +580,29 @@ export default function WhatsAppShareModal({
             <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.95 }}
-                transition={springBouncy}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.14 }}
                 onClick={() => setIsOpen(false)}
-                className="min-h-[44px] sm:min-h-[38px] px-4 py-2 border border-slate-200 rounded-pill text-slate-600 hover:bg-slate-50 text-xs font-medium cursor-pointer whitespace-nowrap"
+                className="ds-btn-secondary min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-pill text-xs font-medium cursor-pointer whitespace-nowrap"
               >
                 إغلاق
               </motion.button>
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.95 }}
-                transition={springBouncy}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.14 }}
                 onClick={handleSendWhatsApp}
-                className="min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-pill text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="ds-btn-dark min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-pill text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 فتح واتساب بالنص الحالي
               </motion.button>
               <motion.button
                 type="button"
                 disabled={autoSending || uploadingDrive || googleConnected === false}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.95 }}
-                transition={springBouncy}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.14 }}
                 onClick={handleOneClickUploadAndSendWhatsApp}
-                className="min-h-[44px] sm:min-h-[38px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-pill text-xs font-bold shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] sm:min-h-[38px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-pill text-xs font-bold shadow-minimal transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <Zap className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
                 <span>

@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { MotionModal, springBouncy } from '@/components/ui/Motion';
+import { MotionModal } from '@/components/ui/Motion';
 import {
   buildClinicalCatalog,
   getDepartmentTheme,
@@ -330,9 +330,8 @@ export default function AddOrderTestsModal({
         <motion.button
           type="button"
           aria-label="Close"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          transition={springBouncy}
+          whileTap={{ scale: 0.95 }}
+          transition={{ duration: 0.14 }}
           onClick={onClose}
           className="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
         >

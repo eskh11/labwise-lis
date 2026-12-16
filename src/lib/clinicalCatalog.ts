@@ -196,7 +196,6 @@ export const MULTI_PARAMETER_CATEGORY_CODES = new Set([
   'ABG',
   'SEMEN',
   'SEMEN5',
-  'CULTURE',
   'BONEMAR',
   'CSF',
   'STONE',
@@ -238,6 +237,29 @@ export function buildClinicalCatalog(categories: CategoryCatalogItem[]): Clinica
           .join(', ')}${cat.tests.length > 4 ? ` +${cat.tests.length - 4}` : ''} (${cat.tests.length} عنصر)`,
         parametersCount: cat.tests.length,
         price: cat.tests.reduce((s, t) => s + (t.price || 0), 0) || 50,
+      });
+      return;
+    }
+
+    if (code === 'CULTURE') {
+      const namedCultures = cat.tests.filter((t) => /^CULT_1\d{2}$/i.test(t.code));
+      const sourceList = namedCultures.length > 0 ? namedCultures : cat.tests;
+      sourceList.forEach((t) => {
+        catalog.push({
+          id: `test-culture-${t.id}`,
+          code: t.code,
+          name: t.name,
+          nameAr: t.nameAr || t.name,
+          department: cat.department || 'microbiology',
+          categoryId: cat.id,
+          categoryCode: cat.code,
+          categoryName: cat.name,
+          categoryTitle: cat.reportTitle || 'MICROBIOLOGY REPORT',
+          testDefinitionId: t.id,
+          parametersSummary: `مزرعة وحساسية للمضادات الحيوية — ${t.nameAr || t.name}`,
+          parametersCount: 1,
+          price: t.price || 180,
+        });
       });
       return;
     }
@@ -331,6 +353,16 @@ export function resolveCustomPanelTests(
           (c) => c.categoryCode.toUpperCase() === uCode && c.testDefinitionId === null
         );
         if (catTest && !results.some((r) => r.id === catTest.id)) results.push(catTest);
+        return;
+      }
+
+      if (uCode === 'CULTURE') {
+        const cultFallback =
+          catalog.find((c) => c.code.toUpperCase() === 'CULT_100') ||
+          catalog.find((c) => c.categoryCode.toUpperCase() === 'CULTURE');
+        if (cultFallback && !results.some((r) => r.id === cultFallback.id)) {
+          results.push(cultFallback);
+        }
         return;
       }
 

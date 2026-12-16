@@ -1,11 +1,11 @@
-﻿# LabWise LIS — Automated Windows Setup & Prerequisites Installer (v1.1.0)
+﻿# LabWise LIS — Automated Windows Setup & Prerequisites Installer (v1.2.0)
 $ErrorActionPreference = 'Stop'
 
 $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
 
 Write-Host '==========================================================================' -ForegroundColor Cyan
-Write-Host '  LabWise LIS v1.1.0 — El-Obour Hospital Laboratory Setup' -ForegroundColor Cyan
+Write-Host '  LabWise LIS v1.2.0 — El-Obour Hospital Laboratory Setup' -ForegroundColor Cyan
 Write-Host '  Automated Dependency Check, Database Bootstrap & Production Build' -ForegroundColor Gray
 Write-Host '==========================================================================' -ForegroundColor Cyan
 Write-Host ''
@@ -99,7 +99,7 @@ if (-not $lanIp) { $lanIp = '<YOUR-SERVER-IP>' }
 
 Write-Host ''
 Write-Host '==========================================================================' -ForegroundColor Green
-Write-Host '  [SUCCESS] LabWise LIS v1.1.0 is installed and ready!' -ForegroundColor Green
+Write-Host '  [SUCCESS] LabWise LIS v1.2.0 is installed and ready!' -ForegroundColor Green
 Write-Host '==========================================================================' -ForegroundColor Green
 Write-Host "  Local URL         : http://localhost:3000" -ForegroundColor White
 Write-Host "  Hospital LAN URL  : http://${lanIp}:3000" -ForegroundColor White

@@ -245,7 +245,14 @@ export function computeAutoCalculations(
     }
   }
 
-  // 8. CBC: Mentzer Index & Differential Absolute Counts
+  // 8. CBC: Hgb %, Mentzer Index & Differential Absolute Counts
+  if (code === 'HGB') {
+    const hgb = getNum('HGB');
+    if (hgb !== null && hgb > 0 && has('HGB_PCT')) {
+      updates.HGB_PCT = fmt((hgb / 16) * 100, 2);
+    }
+  }
+
   if (code === 'MCV' || code === 'RBC') {
     const mcv = getNum('MCV');
     const rbc = getNum('RBC');
@@ -261,6 +268,7 @@ export function computeAutoCalculations(
     ['EOS_PCT', 'EOS_ABS'],
     ['BAS_PCT', 'BAS_ABS'],
     ['BAND_PCT', 'BAND_ABS'],
+    ['SEGM_PCT', 'SEGM_ABS'],
   ];
   if (code === 'WBC' || diffPairs.some(([pct]) => pct === code)) {
     const wbc = getNum('WBC');
@@ -335,6 +343,7 @@ export const AUTO_CALCULATED_TARGET_CODES = new Set([
   'AST_ALT_RATIO',
   'PSA_RATIO',
   'HOMA_IR',
+  'HGB_PCT',
   'MENTZER_INDEX',
   'NEU_ABS',
   'LYM_ABS',
@@ -342,6 +351,7 @@ export const AUTO_CALCULATED_TARGET_CODES = new Set([
   'EOS_ABS',
   'BAS_ABS',
   'BAND_ABS',
+  'SEGM_ABS',
   'SEM_TOT',
   'SEM_IM',
   'SEM_ABN',

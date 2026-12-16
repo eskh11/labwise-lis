@@ -89,7 +89,7 @@ export default function WheelSelect({
         disabled={disabled}
         onChange={(e) => onChangeValue(e.target.value)}
         title="اسكرول بعجلة الماوس للتبديل السريع بين الخيارات (أو افتح القائمة)"
-        className={`appearance-none pr-8 transition-all cursor-pointer focus:outline-none focus:ring-2 ${className}`}
+        className={`appearance-none pl-7 pr-7 transition-all duration-150 cursor-pointer focus:outline-none focus:ring-2 ${className}`}
         {...rest}
       >
         {placeholderOption !== undefined && (

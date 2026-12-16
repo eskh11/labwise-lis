@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
-import { springBouncy } from '@/components/ui/Motion';
 
 export interface ReportPrintStatusButtonProps {
   orderId: string;
@@ -78,13 +77,13 @@ export default function ReportPrintStatusButton({
     : 'التقرير لم يُطبع بعد (يتحدد تلقائياً عند الطباعة أو التحميل، أو انقر هنا للتحديد يدوياً).';
 
   const toneClass = hasNewResults
-    ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300/90'
+    ? 'bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-300/90'
     : isPrinted
     ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300/90'
     : 'bg-white/90 hover:bg-slate-100 text-slate-600 border-slate-200/90';
 
   const checkBoxClass = hasNewResults
-    ? 'bg-amber-500 border-amber-500 text-white'
+    ? 'bg-blue-600 border-blue-600 text-white'
     : isPrinted
     ? 'bg-emerald-600 border-emerald-600 text-white'
     : 'bg-white border-slate-300 text-transparent';
@@ -96,9 +95,8 @@ export default function ReportPrintStatusButton({
       aria-checked={isPrinted}
       disabled={updating}
       onClick={handleToggle}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.96 }}
-      transition={springBouncy}
+      whileTap={{ scale: 0.98 }}
+      transition={{ duration: 0.14 }}
       title={titleText}
       dir="rtl"
       className={`inline-flex items-center gap-1.5 border rounded-pill font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 shadow-2xs ${

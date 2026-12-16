@@ -2,7 +2,12 @@ import React from 'react';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedPage } from '@/lib/auth';
 import BarcodePrintClient, { type PreparedTubeLabel, type BarcodeOrderSummary } from './BarcodePrintClient';
-import { buildCompactSpecimenBarcode, generateCode128Svg } from '@/lib/barcode128';
+import {
+  buildCompactSpecimenBarcode,
+  buildOrderFileBarcode,
+  buildPatientFollowUpBarcode,
+  generateCode128Svg,
+} from '@/lib/barcode128';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,9 +69,12 @@ export default async function BarcodePage({
   const settingsMap = Object.fromEntries(savedSettings.map((s) => [s.key, s.value]));
   const initialWidth = parseInt(settingsMap.barcode_label_width || '40', 10);
   const initialHeight = parseInt(settingsMap.barcode_label_height || '25', 10);
-  const initialScale = parseInt(settingsMap.barcode_label_scale || '88', 10);
-  const initialTopOffset = parseFloat(settingsMap.barcode_label_top_offset || '2.0');
-  const initialSideMargin = parseFloat(settingsMap.barcode_label_side_margin || '3.0');
+  const parsedScale = parseInt(settingsMap.barcode_label_scale || '100', 10);
+  const initialScale = Number.isFinite(parsedScale) && parsedScale >= 75 ? parsedScale : 100;
+  const parsedTop = parseFloat(settingsMap.barcode_label_top_offset || '2.0');
+  const initialTopOffset = Number.isFinite(parsedTop) && parsedTop >= 1.0 ? parsedTop : 2.0;
+  const parsedSide = parseFloat(settingsMap.barcode_label_side_margin || '2.5');
+  const initialSideMargin = Number.isFinite(parsedSide) && parsedSide >= 1.0 ? parsedSide : 2.5;
   const initialHorizontalOffset = parseFloat(settingsMap.barcode_label_horizontal_offset || '0');
 
   // 1. Calculate Daily Workstation Sequence Number (#1, #2, #3...)
@@ -132,68 +140,139 @@ export default async function BarcodePage({
 
   // 4. Map & Categorize requested tests into specific tubes
   // Helper to extract clean, concise, standard test names
+  const SHORT_NAME_BY_CODE: Record<string, string> = {
+    ALT: 'ALT',
+    AST: 'AST',
+    AST_ALT_RATIO: 'AST/ALT',
+    T_BIL: 'T.Bil',
+    D_BIL: 'D.Bil',
+    I_BIL: 'I.Bil',
+    ALB: 'Alb',
+    ALP: 'ALP',
+    T_PROT: 'T.Prot',
+    A_G_RATIO: 'A/G',
+    GGT: 'GGT',
+    CREAT: 'Creat',
+    UREA: 'Urea',
+    BUN: 'BUN',
+    URIC: 'U.A',
+    EGFR: 'eGFR',
+    FBG: 'FBG',
+    FBS: 'FBG',
+    PPBG: '2hPP',
+    PPBS: '2hPP',
+    RBS: 'RBS',
+    HBA1C: 'HbA1c',
+    CHOL: 'Chol',
+    TRIG: 'TG',
+    HDL: 'HDL',
+    LDL: 'LDL',
+    VLDL: 'VLDL',
+    NON_HDL: 'Non-HDL',
+    LIPID_RISK_1: 'Risk I',
+    LIPID_RISK_2: 'Risk II',
+    CA_TOT: 'Ca',
+    CA_ION: 'Ca++',
+    PHOS: 'Ph',
+    NA: 'Na+',
+    K: 'K+',
+    CL: 'Cl-',
+    TRACE_MAGNESIUM: 'Mg',
+    IRON_SERUM: 'Iron',
+    TIBC: 'TIBC',
+    UIBC: 'UIBC',
+    FERRITIN: 'Ferritin',
+    LDH: 'LDH',
+    CK_MB: 'CK-MB',
+    TOTAL_CK: 'CPK',
+    TROP_I: 'cTnI',
+    PRO_BNP: 'proBNP',
+    CRP: 'CRP',
+    CRP_QUANT: 'CRP',
+    CRP_HS: 'hs-CRP',
+    ESR: 'ESR',
+    ESR_1ST: 'ESR',
+    ESR_2ND: 'ESR 2h',
+    PT_PATIENT: 'PT/INR',
+    PT_CONC: 'PT/INR',
+    INR: 'INR',
+    PTT: 'aPTT',
+    D_DIMER: 'D-Dimer',
+    TSH: 'TSH',
+    TT3: 'T3',
+    TT4: 'T4',
+    FT3: 'FT3',
+    FT4: 'FT4',
+    PTH: 'PTH',
+    VIT_D: 'Vit.D',
+    VIT_B12: 'B12',
+    FSH: 'FSH',
+    LH: 'LH',
+    PRL: 'PRL',
+    E2: 'E2',
+    TESTO: 'Testo',
+    TESTO_FREE: 'Free Testo',
+    BETA_HCG: 'b-HCG',
+    AFP: 'AFP',
+    CEA: 'CEA',
+    CA_125: 'CA125',
+    CA_153: 'CA15.3',
+    CA_199: 'CA19.9',
+    PSA_TOT: 'T.PSA',
+    PSA_FREE: 'F.PSA',
+    HBSAG: 'HBsAg',
+    HCV_AB: 'HCV',
+    HCV: 'HCV',
+    HIV: 'HIV',
+    ASO: 'ASO',
+    ASOT: 'ASOT',
+    RF: 'RF',
+    RF_QUANT: 'RF',
+    ANA: 'ANA',
+    CBC: 'CBC',
+    RETIC: 'Retics',
+    AMYLASE: 'Amylase',
+    LIPASE: 'Lipase',
+    MICROALB: 'uAlb',
+    RENAL_MICROALBUMIN: 'uAlb',
+    RENAL_ACR: 'ACR',
+    RENAL_CREAT_CLEARANCE: 'CrCl',
+  };
+
   const getShortTestName = (ot: any): string => {
     if (ot.testDefinition) {
       const code = (ot.testDefinition.code || '').toUpperCase();
+      if (SHORT_NAME_BY_CODE[code]) {
+        return SHORT_NAME_BY_CODE[code];
+      }
       const name = ot.testDefinition.name || '';
 
-      // Standard clinical abbreviations
-      if (code === 'NA' || code.includes('SODIUM')) return 'Na+';
-      if (code === 'K' || code.includes('POTASSIUM')) return 'K+';
-      if (code === 'CL' || code.includes('CHLORIDE')) return 'Cl-';
-      if (code === 'CA' || code.includes('CALCIUM')) return 'Calcium';
-      if (code === 'ALT' || code.includes('SGPT')) return 'ALT';
-      if (code === 'AST' || code.includes('SGOT')) return 'AST';
-      if (code === 'CREAT' || code.includes('CREATININE')) return 'Creatinine';
-      if (code === 'UREA' || code.includes('BUN')) return 'Urea';
-      if (code === 'URIC' || code.includes('URIC_ACID')) return 'Uric Acid';
-      if (code === 'FBS' || code.includes('FASTING')) return 'FBS';
-      if (code === 'RBS' || code.includes('RANDOM')) return 'RBS';
-      if (code === 'PPBS' || code.includes('POSTPRANDIAL')) return '2hPP';
-      if (code === 'HBA1C') return 'HbA1c';
-      if (code === 'ALB' || code.includes('ALBUMIN')) return 'Albumin';
-      if (code === 'BILI' || code.includes('BILIRUBIN')) return 'Bilirubin';
-      if (code === 'ALP' || code.includes('ALKALINE')) return 'ALP';
-      if (code === 'CHOL' || code.includes('CHOLESTEROL')) return 'Cholesterol';
-      if (code === 'TRIG' || code.includes('TRIGLYCERIDES')) return 'Triglycerides';
-      if (code === 'HDL') return 'HDL';
-      if (code === 'LDL') return 'LDL';
-      if (code === 'TROP_I' || code.includes('TROPONIN')) return 'Troponin I';
-      if (code === 'CKMB' || code.includes('CK_MB')) return 'CK-MB';
-      if (code === 'LDH') return 'LDH';
-      if (code === 'AMYLASE') return 'Amylase';
-      if (code === 'LIPASE') return 'Lipase';
-      if (code === 'TSH') return 'TSH';
-      if (code === 'FT3') return 'Free T3';
-      if (code === 'FT4') return 'Free T4';
-      if (code === 'T3') return 'Total T3';
-      if (code === 'T4') return 'Total T4';
-      if (code === 'FSH') return 'FSH';
-      if (code === 'LH') return 'LH';
-      if (code === 'PROLACTIN') return 'Prolactin';
-      if (code === 'PROGESTERONE') return 'Progesterone';
-      if (code === 'ESTRADIOL' || code === 'E2') return 'E2';
-      if (code === 'TESTOSTERONE') return 'Testosterone';
-      if (code === 'BHCG' || code.includes('HCG')) return 'Beta-HCG';
-      if (code === 'PSA' || code.includes('PSA')) return 'PSA';
-      if (code === 'FPSA') return 'Free PSA';
-      if (code === 'CEA') return 'CEA';
-      if (code === 'AFP') return 'AFP';
-      if (code === 'CA125' || code.includes('125')) return 'CA 125';
-      if (code === 'CA153' || code.includes('15_3') || code.includes('15-3')) return 'CA 15-3';
-      if (code === 'CA199' || code.includes('19_9') || code.includes('19-9')) return 'CA 19-9';
-      if (code === 'HBSAG' || code.includes('HBS')) return 'HBsAg';
-      if (code === 'HCV_AB' || code.includes('HCV')) return 'HCV Ab';
-      if (code === 'HIV' || code.includes('HIV')) return 'HIV Combo';
-      if (code === 'ANA') return 'ANA';
-      if (code === 'RF') return 'RF';
-      if (code === 'ASOT' || code.includes('ASO')) return 'ASOT';
-      if (code === 'CRP') return 'CRP';
-      if (code === 'ESR') return 'ESR';
-      if (code.includes('FILM') || code.includes('BLOOD_FILM')) return 'Blood Film';
-      if (code.includes('RETIC')) return 'Reticulocytes';
-      if (code.includes('PT_') || code === 'INR') return 'PT & INR';
-      if (code.includes('PTT') || code.includes('APTT')) return 'aPTT';
+      if (code.includes('SODIUM')) return 'Na+';
+      if (code.includes('POTASSIUM')) return 'K+';
+      if (code.includes('CHLORIDE')) return 'Cl-';
+      if (code.includes('CALCIUM')) return 'Ca';
+      if (code.includes('SGPT')) return 'ALT';
+      if (code.includes('SGOT')) return 'AST';
+      if (code.includes('CREATININE')) return 'Creat';
+      if (code.includes('URIC_ACID')) return 'U.A';
+      if (code.includes('FASTING')) return 'FBG';
+      if (code.includes('POSTPRANDIAL')) return '2hPP';
+      if (code.includes('ALBUMIN')) return 'Alb';
+      if (code.includes('BILIRUBIN')) return 'Bil';
+      if (code.includes('ALKALINE')) return 'ALP';
+      if (code.includes('CHOLESTEROL')) return 'Chol';
+      if (code.includes('TRIGLYCERIDES')) return 'TG';
+      if (code.includes('TROPONIN')) return 'cTnI';
+      if (code.includes('CK_MB')) return 'CK-MB';
+      if (code.includes('HCG')) return 'b-HCG';
+      if (code.includes('HBS')) return 'HBsAg';
+      if (code.includes('HCV')) return 'HCV';
+      if (code.includes('HIV')) return 'HIV';
+      if (code.includes('ASO')) return 'ASOT';
+      if (code.includes('FILM') || code.includes('BLOOD_FILM')) return 'Film';
+      if (code.includes('RETIC')) return 'Retics';
+      if (code.includes('PT_')) return 'PT/INR';
+      if (code.includes('APTT')) return 'aPTT';
       if (code.includes('DIMER')) return 'D-Dimer';
 
       return name.replace(/\s*\([^)]*\)/g, '').replace(/\s*\[[^\]]*\]/g, '').trim() || name;
@@ -485,7 +564,7 @@ export default async function BarcodePage({
       capHex: '#0d9488',
       tintClass: 'bg-teal-50 text-teal-800 border-teal-200',
       capNameAr: 'عينة المعمل المركزية',
-      tests: fallbackList.slice(0, 3).join(', '),
+      tests: fallbackList.join(', '),
       testList: fallbackList,
       analyzer: 'Central Laboratory Workstation',
       barcodeSuffix: '0',
@@ -507,13 +586,42 @@ export default async function BarcodePage({
     };
   });
 
+  const fileBarcodeScan = buildOrderFileBarcode(order.orderNumber, order.orderNumber);
+  const fileLabel: PreparedTubeLabel = {
+    id: 'FILE',
+    tubeName: 'File Barcode (ملصق ملف المريض)',
+    specimenType: 'FILE / تسليم النتائج',
+    capColor: 'bg-amber-500',
+    capHex: '#f59e0b',
+    tintClass: 'bg-amber-50 text-amber-800 border-amber-300',
+    capNameAr: 'يلصق على ملف المريض في حالة تسليم النتائج بالباركود',
+    tests: '',
+    testList: [],
+    analyzer: 'Result Delivery Desk',
+    barcodeSuffix: 'FILE',
+    barcodeValue: order.orderNumber,
+    barcodeScanValue: fileBarcodeScan,
+    barcodeSvg: generateCode128Svg(fileBarcodeScan, 64, 1, {
+      fillContainer: true,
+      quietZoneModules: 10,
+    }),
+    isFileSticker: true,
+  };
+
+  const followUpBarcode = buildPatientFollowUpBarcode(order.patient.patientCode);
+
   const orderSummary: BarcodeOrderSummary = {
     orderId: order.id,
     orderNumber: order.orderNumber,
     dailySeqNumber,
     fullArabicName,
     patientNameEn: order.patient.name,
+    patientId: order.patient.id,
     patientCode: order.patient.patientCode,
+    patientGender: order.patient.gender,
+    patientAgeYears: order.patient.ageYears,
+    patientCreatedAt: order.patient.createdAt.toISOString(),
+    followUpBarcode,
     department: order.patient.department || null,
     demographicsStr,
     formattedDateTime,
@@ -525,6 +633,7 @@ export default async function BarcodePage({
     <BarcodePrintClient
       orderSummary={orderSummary}
       tubes={preparedTubes}
+      fileLabel={fileLabel}
       initialWidth={initialWidth}
       initialHeight={initialHeight}
       initialScale={initialScale}

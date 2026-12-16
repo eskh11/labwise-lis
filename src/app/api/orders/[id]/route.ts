@@ -13,6 +13,7 @@ export async function GET(
       where: { id: params.id },
       include: {
         patient: true,
+        referralDoctor: true,
         orderTests: {
           include: {
             testDefinition: true,
@@ -31,6 +32,10 @@ export async function GET(
           include: {
             testDefinition: true,
           },
+        },
+        cultureResults: true,
+        microscopyImages: {
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
@@ -60,6 +65,7 @@ export async function PATCH(
       addItems,
       priority,
       notes,
+      status,
     } = body;
 
     const existingOrder = await prisma.order.findUnique({
@@ -292,6 +298,12 @@ export async function PATCH(
     };
     if (priority) updateData.priority = priority;
     if (notes !== undefined) updateData.notes = notes;
+    if (status && ['registered', 'in_progress', 'completed', 'verified', 'delivered', 'cancelled'].includes(status)) {
+      updateData.status = status;
+      if (status === 'completed' && !existingOrder.completedAt) {
+        updateData.completedAt = new Date();
+      }
+    }
 
     const updated = await prisma.order.update({
       where: { id: params.id },

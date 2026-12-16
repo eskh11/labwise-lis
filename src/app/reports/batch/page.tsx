@@ -5,7 +5,11 @@ import { FileText, Printer } from 'lucide-react';
 import { requireAuthenticatedPage } from '@/lib/auth';
 import BatchPrintClient from './BatchPrintClient';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
-import { buildReportCategoryGroups } from '@/lib/reportHelpers';
+import {
+  buildReportCategoryGroups,
+  buildSeparateReportSheets,
+  scopeOrderForSeparateSheet,
+} from '@/lib/reportHelpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +70,9 @@ export default async function BatchReportPage({
         },
       },
       cultureResults: true,
+      microscopyImages: {
+        orderBy: { createdAt: 'asc' },
+      },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -137,13 +144,18 @@ export default async function BatchReportPage({
 
       {/* Render Each Order with Repeating Multi-Page Patient Header */}
       <div className="space-y-8">
-        {orders.map((order) => {
+        {orders.flatMap((order) => {
           const categories = buildReportCategoryGroups(order.orderTests);
-          return (
+          const sheets = buildSeparateReportSheets({
+            order,
+            categories,
+            skipEmptyTests: true,
+          });
+          return sheets.map((sheet) => (
             <ReportDocumentShell
-              key={order.id}
-              order={order}
-              categories={categories}
+              key={`${order.id}-${sheet.key}`}
+              order={scopeOrderForSeparateSheet(order, sheet, sheets.length)}
+              categories={sheet.categories}
               settingsMap={settingsMap}
               showCriticalInReport={showCriticalInReport}
               showQrCodeInReport={showQrCodeInReport}
@@ -154,7 +166,7 @@ export default async function BatchReportPage({
               bannerStyle="accent-pill"
               footerVariant="verified-batch"
             />
-          );
+          ));
         })}
       </div>
     </div>

@@ -130,12 +130,12 @@ export default function PreparePcPanel({
             report?.adapters.map((adapter, idx) => (
               <div
                 key={`${adapter.name}-${adapter.ip}-${idx}`}
-                className={`bg-white rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-3 ${
+                className={`bg-white rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
                   adapter.isPrimaryLan
-                    ? 'border-emerald-300 ring-1 ring-emerald-200/70'
+                    ? 'border-blue-500 ring-1 ring-blue-500/20'
                     : adapter.kind === 'virtual'
-                    ? 'border-amber-200 bg-amber-50/30'
-                    : 'border-slate-200'
+                    ? 'border-slate-300 bg-slate-50/70'
+                    : 'border-slate-200 hover:border-blue-300'
                 }`}
               >
                 <div className="min-w-0 flex items-center gap-3">
@@ -151,12 +151,12 @@ export default function PreparePcPanel({
                         </span>
                       )}
                       {adapter.kind === 'tailscale' && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                           Tailscale Remote
                         </span>
                       )}
                       {adapter.kind === 'virtual' && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">
                           Virtual / Hotspot (لا تربط به الجهاز)
                         </span>
                       )}
@@ -216,16 +216,16 @@ export default function PreparePcPanel({
       </div>
 
       {/* Checklist Card 1: LAN cable vs Wi-Fi */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 flex items-start justify-between gap-3">
+      <div className="ds-card p-3.5 flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
             <Network className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-bold text-amber-950">
+            <div className="text-xs sm:text-sm font-bold text-slate-900">
               Use a LAN cable, not Wi-Fi · يفضّل كابل شبكة LAN بدلاً من الواي فاي
             </div>
-            <p className="text-xs text-amber-900/80 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Wi-Fi can drop briefly and cause missed analyzer packets. A direct LAN cable (PC → Switch → Analyzer) is recommended.
             </p>
           </div>
@@ -233,8 +233,8 @@ export default function PreparePcPanel({
         <span
           className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
             report?.hasWiredEthernet
-              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-              : 'bg-amber-100 text-amber-800 border-amber-300'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-slate-100 text-slate-800 border-slate-300'
           }`}
         >
           {report?.hasWiredEthernet ? '✓ Wired LAN OK' : 'Wi-Fi / Check Cable'}
@@ -242,32 +242,34 @@ export default function PreparePcPanel({
       </div>
 
       {/* Checklist Card 2: Static IP */}
-      <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="ds-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-violet-100 text-violet-800 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
             <Settings className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-bold text-violet-950 flex items-center gap-2 flex-wrap">
+            <div className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
               <span>Set a static IP on this PC · تثبيت IP ثابت للكمبيوتر</span>
               {report?.hasStaticPrimaryIp !== null && (
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    staticOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                    staticOk
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-100 text-slate-800 border-slate-300'
                   }`}
                 >
                   {staticOk ? 'Static Configured' : 'Currently DHCP'}
                 </span>
               )}
             </div>
-            <p className="text-xs text-violet-900/80 mt-0.5">
-              Control Panel → Network Connections → LAN Adapter → Properties → IPv4 → Use IP like <span className="font-mono font-bold">{primaryLanIp}</span> so the analyzer always finds LabWise after router reboots.
+            <p className="text-xs text-slate-600 mt-0.5">
+              Control Panel → Network Connections → LAN Adapter → Properties → IPv4 → Use IP like <span className="font-mono font-bold text-slate-900">{primaryLanIp}</span> so the analyzer always finds LabWise after router reboots.
             </p>
             <div className="mt-2">
               <button
                 type="button"
                 onClick={() => handleOpenWindowsControl('open_network_settings')}
-                className="text-xs font-semibold px-3 py-1.5 rounded-md bg-white border border-violet-300 text-violet-800 hover:bg-violet-100 transition-colors"
+                className="ds-btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg"
               >
                 Open Network Settings
               </button>
@@ -277,7 +279,7 @@ export default function PreparePcPanel({
         {staticOk ? (
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 self-end sm:self-center" />
         ) : (
-          <AlertCircle className="w-5 h-5 text-violet-500 shrink-0 self-end sm:self-center" />
+          <AlertCircle className="w-5 h-5 text-blue-600 shrink-0 self-end sm:self-center" />
         )}
       </div>
 
@@ -330,12 +332,12 @@ export default function PreparePcPanel({
             className={`text-xs rounded-lg p-2.5 border ${
               fwFeedback.ok
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-amber-50 border-amber-300 text-amber-900'
+                : 'bg-slate-100 border-slate-300 text-slate-900'
             }`}
           >
             <div className="font-bold">{fwFeedback.message}</div>
             {fwFeedback.requiresAdmin && (
-              <div className="mt-1 text-[11px] font-mono bg-white/90 p-2 rounded border border-amber-200 select-all">
+              <div className="mt-1 text-[11px] font-mono bg-white p-2 rounded border border-slate-300 select-all">
                 Right-click <span className="font-bold">Allow-Firewall.bat</span> → Run as administrator
               </div>
             )}
@@ -344,32 +346,34 @@ export default function PreparePcPanel({
       </div>
 
       {/* Checklist Card 4: Disable Sleep / Hibernate */}
-      <div className="rounded-xl border border-orange-200 bg-orange-50/55 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="ds-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
             <Clock className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-bold text-orange-950 flex items-center gap-2 flex-wrap">
+            <div className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
               <span>Disable PC sleep / hibernate · إلغاء وضع السكون أثناء التشغيل</span>
               {report?.powerPlan && (
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    sleepOk ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800'
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                    sleepOk
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-100 text-slate-800 border-slate-300'
                   }`}
                 >
                   {report.powerPlan.rawDetail}
                 </span>
               )}
             </div>
-            <p className="text-xs text-orange-900/80 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               If this PC sleeps, analyzers cannot transmit results and packets are lost. Set Sleep → Never when plugged in.
             </p>
             <div className="mt-2">
               <button
                 type="button"
                 onClick={() => handleOpenWindowsControl('open_power_settings')}
-                className="text-xs font-semibold px-3 py-1.5 rounded-md bg-white border border-orange-300 text-orange-800 hover:bg-orange-100 transition-colors"
+                className="ds-btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg"
               >
                 Open Power Settings
               </button>
@@ -379,23 +383,23 @@ export default function PreparePcPanel({
         {sleepOk ? (
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 self-end sm:self-center" />
         ) : (
-          <AlertCircle className="w-5 h-5 text-orange-500 shrink-0 self-end sm:self-center" />
+          <AlertCircle className="w-5 h-5 text-slate-600 shrink-0 self-end sm:self-center" />
         )}
       </div>
 
       {/* Checklist Card 5: Same Subnet Confirmation */}
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 flex items-center justify-between gap-3">
+      <div className="ds-card p-3.5 flex items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
             <Check className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-bold text-emerald-950">
+            <div className="text-xs sm:text-sm font-bold text-slate-900">
               Confirm the analyzer is on the same subnet · تأكد من نفس نطاق الشبكة
             </div>
-            <p className="text-xs text-emerald-900/80 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               The first three octets of the analyzer IP and this PC IP must match (both starting with{' '}
-              <span className="font-mono font-bold">{subnetPrefix}.x</span>).
+              <span className="font-mono font-bold text-slate-900">{subnetPrefix}.x</span>).
             </p>
           </div>
         </div>
@@ -406,7 +410,7 @@ export default function PreparePcPanel({
       <button
         type="button"
         onClick={() => onGoToStep('add')}
-        className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors shadow-sm"
+        className="ds-btn-primary w-full rounded-xl px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
       >
         <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -416,14 +420,14 @@ export default function PreparePcPanel({
       </button>
 
       {/* Bottom Highlighted Banner: Intelligent Integration (LIS) */}
-      <div className="rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-blue-600 p-4 sm:p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-xl bg-slate-900 border border-slate-800 p-4 sm:p-5 text-white shadow-minimal flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-white" />
+          <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-blue-400" />
           </div>
           <div>
             <h4 className="text-sm sm:text-base font-bold">Intelligent Integration (LIS)</h4>
-            <p className="text-xs sm:text-sm text-indigo-100">
+            <p className="text-xs sm:text-sm text-slate-300">
               LabWise scans your LAN subnet, discovers analyzers automatically, detects ports and configures connections.
             </p>
           </div>
@@ -431,7 +435,7 @@ export default function PreparePcPanel({
         <button
           type="button"
           onClick={onStartIntelligentDiscovery}
-          className="shrink-0 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-lg shadow-sm flex items-center gap-2 transition-colors self-start sm:self-center"
+          className="shrink-0 bg-white text-slate-900 hover:bg-blue-50 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-minimal flex items-center gap-2 transition-colors self-start sm:self-center cursor-pointer"
         >
           <Play className="w-4 h-4 fill-current" />
           <span>Start</span>

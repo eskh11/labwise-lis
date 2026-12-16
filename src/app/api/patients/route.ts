@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedSession } from '@/lib/auth';
 import { transliterateArabicName } from '@/lib/transliterate';
+import { expandPatientFollowUpBarcode } from '@/lib/barcode128';
 
 export async function GET(request: Request) {
   const auth = await requireAuthenticatedSession();
@@ -14,10 +15,12 @@ export async function GET(request: Request) {
     const whereClause: any = {};
 
     if (search) {
+      const followUpCodes = expandPatientFollowUpBarcode(search);
       whereClause.OR = [
         { name: { contains: search } },
         { nameAr: { contains: search } },
         { patientCode: { contains: search } },
+        ...followUpCodes.map((code) => ({ patientCode: { equals: code } })),
         { phone: { contains: search } },
         { nationalId: { contains: search } },
         { insuranceNumber: { contains: search } },

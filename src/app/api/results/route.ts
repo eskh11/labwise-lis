@@ -98,7 +98,45 @@ export async function POST(request: Request) {
       validResults.length > 0 ||
       existingResults.some((r) => !clearedResultIds.includes(r.id));
 
+    const existingOrderTests = await prisma.orderTest.findMany({
+      where: { orderId },
+      select: { id: true, categoryId: true, testDefinitionId: true },
+    });
+    const wholeCategoryIds = new Set(
+      existingOrderTests.filter((ot) => !ot.testDefinitionId).map((ot) => ot.categoryId)
+    );
+    const specificTestIds = new Set(
+      existingOrderTests.map((ot) => ot.testDefinitionId).filter(Boolean) as string[]
+    );
+    const missingDefIds = validResults
+      .map((r: any) => String(r.testDefinitionId))
+      .filter((id: string) => !specificTestIds.has(id));
+    const attachOrderTestOps: any[] = [];
+    if (missingDefIds.length > 0) {
+      const defs = await prisma.testDefinition.findMany({
+        where: { id: { in: missingDefIds } },
+        select: { id: true, categoryId: true },
+      });
+      for (const d of defs) {
+        if (!wholeCategoryIds.has(d.categoryId) && !specificTestIds.has(d.id)) {
+          specificTestIds.add(d.id);
+          attachOrderTestOps.push(
+            prisma.orderTest.create({
+              data: {
+                orderId,
+                categoryId: d.categoryId,
+                testDefinitionId: d.id,
+                status: 'completed',
+                price: 0,
+              },
+            })
+          );
+        }
+      }
+    }
+
     await prisma.$transaction([
+      ...attachOrderTestOps,
       ...ops,
       ...deleteClearedOp,
       prisma.orderTest.updateMany({

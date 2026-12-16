@@ -5,7 +5,7 @@ $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
 
 Write-Host '==========================================================================' -ForegroundColor Cyan
-Write-Host '  LabWise LIS — Safe Update Utility (v1.1.0)' -ForegroundColor Cyan
+Write-Host '  LabWise LIS — Safe Update Utility (v1.2.0)' -ForegroundColor Cyan
 Write-Host '  Automatic DB Backup + Pull Latest Release + Schema Sync + Rebuild' -ForegroundColor Gray
 Write-Host '==========================================================================' -ForegroundColor Cyan
 Write-Host ''

@@ -35,6 +35,15 @@ async function main() {
     where: { code: 'PREG_SERUM' },
     select: { id: true },
   });
+  const realLabCompleteMarker = await prisma.testDefinition.findUnique({
+    where: { code: 'CULT_100' },
+    select: { id: true },
+  });
+  const antibioticsCount = await prisma.antibioticMaster.count();
+  const obourNormalsMarker = await prisma.referenceRange.findFirst({
+    where: { testDefinition: { code: 'ALT' }, displayText: 'Normal: Up to 41 U/L' },
+    select: { id: true },
+  });
 
   // Disconnect before spawning child Prisma scripts so SQLite locks stay clean
   await prisma.$disconnect();
@@ -44,6 +53,9 @@ async function main() {
     runScript('prisma/seed_reallab_panels.js');
     runScript('prisma/seed_reallab_sync.js');
     runScript('prisma/seed_reallab_upgrades.js');
+    runScript('prisma/seed-reallab.mjs');
+    runScript('prisma/seed_reallab_complete.js');
+    runScript('prisma/seed_obour_normals.js');
   } else {
     console.log('✓ Core users and test catalog already present — skipping core catalog seed.');
     if (!realLabMarker) {
@@ -51,6 +63,15 @@ async function main() {
     }
     if (!realLabUpgradesMarker) {
       runScript('prisma/seed_reallab_upgrades.js');
+    }
+    if (antibioticsCount === 0) {
+      runScript('prisma/seed-reallab.mjs');
+    }
+    if (!realLabCompleteMarker) {
+      runScript('prisma/seed_reallab_complete.js');
+    }
+    if (!obourNormalsMarker) {
+      runScript('prisma/seed_obour_normals.js');
     }
   }
 

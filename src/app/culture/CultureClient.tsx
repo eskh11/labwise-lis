@@ -1,848 +1,1511 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { springBouncy, springSmooth } from '@/components/ui/Motion';
-import { Check, FlaskConical, X, Zap } from 'lucide-react';
+import AntibioticsManagerPanel, {
+  AntibioticMasterRow,
+  CultureAntibioticRow,
+  CulturePresetMeta,
+} from '@/components/AntibioticsManagerPanel';
+import {
+  AlertTriangle,
+  Baby,
+  Check,
+  FileText,
+  FlaskConical,
+  HeartPulse,
+  Loader2,
+  Microscope,
+  Pill,
+  Plus,
+  Printer,
+  Search,
+  Sparkles,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 
-interface Order {
-  id: string;
-  orderNumber: string;
-  createdAt: string;
-  status: string;
-  patient: {
-    name: string;
-    patientCode: string;
-    gender: string;
-    ageYears?: number | null;
-  };
-  orderTests: Array<{
-    category: {
-      code: string;
-      name: string;
-    };
-  }>;
-  cultureResults?: Array<{
-    id: string;
-    specimenType: string;
-    organism: string;
-    colonyCount?: string | null;
-    sensitivitiesJson: string;
-    comment?: string | null;
-  }>;
-}
+type SensitivityLevel = 'H' | 'M' | 'L' | 'R';
+type OrganismSlot = 'A' | 'B' | 'C';
 
-interface SensitivityItem {
+interface SensitivityEntry {
+  symbol: string;
   antibiotic: string;
-  result: 'Sensitive' | 'Intermediate' | 'Resistant';
-  mic?: string;
-  zone?: string;
+  organismSlot: OrganismSlot;
+  sensitivityLevel: SensitivityLevel;
+  result: string; // e.g. 'Highly Sensitive', 'Moderate', 'Low', 'Resistant'
+  zoneMm: string;
+  inhibitionThreshold: string;
+  commercialNames: string[];
+  allowPregnant: boolean;
+  allowChildren: boolean;
 }
 
-const PRESET_GRAM_NEGATIVE = [
-  'Amikacin',
-  'Gentamicin',
-  'Ciprofloxacin',
-  'Levofloxacin',
-  'Ceftriaxone',
-  'Cefepime',
-  'Ceftazidime',
-  'Imipenem',
-  'Meropenem',
-  'Piperacillin / Tazobactam',
-  'Trimethoprim / Sulfamethoxazole',
-  'Amoxicillin / Clavulanate',
-  'Colistin',
-  'Nitrofurantoin',
-];
+interface PairedMicroItem {
+  label: string;
+  value: string;
+  refRange: string;
+  isAbnormal?: boolean;
+}
 
-const PRESET_GRAM_POSITIVE = [
-  'Penicillin G',
-  'Ampicillin',
-  'Oxacillin / Cefoxitin',
-  'Vancomycin',
-  'Teicoplanin',
-  'Linezolid',
-  'Clindamycin',
-  'Erythromycin',
-  'Ciprofloxacin',
-  'Gentamicin',
-  'Trimethoprim / Sulfamethoxazole',
-  'Daptomycin',
-];
+const LEVEL_META: Record<
+  SensitivityLevel,
+  { label: string; labelAr: string; badgeCls: string; btnCls: string; fullResult: string }
+> = {
+  H: {
+    label: 'Highly For',
+    labelAr: 'حساسية عالية (H)',
+    badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+    btnCls: 'bg-emerald-600 text-white border-emerald-700',
+    fullResult: 'Highly Sensitive',
+  },
+  M: {
+    label: 'Moderate For',
+    labelAr: 'حساسية متوسطة (M)',
+    badgeCls: 'bg-sky-100 text-sky-800 border-sky-300',
+    btnCls: 'bg-sky-600 text-white border-sky-700',
+    fullResult: 'Moderate Sensitive',
+  },
+  L: {
+    label: 'Low For',
+    labelAr: 'حساسية ضعيفة (L)',
+    badgeCls: 'bg-slate-100 text-slate-800 border-slate-300',
+    btnCls: 'bg-slate-800 text-white border-slate-900',
+    fullResult: 'Low Sensitive',
+  },
+  R: {
+    label: 'Resistant For',
+    labelAr: 'مقاوم (R)',
+    badgeCls: 'bg-rose-100 text-rose-800 border-rose-300',
+    btnCls: 'bg-rose-600 text-white border-rose-700',
+    fullResult: 'Resistant',
+  },
+};
 
-const PRESET_URINARY = [
-  'Nitrofurantoin',
-  'Fosfomycin',
-  'Ciprofloxacin',
-  'Levofloxacin',
-  'Trimethoprim / Sulfamethoxazole',
-  'Ceftriaxone',
-  'Cefuroxime',
-  'Amoxicillin / Clavulanate',
-  'Amikacin',
-  'Gentamicin',
-];
+function levelToFullResult(level: SensitivityLevel): string {
+  return LEVEL_META[level]?.fullResult || 'Sensitive';
+}
 
-export default function CultureClient({ initialOrders }: { initialOrders: Order[] }) {
-  const [orders] = useState<Order[]>(initialOrders);
-  const [selectedOrderId, setSelectedOrderId] = useState<string>(
-    initialOrders[0]?.id || ''
+function legacyResultToLevel(res: string, explicitLevel?: string): SensitivityLevel {
+  if (explicitLevel === 'H' || explicitLevel === 'M' || explicitLevel === 'L' || explicitLevel === 'R') {
+    return explicitLevel;
+  }
+  const s = String(res || '').toLowerCase();
+  if (s.includes('high') || s.includes('sensitive') && !s.includes('low') && !s.includes('mod')) return 'H';
+  if (s.includes('mod') || s.includes('inter')) return 'M';
+  if (s.includes('low')) return 'L';
+  return 'R';
+}
+
+export default function CultureClient({
+  initialOrders,
+  culturesMeta,
+  initialMaster,
+  initialCultureAntibiotics,
+  initialOrderId,
+  initialCultureCode,
+  cultureCategory,
+  initialTab = 'entry',
+}: {
+  initialOrders: any[];
+  culturesMeta: CulturePresetMeta[];
+  initialMaster: AntibioticMasterRow[];
+  initialCultureAntibiotics: CultureAntibioticRow[];
+  initialOrderId?: string | null;
+  initialCultureCode?: string | null;
+  cultureCategory?: { id: string; tests: Array<{ id: string; code: string; name: string; price?: number }> } | null;
+  initialTab?: 'entry' | 'antibiotics';
+}) {
+  const [activeTab, setActiveTab] = useState<'entry' | 'antibiotics'>(initialTab);
+  const [orders, setOrders] = useState<any[]>(initialOrders || []);
+  const [masterList, setMasterList] = useState<AntibioticMasterRow[]>(initialMaster || []);
+  const [cultureAntibiotics, setCultureAntibiotics] = useState<CultureAntibioticRow[]>(
+    initialCultureAntibiotics || []
   );
 
-  const selectedOrder = orders.find((o) => o.id === selectedOrderId);
-  const existingResult = selectedOrder?.cultureResults?.[0];
-
-  // Form states
-  const [specimenType, setSpecimenType] = useState<string>(
-    existingResult?.specimenType || 'Urine (Midstream)'
-  );
-  const [growthStatus, setGrowthStatus] = useState<string>('growth'); // 'growth' | 'no_growth'
-  const [organism, setOrganism] = useState<string>(
-    existingResult?.organism || 'Escherichia coli'
-  );
-  const [colonyCount, setColonyCount] = useState<string>(
-    existingResult?.colonyCount || '> 10^5 CFU/mL (Significant Bacteriuria)'
-  );
-  const [gramStain, setGramStain] = useState<string>(
-    'Gram-Negative Bacilli (Enterobacteriaceae)'
-  );
-  const [comment, setComment] = useState<string>(
-    existingResult?.comment || ''
+  // Registered Patient Picker Mode (allows choosing ANY patient in the system to start a Culture)
+  const [sidebarMode, setSidebarMode] = useState<'orders' | 'patients'>('orders');
+  const [patientQuery, setPatientQuery] = useState('');
+  const [patientResults, setPatientResults] = useState<any[]>([]);
+  const [loadingPatients, setLoadingPatients] = useState(false);
+  const [creatingOrderForPatientId, setCreatingOrderForPatientId] = useState<string | null>(null);
+  const [newCultureCodeForPatient, setNewCultureCodeForPatient] = useState(
+    initialCultureCode || '100'
   );
 
-  const parseSensitivities = (): SensitivityItem[] => {
-    if (existingResult?.sensitivitiesJson) {
-      try {
-        return JSON.parse(existingResult.sensitivitiesJson);
-      } catch (e) {
-        return [];
-      }
+  // Order Selection
+  const defaultOrder = useMemo(() => {
+    if (initialOrderId) {
+      const found = orders.find((o) => o.id === initialOrderId);
+      if (found) return found;
     }
-    return PRESET_URINARY.map((ab) => ({
-      antibiotic: ab,
-      result: 'Sensitive',
-      mic: '',
-      zone: '',
-    }));
+    const withCulture = orders.find(
+      (o) =>
+        o.orderTests?.some((ot: any) => ot.category?.code === 'CULTURE') ||
+        (o.cultureResults && o.cultureResults.length > 0)
+    );
+    return withCulture || orders[0] || null;
+  }, [orders, initialOrderId]);
+
+  const [selectedOrderId, setSelectedOrderId] = useState<string>(defaultOrder?.id || '');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [onlyCultureOrders, setOnlyCultureOrders] = useState(false);
+
+  useEffect(() => {
+    if (sidebarMode !== 'patients') return;
+    const timer = setTimeout(async () => {
+      setLoadingPatients(true);
+      try {
+        const res = await fetch(`/api/patients?search=${encodeURIComponent(patientQuery.trim())}`);
+        if (res.ok) {
+          const rows = await res.json();
+          setPatientResults(Array.isArray(rows) ? rows : []);
+        }
+      } catch {
+        // ignore network hiccup
+      } finally {
+        setLoadingPatients(false);
+      }
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [sidebarMode, patientQuery]);
+
+  const selectedOrder = useMemo(
+    () => orders.find((o) => o.id === selectedOrderId) || null,
+    [orders, selectedOrderId]
+  );
+
+  // Patient Safety Flags
+  const [isPregnantPatient, setIsPregnantPatient] = useState(false);
+  const isChildPatient =
+    selectedOrder?.patient?.ageYears !== null &&
+    selectedOrder?.patient?.ageYears !== undefined &&
+    Number(selectedOrder.patient.ageYears) < 14;
+
+  // Culture Form State (RealLab frmCulture)
+  const initCultureRecord = (ord: any) => ord?.cultureResults?.[0] || null;
+
+  const guessCultureCode = (ord: any, saved: any): string => {
+    if (saved?.cultureCode) return String(saved.cultureCode);
+    if (initialCultureCode && ord?.id === initialOrderId) return String(initialCultureCode);
+    const namedCultureTest = ord?.orderTests?.find(
+      (ot: any) => /^CULT_1\d{2}$/i.test(String(ot.testDefinition?.code || ''))
+    );
+    if (namedCultureTest) {
+      return String(namedCultureTest.testDefinition.code).replace(/^CULT_/i, '');
+    }
+    const spec = String(saved?.specimenType || '').toLowerCase();
+    if (spec.includes('stool')) return '101';
+    if (spec.includes('blood')) return '102';
+    if (spec.includes('semen')) return '103';
+    if (spec.includes('eye')) return '104';
+    if (spec.includes('ear')) return '105';
+    if (spec.includes('pus') || spec.includes('wound')) return '106';
+    if (spec.includes('nasal')) return '107';
+    if (spec.includes('throat')) return '108';
+    if (spec.includes('sputum')) return '109';
+    const hasStoolTest = ord?.orderTests?.some((ot: any) => ot.category?.code === 'STOOL');
+    if (hasStoolTest) return '101';
+    return '100';
   };
 
-  const [sensitivities, setSensitivities] = useState<SensitivityItem[]>(parseSensitivities());
-  const [customAntibiotic, setCustomAntibiotic] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-
-  // When order selection changes
-  const handleSelectOrder = (orderId: string) => {
-    setSelectedOrderId(orderId);
-    const order = orders.find((o) => o.id === orderId);
-    const res = order?.cultureResults?.[0];
-    if (res) {
-      setSpecimenType(res.specimenType);
-      setOrganism(res.organism);
-      setColonyCount(res.colonyCount || '');
-      setComment(res.comment || '');
+  const buildPairedMicroDefaults = (code: string, saved?: any): {
+    header: string;
+    showOnReport: boolean;
+    items: PairedMicroItem[];
+  } => {
+    if (saved?.pairedMicroJson) {
       try {
-        setSensitivities(JSON.parse(res.sensitivitiesJson));
-      } catch (e) {
+        const parsed = JSON.parse(saved.pairedMicroJson);
+        if (parsed && Array.isArray(parsed.items)) return parsed;
+      } catch {}
+    }
+    const meta = culturesMeta.find((c) => c.code === code) || culturesMeta[0];
+    return {
+      header: meta?.microTitle || 'Microscopic Examination:',
+      showOnReport: code === '100' || code === '101',
+      items: (meta?.microItems || []).slice(0, 8).map((mi) => ({
+        label: mi.label,
+        value: mi.label === 'Reaction' ? 'Acidic / pH 6' : mi.label.includes('Cells') ? 'Absent' : 'Absent',
+        refRange: mi.refRange || '',
+        isAbnormal: false,
+      })),
+    };
+  };
+
+  const initialSaved = initCultureRecord(defaultOrder);
+  const initialCode = guessCultureCode(defaultOrder, initialSaved);
+  const initialMeta = culturesMeta.find((c) => c.code === initialCode) || culturesMeta[0];
+
+  const [cultureCode, setCultureCode] = useState(initialCode);
+  const [specimenType, setSpecimenType] = useState(
+    initialSaved?.specimenType || initialMeta?.defaultSample || 'Mid stream urine'
+  );
+  const [organismA, setOrganismA] = useState(
+    initialSaved?.organism || initialMeta?.defaultOrganism || 'Gram Negative bacilli'
+  );
+  const [organismB, setOrganismB] = useState(initialSaved?.organismB || '');
+  const [organismC, setOrganismC] = useState(initialSaved?.organismC || '');
+  const [cultureCondition, setCultureCondition] = useState(
+    initialSaved?.cultureCondition || initialMeta?.defaultCondition || 'On nutrient agar for 48 hours aerobically'
+  );
+  const [colonyCount, setColonyCount] = useState(
+    initialSaved?.colonyCount || initialMeta?.defaultColony || 'More than 10,000 Bacterial/mL'
+  );
+  const [comment, setComment] = useState(initialSaved?.comment || '');
+  const [showCommercialNames, setShowCommercialNames] = useState<boolean>(() => {
+    try {
+      const opts = initialSaved?.reportOptionsJson ? JSON.parse(initialSaved.reportOptionsJson) : {};
+      return opts.showCommercialNames !== false;
+    } catch {
+      return true;
+    }
+  });
+  const [pairedMicro, setPairedMicro] = useState(() => buildPairedMicroDefaults(initialCode, initialSaved));
+  const [sensitivities, setSensitivities] = useState<SensitivityEntry[]>(() => {
+    if (!initialSaved?.sensitivitiesJson) return [];
+    try {
+      const parsed = JSON.parse(initialSaved.sensitivitiesJson);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item: any) => ({
+          symbol: item.symbol || '',
+          antibiotic: item.antibiotic || '',
+          organismSlot: (item.organismSlot as OrganismSlot) || 'A',
+          sensitivityLevel: legacyResultToLevel(item.result, item.sensitivityLevel),
+          result: item.result || 'Highly Sensitive',
+          zoneMm: String(item.zoneMm || item.mic || ''),
+          inhibitionThreshold: item.inhibitionThreshold || '> 18 mm',
+          commercialNames: Array.isArray(item.commercialNames) ? item.commercialNames : [],
+          allowPregnant: item.allowPregnant !== false,
+          allowChildren: item.allowChildren !== false,
+        }));
+      }
+    } catch {}
+    return [];
+  });
+
+  // RealLab Active Tool Controls (frmCulture)
+  const [activeOrgSlot, setActiveOrgSlot] = useState<OrganismSlot>('A');
+  const [activeLevel, setActiveLevel] = useState<SensitivityLevel>('H');
+  const [abxSearchBy, setAbxSearchBy] = useState<'abbr' | 'scientific'>('scientific');
+  const [abxSearch, setAbxSearch] = useState('');
+  const [abxSourceFilter, setAbxSourceFilter] = useState<'all' | 'culture'>('all');
+  const [customAbxName, setCustomAbxName] = useState('');
+  const [customAbxBrand, setCustomAbxBrand] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const activeCultureMeta = useMemo(
+    () => culturesMeta.find((c) => c.code === cultureCode) || culturesMeta[0],
+    [culturesMeta, cultureCode]
+  );
+
+  const refreshAntibioticsData = async () => {
+    const res = await fetch('/api/antibiotics');
+    if (res.ok) {
+      const data = await res.json();
+      setMasterList(data.master || []);
+      setCultureAntibiotics(data.cultureAntibiotics || []);
+    }
+  };
+
+  const loadOrderIntoForm = (ord: any, explicitCode?: string) => {
+    setSelectedOrderId(ord.id);
+    setSaveMessage(null);
+    const saved = ord?.cultureResults?.[0] || null;
+    const code = explicitCode || guessCultureCode(ord, saved);
+    const meta = culturesMeta.find((c) => c.code === code) || culturesMeta[0];
+    setCultureCode(code);
+    setSpecimenType(saved?.specimenType || meta?.defaultSample || 'Mid stream urine');
+    setOrganismA(saved?.organism || meta?.defaultOrganism || 'Gram Negative bacilli');
+    setOrganismB(saved?.organismB || '');
+    setOrganismC(saved?.organismC || '');
+    setCultureCondition(
+      saved?.cultureCondition || meta?.defaultCondition || 'On nutrient agar for 48 hours aerobically'
+    );
+    setColonyCount(saved?.colonyCount || meta?.defaultColony || 'More than 10,000 Bacterial/mL');
+    setComment(saved?.comment || '');
+    try {
+      const opts = saved?.reportOptionsJson ? JSON.parse(saved.reportOptionsJson) : {};
+      setShowCommercialNames(opts.showCommercialNames !== false);
+    } catch {
+      setShowCommercialNames(true);
+    }
+    setPairedMicro(buildPairedMicroDefaults(code, saved));
+    if (saved?.sensitivitiesJson) {
+      try {
+        const parsed = JSON.parse(saved.sensitivitiesJson);
+        setSensitivities(
+          Array.isArray(parsed)
+            ? parsed.map((item: any) => ({
+                symbol: item.symbol || '',
+                antibiotic: item.antibiotic || '',
+                organismSlot: (item.organismSlot as OrganismSlot) || 'A',
+                sensitivityLevel: legacyResultToLevel(item.result, item.sensitivityLevel),
+                result: item.result || 'Highly Sensitive',
+                zoneMm: String(item.zoneMm || item.mic || ''),
+                inhibitionThreshold: item.inhibitionThreshold || '> 18 mm',
+                commercialNames: Array.isArray(item.commercialNames) ? item.commercialNames : [],
+                allowPregnant: item.allowPregnant !== false,
+                allowChildren: item.allowChildren !== false,
+              }))
+            : []
+        );
+      } catch {
         setSensitivities([]);
       }
     } else {
-      setSpecimenType('Urine (Midstream)');
-      setOrganism('Escherichia coli');
-      setColonyCount('> 10^5 CFU/mL (Significant Bacteriuria)');
-      setComment('');
-      setSensitivities(
-        PRESET_URINARY.map((ab) => ({
-          antibiotic: ab,
-          result: 'Sensitive',
-          mic: '',
-          zone: '',
-        }))
-      );
+      setSensitivities([]);
     }
-    setSaveSuccess(false);
   };
 
-  // Load Presets
-  const applyPreset = (presetList: string[]) => {
-    setSensitivities(
-      presetList.map((ab) => ({
-        antibiotic: ab,
-        result: 'Sensitive',
-        mic: '',
-        zone: '',
-      }))
-    );
+  const handleCultureTypeChange = (newCode: string) => {
+    setCultureCode(newCode);
+    const meta = culturesMeta.find((c) => c.code === newCode);
+    if (meta) {
+      if (meta.defaultSample) setSpecimenType(meta.defaultSample);
+      if (meta.defaultOrganism) setOrganismA(meta.defaultOrganism);
+      if (meta.defaultCondition) setCultureCondition(meta.defaultCondition);
+      if (meta.defaultColony) setColonyCount(meta.defaultColony);
+      setPairedMicro(buildPairedMicroDefaults(newCode, null));
+    }
   };
 
-  // Update sensitivity item
-  const updateSensitivity = (index: number, field: keyof SensitivityItem, value: any) => {
-    const updated = [...sensitivities];
-    updated[index] = { ...updated[index], [field]: value };
-    setSensitivities(updated);
-  };
-
-  // Add custom antibiotic
-  const handleAddCustomAntibiotic = () => {
-    if (!customAntibiotic.trim()) return;
-    setSensitivities([
-      ...sensitivities,
-      {
-        antibiotic: customAntibiotic.trim(),
-        result: 'Sensitive',
-        mic: '',
-        zone: '',
-      },
-    ]);
-    setCustomAntibiotic('');
-  };
-
-  // Remove antibiotic
-  const handleRemoveAntibiotic = (index: number) => {
-    setSensitivities(sensitivities.filter((_, i) => i !== index));
-  };
-
-  // Generate automated comment
-  const generateDoctorComment = () => {
-    if (growthStatus === 'no_growth') {
-      setComment('No pathogenic bacterial or fungal growth after 48 hours of aerobic incubation at 37°C.');
+  const handleImportPairedMicroFromOrder = () => {
+    if (!selectedOrder?.testResults || selectedOrder.testResults.length === 0) {
+      setSaveMessage({ type: 'err', text: 'لا توجد نتائج بول أو براز مسجلة في هذا الطلب لجلبها' });
       return;
     }
-    const sensitiveList = sensitivities
-      .filter((s) => s.result === 'Sensitive')
-      .map((s) => s.antibiotic)
-      .slice(0, 4)
-      .join(', ');
-    const resistantList = sensitivities
-      .filter((s) => s.result === 'Resistant')
-      .map((s) => s.antibiotic)
-      .slice(0, 3)
-      .join(', ');
-
-    let autoText = `Specimen yielded significant pure growth of ${organism} (${colonyCount}). `;
-    if (sensitiveList) autoText += `Susceptible to: ${sensitiveList}. `;
-    if (resistantList) autoText += `Resistant to: ${resistantList}. `;
-    autoText += 'Treatment should be correlated clinically with patient renal function and allergy profile.';
-    setComment(autoText);
+    const isStool = cultureCode === '101';
+    const targetCat = isStool ? 'STOOL' : 'URINE';
+    const matchingResults = selectedOrder.testResults.filter(
+      (r: any) => r.testDefinition?.category?.code === targetCat
+    );
+    if (matchingResults.length === 0) {
+      setSaveMessage({
+        type: 'err',
+        text: `لا توجد نتائج مسجلة لقسم ${isStool ? 'Stool' : 'Urine'} في هذا الطلب`,
+      });
+      return;
+    }
+    const labelMap: Record<string, string[]> = {
+      Reaction: ['U_PH'],
+      'Pus Cells': ['U_PUS', 'S_PUS'],
+      'R.B.Cs': ['U_RBC', 'S_RBC'],
+      RBCs: ['S_RBC', 'U_RBC'],
+      WBCs: ['S_PUS', 'U_PUS'],
+      'Epithelial Cells': ['U_EPI'],
+      Crystal: ['U_CRYS'],
+      Fungi: ['U_FUNGI'],
+      Bacteria: ['U_BACT'],
+      Others: ['U_OTHER'],
+      Color: ['S_COL', 'U_COL'],
+      Consistency: ['S_CONS'],
+      Mucus: ['S_MUC', 'U_MUCUS'],
+    };
+    const nextItems = pairedMicro.items.map((item) => {
+      const codes = labelMap[item.label] || [];
+      const hit = matchingResults.find((r: any) => codes.includes(r.testDefinition?.code));
+      if (!hit) return item;
+      return {
+        ...item,
+        value: hit.resultValue,
+        isAbnormal: hit.flag && hit.flag !== 'normal',
+      };
+    });
+    setPairedMicro((prev) => ({ ...prev, showOnReport: true, items: nextItems }));
+    setSaveMessage({ type: 'ok', text: `تم استيراد بيانات الفحص المجهري من قسم ${targetCat} بنجاح` });
   };
 
-  // Save culture result
-  const handleSave = async () => {
-    if (!selectedOrderId) return;
-    setIsSaving(true);
-    setSaveSuccess(false);
-
+  const startCultureOrderForPatient = async (patient: any) => {
+    if (!patient?.id || !cultureCategory?.id) {
+      setSaveMessage({ type: 'err', text: 'تعذر إنشاء طلب مزرعة — تأكد من تعريف قسم المزارع' });
+      return;
+    }
+    setCreatingOrderForPatientId(patient.id);
+    setSaveMessage(null);
     try {
-      const finalOrganism = growthStatus === 'no_growth' ? 'No Growth (Sterile)' : organism;
-      const res = await fetch('/api/culture', {
+      const targetTestCode = `CULT_${newCultureCodeForPatient}`;
+      const matchedTest =
+        cultureCategory.tests.find((t) => t.code.toUpperCase() === targetTestCode) ||
+        cultureCategory.tests.find((t) => /^CULT_1\d{2}$/i.test(t.code));
+
+      const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          orderId: selectedOrderId,
-          specimenType,
-          organism: finalOrganism,
-          colonyCount: growthStatus === 'no_growth' ? 'No growth after 48h' : colonyCount,
-          sensitivitiesJson: growthStatus === 'no_growth' ? [] : sensitivities,
-          comment: comment || (growthStatus === 'no_growth' ? 'No pathogenic bacterial growth' : null),
+          patientId: patient.id,
+          items: [
+            {
+              categoryId: cultureCategory.id,
+              testDefinitionId: matchedTest?.id || null,
+              price: matchedTest?.price || 180,
+            },
+          ],
+          priority: 'routine',
+          notes: `Culture order created from Microbiology module (${newCultureCodeForPatient})`,
         }),
       });
-
-      if (res.ok) {
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 4000);
-      }
-    } catch (err) {
-      console.error(err);
+      const created = await res.json();
+      if (!res.ok) throw new Error(created?.error || 'تعذر إنشاء الطلب');
+      const fullCreated = { ...created, testResults: [], cultureResults: [] };
+      setOrders((prev) => [fullCreated, ...prev]);
+      setSidebarMode('orders');
+      loadOrderIntoForm(fullCreated, newCultureCodeForPatient);
+      setSaveMessage({
+        type: 'ok',
+        text: `تم إنشاء طلب مزرعة جديد (${fullCreated.orderNumber}) للمريض ${patient.nameAr || patient.name} — اختر المضادات المزروعة يدوياً الآن.`,
+      });
+    } catch (err: any) {
+      setSaveMessage({ type: 'err', text: err?.message || 'فشل إنشاء طلب المزرعة' });
     } finally {
-      setIsSaving(false);
+      setCreatingOrderForPatientId(null);
     }
   };
 
+  // Merge current-culture configured antibiotics + ALL distinct antibiotics across all cultures + full AntibioticMaster (95+)
+  const unifiedAntibiotics = useMemo(() => {
+    const bySciName = new Map<string, CultureAntibioticRow & { isCulturePreset?: boolean }>();
+
+    for (const row of cultureAntibiotics) {
+      if (row.cultureCode !== cultureCode) continue;
+      const key = row.scientificName.trim().toLowerCase();
+      if (!key) continue;
+      bySciName.set(key, { ...row, isCulturePreset: true });
+    }
+
+    for (const row of cultureAntibiotics) {
+      const key = row.scientificName.trim().toLowerCase();
+      if (!key || bySciName.has(key)) continue;
+      bySciName.set(key, { ...row, isCulturePreset: false });
+    }
+
+    for (const m of masterList) {
+      const key = m.scientificName.trim().toLowerCase();
+      if (!key || bySciName.has(key)) continue;
+      bySciName.set(key, {
+        id: `master-${m.id}`,
+        cultureCode,
+        cultureName: activeCultureMeta?.name || '',
+        antiNum: 999,
+        symbol: m.symbol || '',
+        scientificName: m.scientificName,
+        sensitivityThreshold: '',
+        unit: '',
+        allowPregnant: true,
+        allowChildren: true,
+        commercialNames: [],
+        isCulturePreset: false,
+      });
+    }
+
+    return Array.from(bySciName.values()).sort((a, b) => {
+      if (a.isCulturePreset !== b.isCulturePreset) return a.isCulturePreset ? -1 : 1;
+      return a.scientificName.localeCompare(b.scientificName);
+    });
+  }, [cultureAntibiotics, masterList, cultureCode, activeCultureMeta]);
+
+  const configuredAntibiotics = useMemo(() => {
+    const q = abxSearch.trim().toLowerCase();
+    return unifiedAntibiotics
+      .filter((r) => (abxSourceFilter === 'culture' ? Boolean(r.isCulturePreset) : true))
+      .filter((r) => {
+        if (!q) return true;
+        if (abxSearchBy === 'abbr') {
+          return r.symbol.toLowerCase().includes(q) || r.scientificName.toLowerCase().includes(q);
+        }
+        const brandMatch = (r.commercialNames || []).some((c) =>
+          (c.name || '').toLowerCase().includes(q)
+        );
+        return (
+          r.scientificName.toLowerCase().includes(q) ||
+          r.symbol.toLowerCase().includes(q) ||
+          brandMatch
+        );
+      });
+  }, [unifiedAntibiotics, abxSourceFilter, abxSearch, abxSearchBy]);
+
+  const handleAddCustomAntibiotic = (lvl?: SensitivityLevel) => {
+    const sci = customAbxName.trim();
+    if (!sci) return;
+    const brands = customAbxBrand
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((name) => ({ name, print: true }));
+    assignAntibiotic(
+      {
+        id: `custom-${Date.now()}`,
+        cultureCode,
+        cultureName: activeCultureMeta?.name || '',
+        antiNum: 999,
+        symbol: sci.slice(0, 4).toUpperCase(),
+        scientificName: sci,
+        sensitivityThreshold: '',
+        unit: '',
+        allowPregnant: true,
+        allowChildren: true,
+        commercialNames: brands,
+      },
+      lvl || activeLevel
+    );
+    setCustomAbxName('');
+    setCustomAbxBrand('');
+  };
+
+  const assignAntibiotic = (abx: CultureAntibioticRow, forceLevel?: SensitivityLevel) => {
+    const level = forceLevel || activeLevel;
+    const printableBrands = (abx.commercialNames || [])
+      .filter((c) => c.print && c.name)
+      .map((c) => c.name);
+    const defaultBrands =
+      printableBrands.length > 0
+        ? printableBrands
+        : (abx.commercialNames || []).filter((c) => c.name).slice(0, 3).map((c) => c.name);
+
+    setSensitivities((prev) => {
+      const idx = prev.findIndex(
+        (s) =>
+          s.organismSlot === activeOrgSlot &&
+          s.antibiotic.toLowerCase() === abx.scientificName.toLowerCase()
+      );
+      const nextEntry: SensitivityEntry = {
+        symbol: abx.symbol,
+        antibiotic: abx.scientificName,
+        organismSlot: activeOrgSlot,
+        sensitivityLevel: level,
+        result: levelToFullResult(level),
+        zoneMm: idx >= 0 && prev[idx].zoneMm ? prev[idx].zoneMm : '',
+        inhibitionThreshold: abx.sensitivityThreshold || '',
+        commercialNames: idx >= 0 && prev[idx].commercialNames.length > 0 ? prev[idx].commercialNames : defaultBrands,
+        allowPregnant: abx.allowPregnant,
+        allowChildren: abx.allowChildren,
+      };
+      if (idx >= 0) {
+        return prev.map((item, i) => (i === idx ? nextEntry : item));
+      }
+      return [...prev, nextEntry];
+    });
+  };
+
+  const removeSensitivity = (orgSlot: OrganismSlot, scientificName: string) => {
+    setSensitivities((prev) =>
+      prev.filter(
+        (s) => !(s.organismSlot === orgSlot && s.antibiotic.toLowerCase() === scientificName.toLowerCase())
+      )
+    );
+  };
+
+  const handleSaveCulture = async () => {
+    if (!selectedOrder) return;
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const payload = {
+        orderId: selectedOrder.id,
+        cultureCode,
+        cultureName: activeCultureMeta?.name || `Culture ${cultureCode}`,
+        specimenType,
+        organism: organismA,
+        organismB,
+        organismC,
+        cultureCondition,
+        colonyCount,
+        sensitivitiesJson: sensitivities,
+        pairedMicroJson: pairedMicro,
+        reportOptionsJson: { showCommercialNames },
+        comment,
+      };
+      const res = await fetch('/api/culture', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'فشل الحفظ');
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === selectedOrder.id
+            ? { ...o, status: ['verified', 'delivered'].includes(o.status) ? o.status : 'completed', cultureResults: [data] }
+            : o
+        )
+      );
+      setSaveMessage({ type: 'ok', text: 'تم حفظ نتيجة المزرعة والحساسية والأسماء التجارية بنجاح' });
+    } catch (e: any) {
+      setSaveMessage({ type: 'err', text: e.message || 'حدث خطأ أثناء الحفظ' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (onlyCultureOrders) {
+        const isCult =
+          o.orderTests?.some((ot: any) => ot.category?.code === 'CULTURE') ||
+          (o.cultureResults && o.cultureResults.length > 0);
+        if (!isCult) return false;
+      }
+      if (!q) return true;
+      return (
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.patient?.nameAr?.toLowerCase().includes(q) ||
+        o.patient?.patientNumber?.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderSearch, onlyCultureOrders]);
+
+  const currentSlotSensitivities = useMemo(
+    () => sensitivities.filter((s) => s.organismSlot === activeOrgSlot),
+    [sensitivities, activeOrgSlot]
+  );
+
+  const groupedByLevel = useMemo(() => {
+    const groups: Record<SensitivityLevel, SensitivityEntry[]> = { H: [], M: [], L: [], R: [] };
+    for (const s of currentSlotSensitivities) {
+      groups[s.sensitivityLevel]?.push(s);
+    }
+    return groups;
+  }, [currentSlotSensitivities]);
+
   return (
-    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-16">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-            <FlaskConical className="w-5 h-5" strokeWidth={2} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Microbiology & Culture Antibiogram
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              قسم الميكروبيولوجي والمزارع والحساسية للمضادات الحيوية
-            </p>
-          </div>
+    <div className="space-y-4">
+      {/* Top Bar + Mode Switcher */}
+      <div className="bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#0F0F0F] flex items-center gap-2">
+            <FlaskConical className="w-6 h-6 text-[#2953E8] shrink-0" />
+            <span>الميكروبيولوجي والمزارع والمضادات الحيوية</span>
+          </h1>
+          <p className="text-xs text-[#858585] mt-0.5">
+            نظام المزارع الـ 18 الكامل: اختر المريض ثم حدد المضادات المزروعة يدوياً من كافة قاعدة المضادات والأسماء التجارية وتنبيهات الأمان.
+          </p>
         </div>
 
-        {selectedOrder && (
-          <motion.div
-            whileHover={{ scale: 1.03, y: -1 }}
-            whileTap={{ scale: 0.96 }}
-            transition={springBouncy}
-            className="flex items-center gap-2 w-full md:w-auto shrink-0"
+        <div className="inline-flex p-1 rounded-full bg-[#F4F4F4] self-start">
+          <button
+            type="button"
+            onClick={() => setActiveTab('entry')}
+            className={`px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'entry'
+                ? 'bg-white text-[#2953E8] shadow-vora-sm'
+                : 'text-[#656565] hover:text-[#0F0F0F]'
+            }`}
           >
-            <Link
-              href={`/reports/${selectedOrder.id}`}
-              target="_blank"
-              className="w-full md:w-auto min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-sm font-medium shadow flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
-            >
-              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-              View Report (معاينة التقرير)
-            </Link>
-          </motion.div>
-        )}
+            <Microscope className="w-4 h-4" />
+            <span>إدخال نتائج المزارع</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('antibiotics')}
+            className={`px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'antibiotics'
+                ? 'bg-[#2953E8] text-white shadow-brand-blue'
+                : 'text-[#656565] hover:text-[#0F0F0F]'
+            }`}
+          >
+            <Pill className="w-4 h-4" />
+            <span>نافذة المضادات الحيوية ({cultureAntibiotics.length})</span>
+          </button>
+        </div>
       </div>
 
-      {/* Main Grid: Orders on left, Antibiogram form on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 sm:gap-6">
-        {/* Left Column: Order Selector */}
-        <div className="lg:col-span-1 bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center justify-between gap-2">
-            <span>Orders Queue</span>
-            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono whitespace-nowrap shrink-0">
-              {orders.length}
-            </span>
-          </h2>
+      {activeTab === 'antibiotics' ? (
+        <AntibioticsManagerPanel
+          cultures={culturesMeta}
+          masterList={masterList}
+          cultureAntibiotics={cultureAntibiotics}
+          initialCultureCode={cultureCode}
+          onRefreshData={refreshAntibioticsData}
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Orders / Registered Patients Sidebar */}
+          <div className="lg:col-span-3 glass-panel rounded-2xl border border-slate-200/80 p-3 space-y-3 h-fit">
+            {/* Clean Switch: Orders vs Any Registered Patient */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+              <button
+                type="button"
+                onClick={() => setSidebarMode('orders')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1 ${
+                  sidebarMode === 'orders'
+                    ? 'bg-white text-blue-700 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                <span>الطلبات ({filteredOrders.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarMode('patients')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1 ${
+                  sidebarMode === 'patients'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span>مريض مسجل</span>
+              </button>
+            </div>
 
-          <div className="space-y-2 max-h-[320px] lg:max-h-[680px] overflow-y-auto pr-1">
-            {orders.map((o) => {
-              const isSelected = o.id === selectedOrderId;
-              const hasCulture = o.orderTests.some((ot) => ot.category.code === 'CULTURE');
-              const hasResult = (o.cultureResults && o.cultureResults.length > 0);
-
-              return (
-                <motion.div
-                  key={o.id}
-                  whileHover={{ x: 2 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={springBouncy}
-                  onClick={() => handleSelectOrder(o.id)}
-                  className={`p-3 rounded-lg border text-xs cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-teal-50 border-teal-500 shadow-sm ring-1 ring-teal-400'
-                      : 'bg-white border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 font-mono font-bold text-slate-900">
-                    <span className="truncate">{o.orderNumber}</span>
-                    {hasResult ? (
-                      <span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap shrink-0">
-                        Result Ready
-                      </span>
-                    ) : hasCulture ? (
-                      <span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap shrink-0">
-                        Culture Test
-                      </span>
-                    ) : (
-                      <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap shrink-0">
-                        Order
-                      </span>
-                    )}
-                  </div>
-                  <div className="font-semibold text-slate-800 mt-1 truncate">
-                    {o.patient.name}
-                  </div>
-                  <div className="text-slate-400 mt-0.5 flex items-center justify-between gap-2">
-                    <span>{o.patient.patientCode}</span>
-                    <span>{o.patient.gender}, {o.patient.ageYears}y</span>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Right Column: Antibiogram Builder */}
-        <div className="lg:col-span-3 space-y-6 min-w-0">
-          {selectedOrder ? (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-6">
-              {/* Patient Banner */}
-              <div className="bg-slate-50 p-3.5 sm:p-4 rounded-xl border border-slate-100 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-                <div className="min-w-0">
-                  <div className="text-xs text-slate-400">PATIENT</div>
-                  <div className="text-base sm:text-lg font-bold text-slate-900 break-words">{selectedOrder.patient.name}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    Code: <strong className="font-mono">{selectedOrder.patient.patientCode}</strong> • {selectedOrder.patient.gender} • {selectedOrder.patient.ageYears} Years
-                  </div>
+            {sidebarMode === 'orders' ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-slate-600">
+                    {onlyCultureOrders ? 'الطلبات التي تشمل مزرعة' : 'كل الطلبات الحديثة'}
+                  </span>
+                  <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={onlyCultureOrders}
+                      onChange={(e) => setOnlyCultureOrders(e.target.checked)}
+                      className="accent-blue-600 rounded"
+                    />
+                    <span>مزارع فقط</span>
+                  </label>
                 </div>
 
-                <div className="text-left sm:text-right">
-                  <div className="text-xs text-slate-400">ORDER NO.</div>
-                  <div className="text-base font-bold font-mono text-teal-700">{selectedOrder.orderNumber}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
-                    {new Date(selectedOrder.createdAt).toLocaleDateString('en-GB', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="بحث باسم المريض أو رقم الطلب..."
+                    className="w-full pr-8 pl-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
+                  />
                 </div>
-              </div>
 
-              {/* Step 1: Specimen & Growth Assessment */}
-              <div className="space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-2">
-                  1. Specimen & Bacterial Growth Assessment (العينة والنمو البكتيري)
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Specimen Type (نوع العينة) *
-                    </label>
-                    <select
-                      value={specimenType}
-                      onChange={(e) => setSpecimenType(e.target.value)}
-                      className="w-full min-h-[44px] px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                    >
-                      <option value="Urine (Midstream)">Urine (Midstream Clean Catch) - بول</option>
-                      <option value="Urine (Catheterized)">Urine (Catheterized) - بول قسطرة</option>
-                      <option value="Blood Culture">Blood Culture - مزرعة دم</option>
-                      <option value="Pus / Wound Swab">Pus / Wound Swab - صديد وجروح</option>
-                      <option value="Sputum">Sputum - بصاق</option>
-                      <option value="Stool Culture">Stool Culture - مزرعة براز</option>
-                      <option value="Throat Swab">Throat Swab - مسحة حلق</option>
-                      <option value="Ear Swab">Ear Swab - مسحة أذن</option>
-                      <option value="Eye Swab">Eye Swab - مسحة عين</option>
-                      <option value="High Vaginal Swab (HVS)">High Vaginal Swab (HVS)</option>
-                      <option value="Urethral Discharge">Urethral Discharge</option>
-                      <option value="Cerebrospinal Fluid (CSF)">Cerebrospinal Fluid (CSF) - سائل نخاعي</option>
-                      <option value="Pleural Fluid">Pleural Fluid - سائل بلوري</option>
-                      <option value="Semen Culture">Semen Culture - مزرعة سائل منوي</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Growth Status (حالة المزرعة) *
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-0.5">
+                  {filteredOrders.length === 0 && (
+                    <div className="py-8 px-3 text-center border border-dashed border-slate-200 rounded-xl space-y-2">
+                      <p className="text-xs text-slate-500 font-semibold">
+                        لا توجد طلبات مزارع مطابقة حالياً
+                      </p>
                       <button
                         type="button"
-                        onClick={() => setGrowthStatus('growth')}
-                        className={`min-h-[44px] py-2 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-                          growthStatus === 'growth'
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-300'
-                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
+                        onClick={() => setSidebarMode('patients')}
+                        className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <span className="inline-flex items-center justify-center gap-1.5">
-                          <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
-                          <span>Significant Growth (نمو بكتيري)</span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGrowthStatus('no_growth');
-                          setOrganism('No Pathogenic Growth');
-                          setColonyCount('No growth after 48h');
-                        }}
-                        className={`min-h-[44px] py-2 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-                          growthStatus === 'no_growth'
-                            ? 'bg-blue-50 border-blue-500 text-blue-800 ring-2 ring-blue-300'
-                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span className="inline-flex items-center justify-center gap-1.5">
-                          <X className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-                          <span>No Growth / Sterile (عقيم)</span>
-                        </span>
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>اختر مريضاً مسجلاً لعمل مزرعة</span>
                       </button>
                     </div>
+                  )}
+                  {filteredOrders.map((ord) => {
+                    const isSelected = ord.id === selectedOrderId;
+                    const hasSavedCulture = ord.cultureResults && ord.cultureResults.length > 0;
+                    const cultureNames = (ord.orderTests || [])
+                      .filter((ot: any) => ot.category?.code === 'CULTURE')
+                      .map((ot: any) => ot.testDefinition?.name || 'Culture')
+                      .join(' • ');
+                    const hasCultureOrder = Boolean(cultureNames);
+                    return (
+                      <button
+                        key={ord.id}
+                        type="button"
+                        onClick={() => loadOrderIntoForm(ord)}
+                        className={`w-full text-right p-3 rounded-[16px] border transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#EEF2FF] border-[#2953E8]'
+                            : 'bg-white border-[#F0F0F0] hover:bg-[#F8F9FC]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 text-[11px]">
+                          <span className="font-mono font-bold text-blue-700" dir="ltr">
+                            {ord.orderNumber}
+                          </span>
+                          {hasSavedCulture ? (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-0.5">
+                              <Check className="w-2.5 h-2.5" />
+                              <span>مسجلة</span>
+                            </span>
+                          ) : hasCultureOrder ? (
+                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">
+                              مطلوب مزرعة
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="font-bold text-xs text-slate-900 mt-1 truncate">
+                          {ord.patient?.nameAr || ord.patient?.name}
+                        </div>
+                        {cultureNames && (
+                          <div className="text-[10px] font-semibold text-blue-700 truncate mt-0.5" dir="ltr">
+                            {cultureNames}
+                          </div>
+                        )}
+                        <div className="text-[10px] text-slate-500 flex items-center justify-between mt-0.5">
+                          <span>{ord.patient?.gender === 'female' ? 'أنثى' : 'ذكر'} • {ord.patient?.ageYears ?? '—'} س</span>
+                          <span dir="ltr">{ord.patient?.patientCode}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold text-slate-700">
+                    اختر نوع المزرعة ثم ابحث عن أي مريض مسجل في السيستم:
+                  </div>
+                  <select
+                    value={newCultureCodeForPatient}
+                    onChange={(e) => setNewCultureCodeForPatient(e.target.value)}
+                    dir="ltr"
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-800"
+                  >
+                    {culturesMeta.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} — {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={patientQuery}
+                      onChange={(e) => setPatientQuery(e.target.value)}
+                      placeholder="اسم المريض، الكود، الهاتف، أو الرقم التأميني..."
+                      className="w-full pr-8 pl-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
+                    />
                   </div>
                 </div>
 
-                {growthStatus === 'growth' && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm pt-2">
+                <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-0.5">
+                  {loadingPatients && (
+                    <div className="py-6 text-center text-xs text-slate-500 flex items-center justify-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>جاري البحث في المرضى...</span>
+                    </div>
+                  )}
+                  {!loadingPatients && patientResults.length === 0 && (
+                    <div className="py-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                      لا يوجد مرضى مطابقون — جرب جزءاً آخر من الاسم أو كود المريض
+                    </div>
+                  )}
+                  {!loadingPatients &&
+                    patientResults.map((p) => {
+                      const existingOrd = orders.find((o) => o.patientId === p.id);
+                      const isCreating = creatingOrderForPatientId === p.id;
+                      return (
+                        <div
+                          key={p.id}
+                          className="p-2.5 rounded-xl border border-slate-200/80 bg-white space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-xs text-slate-900 truncate">
+                                {p.nameAr || p.name}
+                              </div>
+                              <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
+                                <span className="font-mono" dir="ltr">{p.patientCode}</span>
+                                <span>• {p.gender === 'female' ? 'أنثى' : 'ذكر'} {p.ageYears ?? '—'} س</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isCreating}
+                              onClick={() => startCultureOrderForPatient(p)}
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              {isCreating ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <UserPlus className="w-3 h-3" />
+                              )}
+                              <span>بدء طلب مزرعة جديد</span>
+                            </button>
+                            {existingOrd && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSidebarMode('orders');
+                                  loadOrderIntoForm(existingOrd, newCultureCodeForPatient);
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold cursor-pointer"
+                                title={`فتح الطلب ${existingOrd.orderNumber}`}
+                              >
+                                آخر طلب
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Main Culture Entry Workspace (RealLab frmCulture) */}
+          <div className="lg:col-span-9 space-y-4">
+            {!selectedOrder ? (
+              <div className="glass-panel rounded-2xl p-10 text-center text-slate-500 text-sm">
+                اختر مريضاً من القائمة لبدء إدخال نتيجة المزرعة.
+              </div>
+            ) : (
+              <>
+                {/* Patient Banner + Safety Switches */}
+                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-base text-slate-900">
+                        {selectedOrder.patient?.nameAr}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-pill bg-slate-100 text-slate-700 font-mono text-xs font-bold" dir="ltr">
+                        {selectedOrder.orderNumber}
+                      </span>
+                      {isChildPatient && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill bg-blue-100 text-blue-800 text-[11px] font-bold">
+                          <Baby className="w-3.5 h-3.5" />
+                          <span>مريض طفل ({selectedOrder.patient?.ageYears} س) — فحص أمان الأطفال مفعّل</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {selectedOrder.patient?.department ? `القسم: ${selectedOrder.patient.department} • ` : ''}
+                      {selectedOrder.patient?.insuranceNumber ? `تأمين: ${selectedOrder.patient.insuranceNumber}` : ''}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                        isPregnantPatient
+                          ? 'bg-rose-50 border-rose-300 text-rose-800'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isPregnantPatient}
+                        onChange={(e) => setIsPregnantPatient(e.target.checked)}
+                        className="accent-rose-600"
+                      />
+                      <HeartPulse className="w-3.5 h-3.5 text-rose-600" />
+                      <span>مريضة حامل (فحص أمان الحمل)</span>
+                    </label>
+
+                    <Link
+                      href={`/reports/${selectedOrder.id}?from=culture`}
+                      className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>معاينة / طباعة التقرير</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {saveMessage && (
+                  <div
+                    className={`px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center justify-between ${
+                      saveMessage.type === 'ok'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-rose-50 text-rose-800 border-rose-200'
+                    }`}
+                  >
+                    <span>{saveMessage.text}</span>
+                    <button type="button" onClick={() => setSaveMessage(null)} className="cursor-pointer">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Culture Type & Organism / Condition / Colony Card (RealLab frmCulture Header) */}
+                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 space-y-3" dir="ltr">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Colony Count (العد البكتيري)
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Culture Type (100 - 117):
                       </label>
                       <select
-                        value={colonyCount}
-                        onChange={(e) => setColonyCount(e.target.value)}
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                        value={cultureCode}
+                        onChange={(e) => handleCultureTypeChange(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-blue-50/40 text-slate-900"
                       >
-                        <option value="> 10^5 CFU/mL (Significant Bacteriuria)">&gt; 10^5 CFU/mL (Significant)</option>
-                        <option value="10^4 - 10^5 CFU/mL (Probable Infection)">10^4 - 10^5 CFU/mL</option>
-                        <option value="< 10^3 CFU/mL (Not Significant)">&lt; 10^3 CFU/mL (Insignificant)</option>
-                        <option value="Heavy Pure Growth (+++)">Heavy Pure Growth (+++)</option>
-                        <option value="Moderate Growth (++)">Moderate Growth (++)</option>
-                        <option value="Scanty Growth (+)">Scanty Growth (+)</option>
+                        {culturesMeta.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.code} — {c.name}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Direct Smear / Gram Stain (صبغة جرام)
-                      </label>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Sample:</label>
                       <input
-                        type="text"
-                        value={gramStain}
-                        onChange={(e) => setGramStain(e.target.value)}
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                        placeholder="e.g. Gram-Negative Bacilli"
+                        list={`samples-${cultureCode}`}
+                        value={specimenType}
+                        onChange={(e) => setSpecimenType(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
                       />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Isolated Organism (الميكروب المعزول) *
-                      </label>
-                      <input
-                        type="text"
-                        list="organisms-list"
-                        value={organism}
-                        onChange={(e) => setOrganism(e.target.value)}
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none font-semibold text-teal-800"
-                        placeholder="Select or type organism..."
-                      />
-                      <datalist id="organisms-list">
-                        <option value="Escherichia coli" />
-                        <option value="Klebsiella pneumoniae" />
-                        <option value="Pseudomonas aeruginosa" />
-                        <option value="Proteus mirabilis" />
-                        <option value="Proteus vulgaris" />
-                        <option value="Enterobacter cloacae" />
-                        <option value="Staphylococcus aureus (MSSA)" />
-                        <option value="Staphylococcus aureus (MRSA)" />
-                        <option value="Staphylococcus epidermidis (CoNS)" />
-                        <option value="Enterococcus faecalis" />
-                        <option value="Acinetobacter baumannii" />
-                        <option value="Streptococcus agalactiae (Group B)" />
-                        <option value="Streptococcus pneumoniae" />
-                        <option value="Candida albicans" />
-                        <option value="Salmonella enterica" />
+                      <datalist id={`samples-${cultureCode}`}>
+                        {(activeCultureMeta?.samples || []).map((s) => (
+                          <option key={s} value={s} />
+                        ))}
                       </datalist>
                     </div>
-                  </div>
-                )}
-              </div>
 
-              {/* Step 2: Antibiogram Grid */}
-              {growthStatus === 'growth' && (
-                <div className="space-y-4 pt-4 border-t border-slate-100">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-                        2. Antibiotic Susceptibility Testing (حساسية المضادات الحيوية)
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Disk diffusion zone (mm) &amp; Minimal Inhibitory Concentration (MIC)
-                      </p>
-                    </div>
-
-                    {/* Preset buttons */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-slate-400">Load Template:</span>
-                      <button
-                        type="button"
-                        onClick={() => applyPreset(PRESET_URINARY)}
-                        className="min-h-[36px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition whitespace-nowrap cursor-pointer"
-                      >
-                        Urinary Panel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyPreset(PRESET_GRAM_NEGATIVE)}
-                        className="min-h-[36px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition whitespace-nowrap cursor-pointer"
-                      >
-                        Gram Negative
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyPreset(PRESET_GRAM_POSITIVE)}
-                        className="min-h-[36px] px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition whitespace-nowrap cursor-pointer"
-                      >
-                        Gram Positive
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Mobile Antibiogram Cards (< md) */}
-                  <div className="md:hidden space-y-2.5">
-                    {sensitivities.map((item, idx) => (
-                      <div key={`mob-${idx}`} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-slate-900">{item.antibiotic}</span>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${item.antibiotic}`}
-                            onClick={() => handleRemoveAntibiotic(idx)}
-                            className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-red-600 flex items-center justify-center shrink-0 cursor-pointer"
-                          >
-                            <X className="w-4 h-4" strokeWidth={2.2} />
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {(
-                            [
-                              { value: 'Sensitive' as const, label: 'S (Sensitive)', activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-                              { value: 'Intermediate' as const, label: 'I (Interm.)', activeCls: 'bg-amber-500 text-white border-amber-500' },
-                              { value: 'Resistant' as const, label: 'R (Resistant)', activeCls: 'bg-red-600 text-white border-red-600' },
-                            ]
-                          ).map((opt) => {
-                            const active = item.result === opt.value;
-                            return (
-                              <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => updateSensitivity(idx, 'result', opt.value)}
-                                className={`min-h-[40px] px-2 py-1.5 rounded-lg text-[11px] font-bold border transition whitespace-nowrap cursor-pointer ${
-                                  active ? opt.activeCls : 'bg-white text-slate-600 border-slate-200'
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Zone (mm)</label>
-                            <input
-                              type="text"
-                              value={item.zone || ''}
-                              onChange={(e) => updateSensitivity(idx, 'zone', e.target.value)}
-                              placeholder="e.g. 24"
-                              className="w-full min-h-[40px] px-2.5 py-1.5 text-sm border rounded-lg bg-white focus:ring-1 focus:ring-teal-500"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">MIC (µg/mL)</label>
-                            <input
-                              type="text"
-                              value={item.mic || ''}
-                              onChange={(e) => updateSensitivity(idx, 'mic', e.target.value)}
-                              placeholder="<= 2"
-                              className="w-full min-h-[40px] px-2.5 py-1.5 text-sm border rounded-lg bg-white focus:ring-1 focus:ring-teal-500"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Desktop Antibiogram Table (md+) */}
-                  <div className="hidden md:block border border-slate-200 rounded-xl overflow-x-auto">
-                    <table className="w-full min-w-[660px] text-left text-sm">
-                      <thead className="bg-slate-50 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">
-                        <tr>
-                          <th className="px-4 py-3">Antimicrobial Agent</th>
-                          <th className="px-4 py-3 text-center whitespace-nowrap">Interpretation (S / I / R)</th>
-                          <th className="px-4 py-3 whitespace-nowrap">Zone (mm)</th>
-                          <th className="px-4 py-3 whitespace-nowrap">MIC (µg/mL)</th>
-                          <th className="px-4 py-3 text-right whitespace-nowrap">Remove</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {sensitivities.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/70 transition">
-                            {/* Antibiotic Name */}
-                            <td className="px-4 py-2.5 font-medium text-slate-900">
-                              {item.antibiotic}
-                            </td>
-
-                            {/* S / I / R Selector */}
-                            <td className="px-4 py-2.5 text-center whitespace-nowrap">
-                              <LayoutGroup id={`culture-sir-${idx}`}>
-                                <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 gap-0.5">
-                                  {(
-                                    [
-                                      {
-                                        value: 'Sensitive' as const,
-                                        label: 'S (Sensitive)',
-                                        activeBg: 'bg-emerald-600',
-                                        inactiveHover: 'hover:text-emerald-700',
-                                      },
-                                      {
-                                        value: 'Intermediate' as const,
-                                        label: 'I (Intermediate)',
-                                        activeBg: 'bg-amber-500',
-                                        inactiveHover: 'hover:text-amber-700',
-                                      },
-                                      {
-                                        value: 'Resistant' as const,
-                                        label: 'R (Resistant)',
-                                        activeBg: 'bg-red-600',
-                                        inactiveHover: 'hover:text-red-700',
-                                      },
-                                    ]
-                                  ).map((opt) => {
-                                    const active = item.result === opt.value;
-                                    return (
-                                      <motion.button
-                                        key={opt.value}
-                                        type="button"
-                                        whileTap={{ scale: 0.94 }}
-                                        transition={springBouncy}
-                                        onClick={() => updateSensitivity(idx, 'result', opt.value)}
-                                        className={`relative px-3 py-1 rounded text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                                          active
-                                            ? 'text-white keep-white'
-                                            : `text-slate-500 ${opt.inactiveHover}`
-                                        }`}
-                                      >
-                                        {active && (
-                                          <motion.span
-                                            layoutId={`culture-sir-pill-${idx}`}
-                                            transition={springBouncy}
-                                            className={`absolute inset-0 rounded shadow-sm ${opt.activeBg}`}
-                                          />
-                                        )}
-                                        <span className="relative z-10">{opt.label}</span>
-                                      </motion.button>
-                                    );
-                                  })}
-                                </div>
-                              </LayoutGroup>
-                            </td>
-
-                            {/* Zone */}
-                            <td className="px-4 py-2.5">
-                              <input
-                                type="text"
-                                value={item.zone || ''}
-                                onChange={(e) => updateSensitivity(idx, 'zone', e.target.value)}
-                                placeholder="e.g. 24"
-                                className="w-20 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-teal-500"
-                              />
-                            </td>
-
-                            {/* MIC */}
-                            <td className="px-4 py-2.5">
-                              <input
-                                type="text"
-                                value={item.mic || ''}
-                                onChange={(e) => updateSensitivity(idx, 'mic', e.target.value)}
-                                placeholder="<= 2"
-                                className="w-24 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-teal-500"
-                              />
-                            </td>
-
-                            {/* Delete */}
-                            <td className="px-4 py-2.5 text-right">
-                              <button
-                                type="button"
-                                aria-label={`Remove ${item.antibiotic}`}
-                                onClick={() => handleRemoveAntibiotic(idx)}
-                                className="w-8 h-8 rounded-full hover:bg-red-50 text-slate-400 hover:text-red-600 transition inline-flex items-center justify-center cursor-pointer"
-                              >
-                                <X className="w-4 h-4" strokeWidth={2.2} />
-                              </button>
-                            </td>
-                          </tr>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Colony Count:</label>
+                      <input
+                        list={`colony-${cultureCode}`}
+                        value={colonyCount}
+                        onChange={(e) => setColonyCount(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+                      />
+                      <datalist id={`colony-${cultureCode}`}>
+                        {(activeCultureMeta?.colonyCounts || []).map((c) => (
+                          <option key={c} value={c} />
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
+                      </datalist>
+                    </div>
 
-                  {/* Add Custom Antibiotic */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
-                    <input
-                      type="text"
-                      placeholder="Add another antibiotic (e.g. Doxycycline)..."
-                      value={customAntibiotic}
-                      onChange={(e) => setCustomAntibiotic(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddCustomAntibiotic();
+                    <div className="md:col-span-2 lg:col-span-3">
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Culture Condition:</label>
+                      <input
+                        list={`cond-${cultureCode}`}
+                        value={cultureCondition}
+                        onChange={(e) => setCultureCondition(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+                      />
+                      <datalist id={`cond-${cultureCode}`}>
+                        {(activeCultureMeta?.conditions || []).map((c) => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Organism A:</label>
+                      <input
+                        list={`orgs-${cultureCode}`}
+                        value={organismA}
+                        onChange={(e) => setOrganismA(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Organism B (Optional):</label>
+                      <input
+                        list={`orgs-${cultureCode}`}
+                        value={organismB}
+                        onChange={(e) => setOrganismB(e.target.value)}
+                        placeholder="Leave empty if single organism"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Organism C (Optional):</label>
+                      <input
+                        list={`orgs-${cultureCode}`}
+                        value={organismC}
+                        onChange={(e) => setOrganismC(e.target.value)}
+                        placeholder="Optional third isolate"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white"
+                      />
+                    </div>
+                    <datalist id={`orgs-${cultureCode}`}>
+                      {(activeCultureMeta?.organisms || []).map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
+                  </div>
+                </div>
+
+                {/* Paired Microscopic Examination (Urine / Stool / Direct Film above Culture matching Image 11) */}
+                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={pairedMicro.showOnReport}
+                        onChange={(e) =>
+                          setPairedMicro((prev) => ({ ...prev, showOnReport: e.target.checked }))
                         }
-                      }}
-                      className="w-full sm:w-72 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 border rounded-lg text-base sm:text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                    />
+                        className="w-4 h-4 accent-blue-600"
+                      />
+                      <span>إظهار الفحص المجهري المرافق أعلى التقرير ({pairedMicro.header})</span>
+                    </label>
                     <button
                       type="button"
-                      onClick={handleAddCustomAntibiotic}
-                      className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                      onClick={handleImportPairedMicroFromOrder}
+                      className="px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
-                      + Add Antibiotic
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>جلب تلقائي من نتيجة البول/البراز بالطلب</span>
                     </button>
                   </div>
-                </div>
-              )}
 
-              {/* Step 3: Medical Comment & Clinical Interpretation */}
-              <div className="space-y-2 pt-4 border-t border-slate-100">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-                    3. Pathologist Comment & Clinical Interpretation (التعليق الطبي)
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={generateDoctorComment}
-                    className="min-h-[36px] px-2.5 py-1 rounded-lg bg-teal-50 text-xs text-teal-700 hover:bg-teal-100 font-semibold whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Zap className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-                    <span>Auto-Generate Comment</span>
-                  </button>
-                </div>
-                <textarea
-                  rows={3}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Enter medical interpretation or notes for the treating physician..."
-                  className="w-full p-3 border rounded-lg text-base sm:text-sm text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-6 border-t border-slate-100">
-                <AnimatePresence mode="wait">
-                  {saveSuccess ? (
-                    <motion.div
-                      key="save-ok"
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -8 }}
-                      transition={springSmooth}
-                      className="flex items-center gap-2 text-emerald-600 font-semibold text-sm"
-                    >
-                      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                      </svg>
-                      Culture &amp; Antibiogram saved successfully!
-                    </motion.div>
-                  ) : (
-                    <div key="save-hint" className="text-xs text-slate-400">
-                      Results will automatically appear on the patient&apos;s medical report.
+                  {pairedMicro.showOnReport && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" dir="ltr">
+                      {pairedMicro.items.map((item, idx) => (
+                        <div key={idx} className="p-2 rounded-xl border border-slate-200/80 bg-white space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-slate-700">{item.label}</span>
+                            <label className="inline-flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(item.isAbnormal)}
+                                onChange={(e) => {
+                                  const chk = e.target.checked;
+                                  setPairedMicro((prev) => ({
+                                    ...prev,
+                                    items: prev.items.map((it, i) =>
+                                      i === idx ? { ...it, isAbnormal: chk } : it
+                                    ),
+                                  }));
+                                }}
+                                className="accent-slate-700"
+                              />
+                              <span>Shade</span>
+                            </label>
+                          </div>
+                          <input
+                            type="text"
+                            value={item.value}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setPairedMicro((prev) => ({
+                                ...prev,
+                                items: prev.items.map((it, i) => (i === idx ? { ...it, value: val } : it)),
+                              }));
+                            }}
+                            className="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium"
+                          />
+                        </div>
+                      ))}
                     </div>
                   )}
-                </AnimatePresence>
-
-                <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <motion.button
-                    type="button"
-                    disabled={isSaving}
-                    whileHover={{ scale: 1.02, y: -1 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={springBouncy}
-                    onClick={handleSave}
-                    className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-lg font-bold text-sm shadow transition-colors flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
-                  >
-                    {isSaving ? 'Saving...' : 'Save Culture & Antibiogram'}
-                  </motion.button>
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
-              Select an order from the list on the left to enter culture results.
-            </div>
-          )}
+
+                {/* RealLab Sensitivity Builder (4 Toggle Modes + Search + Pregnancy/Child Safety + Commercial Brands) */}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                  {/* Left Picker: Culture Configured Antibiotics (36 items) */}
+                  <div className="xl:col-span-5 glass-panel rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col">
+                    <div className="p-3 bg-slate-50 border-b border-slate-200/80 space-y-2.5" dir="ltr">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-800">
+                          Assign To:
+                        </span>
+                        <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5">
+                          {(['A', 'B', 'C'] as OrganismSlot[]).map((slot) => (
+                            <button
+                              key={slot}
+                              type="button"
+                              onClick={() => setActiveOrgSlot(slot)}
+                              className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
+                                activeOrgSlot === slot
+                                  ? 'bg-slate-900 text-white'
+                                  : 'text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              Org {slot}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* RealLab 4 Sensitivity Toggles */}
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(['H', 'M', 'L', 'R'] as SensitivityLevel[]).map((lvl) => (
+                          <button
+                            key={lvl}
+                            type="button"
+                            onClick={() => setActiveLevel(lvl)}
+                            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                              activeLevel === lvl
+                                ? LEVEL_META[lvl].btnCls + ' shadow-sm'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {LEVEL_META[lvl].label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setAbxSourceFilter('all')}
+                          className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${
+                            abxSourceFilter === 'all'
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          All Lab Antibiotics ({unifiedAntibiotics.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAbxSourceFilter('culture')}
+                          className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${
+                            abxSourceFilter === 'culture'
+                              ? 'bg-blue-600 text-white border-blue-600'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          Culture Preset
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={abxSearchBy}
+                          onChange={(e) => setAbxSearchBy(e.target.value as 'abbr' | 'scientific')}
+                          className="px-2 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold"
+                        >
+                          <option value="scientific">All Fields</option>
+                          <option value="abbr">By Abbr.</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={abxSearch}
+                          onChange={(e) => setAbxSearch(e.target.value)}
+                          placeholder="Search name, abbr., or brand..."
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs"
+                        />
+                      </div>
+
+                      {/* Quick manual custom antibiotic add */}
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
+                        <input
+                          type="text"
+                          value={customAbxName}
+                          onChange={(e) => setCustomAbxName(e.target.value)}
+                          placeholder="Add custom antibiotic..."
+                          className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px]"
+                        />
+                        <input
+                          type="text"
+                          value={customAbxBrand}
+                          onChange={(e) => setCustomAbxBrand(e.target.value)}
+                          placeholder="Brand (opt)"
+                          className="w-24 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px]"
+                        />
+                        <button
+                          type="button"
+                          disabled={!customAbxName.trim()}
+                          onClick={() => handleAddCustomAntibiotic()}
+                          className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="overflow-y-auto max-h-[420px] divide-y divide-slate-100" dir="ltr">
+                      {configuredAntibiotics.map((abx) => {
+                        const existing = currentSlotSensitivities.find(
+                          (s) => s.antibiotic.toLowerCase() === abx.scientificName.toLowerCase()
+                        );
+                        const pregWarn = isPregnantPatient && !abx.allowPregnant;
+                        const childWarn = isChildPatient && !abx.allowChildren;
+                        const previewBrand = (abx.commercialNames || [])
+                          .filter((c) => c.name)
+                          .slice(0, 2)
+                          .map((c) => c.name)
+                          .join(', ');
+                        return (
+                          <div
+                            key={abx.id}
+                            onClick={() => assignAntibiotic(abx)}
+                            className={`px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition ${
+                              existing
+                                ? 'bg-blue-50/70'
+                                : pregWarn || childWarn
+                                ? 'bg-rose-50/40 hover:bg-rose-50'
+                                : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                {abx.symbol && (
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-blue-700 font-mono text-[10px] font-bold">
+                                    {abx.symbol}
+                                  </span>
+                                )}
+                                <span className="text-xs font-bold text-slate-900 truncate">
+                                  {abx.scientificName}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5 truncate">
+                                {previewBrand && <span className="truncate">{previewBrand}</span>}
+                                {!abx.allowPregnant && (
+                                  <span className="text-rose-600 font-bold inline-flex items-center gap-0.5">
+                                    <X className="w-2.5 h-2.5" />
+                                    <span>Pregnant</span>
+                                  </span>
+                                )}
+                                {!abx.allowChildren && (
+                                  <span className="text-slate-700 font-bold inline-flex items-center gap-0.5">
+                                    <X className="w-2.5 h-2.5" />
+                                    <span>Child</span>
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              {(['H', 'M', 'L', 'R'] as SensitivityLevel[]).map((lvl) => {
+                                const isActiveHere = existing?.sensitivityLevel === lvl;
+                                return (
+                                  <button
+                                    key={lvl}
+                                    type="button"
+                                    onClick={() => assignAntibiotic(abx, lvl)}
+                                    className={`w-6 h-6 rounded text-[10px] font-extrabold border cursor-pointer ${
+                                      isActiveHere
+                                        ? LEVEL_META[lvl].btnCls
+                                        : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                                    }`}
+                                  >
+                                    {lvl}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Right Panel: Selected Antibiogram & Report Options (matching Image 11) */}
+                  <div className="xl:col-span-7 glass-panel rounded-2xl border border-slate-200/80 p-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                      <div className="text-xs font-extrabold text-slate-900">
+                        الجدول المختار لـ Organism {activeOrgSlot} ({currentSlotSensitivities.length})
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showCommercialNames}
+                          onChange={(e) => setShowCommercialNames(e.target.checked)}
+                          className="accent-blue-600"
+                        />
+                        <span>إظهار الأسماء التجارية (Commercial Names) بالتقرير</span>
+                      </label>
+                    </div>
+
+                    <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1" dir="ltr">
+                      {(['H', 'M', 'L', 'R'] as SensitivityLevel[]).map((lvl) => {
+                        const list = groupedByLevel[lvl];
+                        if (list.length === 0) return null;
+                        return (
+                          <div key={lvl} className="rounded-xl border border-slate-200 overflow-hidden">
+                            <div className="px-3 py-1.5 bg-slate-100 text-xs font-extrabold text-slate-800 flex items-center justify-between">
+                              <span>
+                                ▲ {LEVEL_META[lvl].label} (Organism {activeOrgSlot}) — {list.length}
+                              </span>
+                            </div>
+                            <div className="divide-y divide-slate-100 bg-white">
+                              {list.map((entry, idx) => {
+                                const hasPregWarn = isPregnantPatient && !entry.allowPregnant;
+                                const hasChildWarn = isChildPatient && !entry.allowChildren;
+                                return (
+                                  <div key={entry.antibiotic} className="p-2.5 flex flex-wrap items-center gap-2 text-xs">
+                                    <span className="w-5 text-slate-400 font-mono text-[11px]">{idx + 1}</span>
+                                    <div className="min-w-[160px] flex-1">
+                                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                                        <span>{entry.antibiotic}</span>
+                                        {(hasPregWarn || hasChildWarn) && (
+                                          <span
+                                            title="تحذير: غير مناسب للحامل أو الطفل"
+                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold"
+                                          >
+                                            <AlertTriangle className="w-3 h-3" />
+                                            <span>{hasPregWarn ? 'حامل!' : 'طفل!'}</span>
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <input
+                                      type="text"
+                                      value={entry.commercialNames.join(', ')}
+                                      onChange={(e) => {
+                                        const arr = e.target.value
+                                          .split(',')
+                                          .map((x) => x.trim())
+                                          .filter(Boolean);
+                                        setSensitivities((prev) =>
+                                          prev.map((s) =>
+                                            s.organismSlot === activeOrgSlot &&
+                                            s.antibiotic === entry.antibiotic
+                                              ? { ...s, commercialNames: arr }
+                                              : s
+                                          )
+                                        );
+                                      }}
+                                      placeholder="Commercial names..."
+                                      className="flex-1 min-w-[180px] px-2 py-1 border border-slate-200 rounded-lg text-[11px]"
+                                    />
+
+                                    <button
+                                      type="button"
+                                      onClick={() => removeSensitivity(activeOrgSlot, entry.antibiotic)}
+                                      className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {currentSlotSensitivities.length === 0 && (
+                        <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                          لم تُضف مضادات بعد — اختر المستوى (H/M/L/R) ثم ابحث واضغط على المضادات التي قمت بزراعتها فقط لإضافتها يدوياً.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <label className="block text-xs font-bold text-slate-700">
+                        ملاحظات المزرعة (Culture Comment):
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white"
+                        placeholder="مثال: Correlate clinically with urinalysis and clinical presentation..."
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={handleSaveCulture}
+                        className="px-6 py-2.5 rounded-xl brand-blue-pill text-white font-bold text-xs shadow-brand-blue inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>{saving ? 'جاري الحفظ...' : 'حفظ نتيجة المزرعة والحساسية'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -60,6 +60,65 @@ export function expandCompactSpecimenBarcode(code: string): string[] {
   );
 }
 
+/**
+ * Encodes a permanent Lab ID follow-up barcode (`5` prefix, 10-digit pure Code-128C)
+ * matching RealLab's red Lab ID follow-up card (`5000001001` for `P-1001`).
+ */
+export function buildPatientFollowUpBarcode(patientCode: string): string {
+  const trimmed = String(patientCode || '').trim();
+  const standardMatch = trimmed.match(/^P-(\d{1,9})$/i);
+  if (standardMatch) {
+    return `5${standardMatch[1].padStart(9, '0')}`;
+  }
+  if (/^\d{1,9}$/.test(trimmed)) {
+    return `5${trimmed.padStart(9, '0')}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Expands a scanned/typed Lab ID follow-up barcode (`5000001001`) back into candidate
+ * `patientCode` values (`P-1001`, `1001`, etc.) for instant patient lookup.
+ */
+export function expandPatientFollowUpBarcode(code: string): string[] {
+  const trimmed = String(code || '').trim();
+  const match = trimmed.match(/^5(\d{9})$/);
+  if (!match) return [];
+  const rawDigits = match[1];
+  const seqNum = parseInt(rawDigits, 10);
+  if (!Number.isFinite(seqNum) || seqNum <= 0) return [];
+  return Array.from(
+    new Set([`P-${seqNum}`, `P-${rawDigits}`, String(seqNum), trimmed])
+  );
+}
+
+/**
+ * Encodes an orange File Barcode (`30` + YYMMDD + NNNN = 12-digit pure Code-128C)
+ * for sticking on patient files/envelopes when delivering results by barcode.
+ */
+export function buildOrderFileBarcode(orderNumber: string, fallbackValue: string = ''): string {
+  const match = String(orderNumber || '').trim().match(/^OBR-(\d{6})-(\d{1,4})$/i);
+  if (!match) return fallbackValue || String(orderNumber || '').trim();
+  const [, yymmdd, seq] = match;
+  return `30${yymmdd}${seq.padStart(4, '0')}`;
+}
+
+/**
+ * Expands a scanned File Barcode (`30YYMMDDNNNN`) back into candidate `OBR-YYMMDD-NNN` order numbers.
+ */
+export function expandOrderFileBarcode(code: string): string[] {
+  const match = String(code || '')
+    .trim()
+    .match(/^30(\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(\d{3,4})$/);
+  if (!match) return [];
+  const [, yymmdd, seqDigits] = match;
+  const seqNum = parseInt(seqDigits, 10);
+  if (!Number.isFinite(seqNum) || seqNum <= 0) return [];
+  return Array.from(
+    new Set([`OBR-${yymmdd}-${String(seqNum).padStart(3, '0')}`, `OBR-${yymmdd}-${seqDigits}`])
+  );
+}
+
 function countConsecutiveDigits(text: string, start: number): number {
   let count = 0;
   for (let i = start; i < text.length; i++) {

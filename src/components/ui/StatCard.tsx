@@ -1,10 +1,8 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Card } from "./Card";
-import { springBouncy } from "./Motion";
 
 export interface StatCardProps {
   title: string;
@@ -25,49 +23,46 @@ export const StatCard: React.FC<StatCardProps> = ({
   value,
   trend,
   icon,
-  iconBgColor = "rgba(37, 99, 235, 0.12)",
-  iconColor = "#2563EB",
+  iconBgColor = "#ECF0FF",
+  iconColor = "#2953E8",
   className,
   onClick,
 }) => {
   return (
     <Card
       hoverable={Boolean(onClick)}
-      className={cn("p-4 sm:p-5 flex flex-col justify-between group h-full", className)}
+      className={cn("p-5 sm:p-6 flex flex-col justify-between group h-full rounded-[20px]", className)}
       onClick={onClick}
     >
-      <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-3xl sm:text-[38px] leading-none font-semibold tracking-tight text-[#0F0F0F] mb-2">
+            {value}
+          </div>
+          <div className="text-xs sm:text-[13px] font-medium text-[#404040] leading-snug">
+            {title}
+          </div>
+          {trend && (
+            <span
+              className={cn(
+                "mt-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap",
+                trend.isUp
+                  ? "bg-[#E2FFE7] text-[#379941]"
+                  : "bg-[#FFEBEB] text-[#FF4C41]"
+              )}
+            >
+              {trend.isUp ? "↑" : "↓"} {trend.value}
+            </span>
+          )}
+        </div>
         {icon && (
-          <motion.div
-            whileHover={{ scale: 1.1, rotate: 4 }}
-            transition={springBouncy}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shadow-xs shrink-0"
+          <div
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
             style={{ backgroundColor: iconBgColor, color: iconColor }}
           >
             {icon}
-          </motion.div>
+          </div>
         )}
-        {trend && (
-          <span
-            className={cn(
-              "text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full inline-flex items-center gap-1 shadow-xs border whitespace-nowrap shrink-0",
-              trend.isUp
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-                : "bg-rose-50 text-rose-700 border-rose-200/80"
-            )}
-          >
-            {trend.isUp ? "↑" : "↓"} {trend.value}
-          </span>
-        )}
-      </div>
-
-      <div className="min-w-0">
-        <div className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-800 mb-1">
-          {value}
-        </div>
-        <div className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-snug">
-          {title}
-        </div>
       </div>
     </Card>
   );

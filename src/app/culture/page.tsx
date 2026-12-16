@@ -1,26 +1,95 @@
 import React from 'react';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedPage } from '@/lib/auth';
+import presetsData from '@/data/reallabCulturePresets.json';
 import CultureClient from './CultureClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function CulturePage() {
+export default async function CulturePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ orderId?: string; tab?: string; cultureCode?: string }>;
+}) {
   await requireAuthenticatedPage();
-  // Fetch orders with patient info and categories
-  const orders = await prisma.order.findMany({
-    include: {
-      patient: true,
-      orderTests: {
-        include: {
-          category: true,
+  const resolvedParams = searchParams ? await searchParams : {};
+
+  const orderInclude = {
+    patient: true,
+    orderTests: {
+      include: {
+        category: true,
+        testDefinition: true,
+      },
+    },
+    testResults: {
+      include: {
+        testDefinition: {
+          include: { category: true },
         },
       },
-      cultureResults: true,
     },
-    orderBy: { createdAt: 'desc' },
-    take: 40,
+    cultureResults: true,
+  } as const;
+
+  const [ordersRaw, specificOrder, cultureCategory, masterAntibiotics, cultureAntibiotics] =
+    await Promise.all([
+      prisma.order.findMany({
+        include: orderInclude,
+        orderBy: { createdAt: 'desc' },
+        take: 80,
+      }),
+      resolvedParams?.orderId
+        ? prisma.order.findUnique({
+            where: { id: resolvedParams.orderId },
+            include: orderInclude,
+          })
+        : Promise.resolve(null),
+      prisma.testCategory.findUnique({
+        where: { code: 'CULTURE' },
+        include: {
+          tests: {
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+          },
+        },
+      }),
+      prisma.antibioticMaster.findMany({
+        orderBy: [{ scientificName: 'asc' }, { symbol: 'asc' }],
+      }),
+      prisma.cultureAntibiotic.findMany({
+        orderBy: [{ cultureCode: 'asc' }, { antiNum: 'asc' }, { scientificName: 'asc' }],
+      }),
+    ]);
+
+  const orders =
+    specificOrder && !ordersRaw.some((o) => o.id === specificOrder.id)
+      ? [specificOrder, ...ordersRaw]
+      : ordersRaw;
+
+  const parsedCultureAntibiotics = cultureAntibiotics.map((row) => {
+    let commercialNames = [];
+    try {
+      commercialNames = JSON.parse(row.commercialNamesJson || '[]');
+    } catch {
+      commercialNames = [];
+    }
+    return {
+      ...row,
+      commercialNames,
+    };
   });
 
-  return <CultureClient initialOrders={JSON.parse(JSON.stringify(orders))} />;
+  return (
+    <CultureClient
+      initialOrders={JSON.parse(JSON.stringify(orders))}
+      culturesMeta={(presetsData as any).cultures || []}
+      initialMaster={JSON.parse(JSON.stringify(masterAntibiotics))}
+      initialCultureAntibiotics={JSON.parse(JSON.stringify(parsedCultureAntibiotics))}
+      initialOrderId={resolvedParams?.orderId || null}
+      initialCultureCode={resolvedParams?.cultureCode || null}
+      cultureCategory={cultureCategory ? JSON.parse(JSON.stringify(cultureCategory)) : null}
+      initialTab={resolvedParams?.tab === 'antibiotics' ? 'antibiotics' : 'entry'}
+    />
+  );
 }

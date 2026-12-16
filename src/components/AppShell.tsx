@@ -38,6 +38,7 @@ export default function AppShell({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: easeApple }}
+          className="vora-app-font"
         >
           {children}
         </motion.div>
@@ -54,10 +55,16 @@ export default function AppShell({
     );
   }
 
+  const isWorkstationRoute = pathname === '/workstation';
+  const isPrintProtectedRoute =
+    Boolean(pathname?.startsWith('/reports')) ||
+    Boolean(pathname?.startsWith('/worklists')) ||
+    Boolean(pathname?.startsWith('/barcode'));
+
   return (
     <MotionConfig transition={springSmooth} reducedMotion="user">
-      <div className="flex print:block min-h-dvh print:min-h-0 print:h-auto overflow-x-hidden print:overflow-visible light-mode-canvas print:bg-none print:bg-white text-slate-800 selection:bg-blue-600/15 selection:text-blue-700">
-        {/* macOS Frosted Glass Sidebar */}
+      <div className={`flex print:block min-h-dvh print:min-h-0 print:h-auto overflow-x-hidden print:overflow-visible light-mode-canvas print:bg-none print:bg-white text-[#0F0F0F] selection:bg-[#2953E8]/15 selection:text-[#2953E8] ${isPrintProtectedRoute ? '' : 'vora-app-font'}`}>
+        {/* Vora White Elevated Sidebar */}
         <Navigation
           isMobileOpen={mobileNavOpen}
           onMobileClose={() => setMobileNavOpen(false)}
@@ -69,13 +76,21 @@ export default function AppShell({
             isMobileMenuOpen={mobileNavOpen}
             onMobileMenuToggle={() => setMobileNavOpen((prev) => !prev)}
           />
-          <main className="flex-1 overflow-y-auto print:overflow-visible px-3 sm:px-6 lg:px-8 pb-28 md:pb-10 print:p-0 print:m-0">
+          <main
+            className={`flex-1 print:overflow-visible print:p-0 print:m-0 ${
+              isWorkstationRoute
+                ? 'overflow-y-auto lg:overflow-hidden flex flex-col px-3 sm:px-5 lg:px-6 pb-24 lg:pb-4 pt-2'
+                : 'overflow-y-auto px-3 sm:px-6 lg:px-8 pb-28 md:pb-10 pt-2'
+            }`}
+          >
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 12, scale: 0.994 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.3, ease: easeApple }}
-              className="print:!transform-none print:!opacity-100"
+              className={`print:!transform-none print:!opacity-100 ${
+                isWorkstationRoute ? 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col' : ''
+              } ${isPrintProtectedRoute ? 'font-sans' : ''}`}
             >
               {children}
             </motion.div>

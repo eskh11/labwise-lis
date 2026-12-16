@@ -4,13 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowLeft, FileText, Loader2, Printer } from 'lucide-react';
-import { springBouncy } from '@/components/ui/Motion';
 import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
 import {
   cleanupA4ReportPrintCss,
   enforceA4ReportPrintCss,
   triggerA4Print,
+  type ReportPaperSize,
 } from '@/lib/reportPrint';
+import { resolveExplicitBackHref } from '@/components/SmartBackButton';
 import {
   buildSafeReportPdfFilename,
   generateReportPdfBlob,
@@ -31,6 +32,7 @@ interface Props {
   orderNumber?: string;
   patientName?: string;
   initialPrintState?: PrintState;
+  paperSize?: ReportPaperSize;
 }
 
 export default function ReportPrintClient({
@@ -38,6 +40,7 @@ export default function ReportPrintClient({
   orderNumber = 'Report',
   patientName = 'Patient',
   initialPrintState,
+  paperSize = 'A4',
 }: Props) {
   const router = useRouter();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -100,7 +103,7 @@ export default function ReportPrintClient({
   };
 
   useEffect(() => {
-    enforceA4ReportPrintCss();
+    enforceA4ReportPrintCss(paperSize);
 
     const handleAfterPrint = () => {
       // Avoid double-triggering right after clicking the Print button
@@ -114,12 +117,12 @@ export default function ReportPrintClient({
       cleanupA4ReportPrintCss();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId]);
+  }, [orderId, paperSize]);
 
   const handlePrintClick = () => {
     lastTriggeredPrintRef.current = Date.now();
     void recordAutoPrinted('print');
-    triggerA4Print();
+    triggerA4Print(paperSize);
   };
 
   const handleDownloadPdf = async () => {
@@ -184,16 +187,33 @@ export default function ReportPrintClient({
       <motion.button
         type="button"
         onClick={() => {
-          if (typeof window !== 'undefined' && window.history.length > 1) {
-            window.history.back();
-          } else {
-            window.location.href = '/workstation';
+          if (typeof window !== 'undefined') {
+            const sp = new URLSearchParams(window.location.search);
+            const fromParam = sp.get('from') || undefined;
+            const effectiveId = orderId || sp.get('orderId') || undefined;
+            const explicit = resolveExplicitBackHref(fromParam, effectiveId);
+            if (explicit) {
+              router.push(explicit);
+              return;
+            }
+            const ref = document.referrer;
+            if (
+              ref &&
+              ref.startsWith(window.location.origin) &&
+              new URL(ref).pathname !== window.location.pathname &&
+              window.history.length > 1
+            ) {
+              window.history.back();
+              return;
+            }
+            window.location.href = effectiveId
+              ? `/workstation?orderId=${encodeURIComponent(effectiveId)}`
+              : '/workstation';
           }
         }}
-        whileHover={{ scale: 1.03, y: -1 }}
-        whileTap={{ scale: 0.95 }}
-        transition={springBouncy}
-        className="min-h-[40px] sm:min-h-[36px] px-4 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 font-bold text-xs rounded-pill shadow-2xs transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.14 }}
+        className="ds-btn-secondary min-h-[40px] sm:min-h-[36px] px-4 py-1.5 font-bold text-xs rounded-pill inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         title="الرجوع للصفحة السابقة"
       >
         <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
@@ -204,10 +224,9 @@ export default function ReportPrintClient({
         type="button"
         disabled={isGenerating}
         onClick={handleDownloadPdf}
-        whileHover={{ scale: 1.03, y: -1 }}
-        whileTap={{ scale: 0.95 }}
-        transition={springBouncy}
-        className="min-h-[40px] sm:min-h-[36px] px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs rounded-pill shadow-sm transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.14 }}
+        className="ds-btn-dark min-h-[40px] sm:min-h-[36px] px-4 py-1.5 disabled:opacity-50 font-bold text-xs rounded-pill inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         title="Download PDF directly to your device"
       >
         {isGenerating ? (
@@ -226,10 +245,9 @@ export default function ReportPrintClient({
       <motion.button
         type="button"
         onClick={handlePrintClick}
-        whileHover={{ scale: 1.03, y: -1 }}
-        whileTap={{ scale: 0.95 }}
-        transition={springBouncy}
-        className="min-h-[40px] sm:min-h-[36px] px-4 py-1.5 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shadow-brand-blue transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.14 }}
+        className="ds-btn-primary min-h-[40px] sm:min-h-[36px] px-4 py-1.5 font-bold text-xs rounded-pill inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
       >
         <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
         <span>Print Report</span>

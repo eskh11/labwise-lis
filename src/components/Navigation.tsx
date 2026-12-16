@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { Bell, Check, ChevronDown, Plus, Siren, X } from 'lucide-react';
-import { springSmooth, springBouncy, easeApple } from '@/components/ui/Motion';
+import { springSmooth, easeApple } from '@/components/ui/Motion';
 import { useAuth } from '@/context/AuthContext';
 
 interface NavigationProps {
@@ -248,7 +248,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       labelEn: 'Workstation',
       labelAr: 'محطة العمل',
       badge: 'Core',
-      badgeColor: 'bg-blue-100 text-blue-700',
+      badgeColor: 'bg-[#EEF2FF] text-[#2953E8]',
       icon: (
         <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
@@ -275,6 +275,26 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
         </svg>
       ),
     },
+    {
+      href: '/worklists',
+      labelEn: 'Worklists & Logs',
+      labelAr: 'أوراق العمل والإحصاء',
+      icon: (
+        <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      ),
+    },
+    {
+      href: '/culture',
+      labelEn: 'Microbiology & Culture',
+      labelAr: 'الميكروبيولوجي والمزارع',
+      icon: (
+        <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+      ),
+    },
   ];
 
   // 2. Secondary Modules inside "المزيد (More)" (Always Available for All Staff)
@@ -284,7 +304,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       labelEn: 'Analyzer Hub',
       labelAr: 'ربط الأجهزة المخبرية',
       badge: '6 Live',
-      badgeColor: 'bg-emerald-100 text-emerald-700',
+      badgeColor: 'bg-[#E2FFE7] text-[#379941]',
       icon: (
         <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
@@ -322,11 +342,22 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       ),
     },
     {
+      href: '/analytics',
+      labelEn: 'Analytics',
+      labelAr: 'الإحصائيات والمؤشرات',
+      icon: (
+        <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+        </svg>
+      ),
+    },
+    {
       href: '/settings',
       labelEn: 'Settings & Catalog',
       labelAr: 'إعدادات المعمل ودليل التحاليل',
       badge: 'Admin',
-      badgeColor: 'bg-slate-100 text-slate-700',
+      badgeColor: 'bg-[#EEF2FF] text-[#2953E8]',
       icon: (
         <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -473,20 +504,50 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
     );
 
   const sidebarShell = (
-    <div className="w-full h-full glass-light-surface rounded-[28px] p-2.5 flex flex-col relative shadow-light-glass border border-white/85">
+    <div className="w-full h-full bg-white border-r border-[#EEEEEE] shadow-vora-sidebar py-4 px-3 flex flex-col relative">
+      {/* Vora Brand Logo Zone */}
+      <div
+        className={`flex items-center gap-3 px-2 pb-4 mb-2 border-b border-[#F0F0F0] flex-shrink-0 ${
+          collapsedMode ? 'justify-center px-0' : ''
+        }`}
+      >
+        <Link
+          href="/"
+          onClick={onMobileClose}
+          className="flex items-center gap-3 min-w-0"
+          title="LabWise LIS — El-Obour Hospital"
+        >
+          <div className="w-11 h-11 shrink-0 rounded-[16px] bg-[#2953E8] text-white flex items-center justify-center shadow-brand-blue relative overflow-hidden">
+            <svg className="w-5 h-5 relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>
+            </svg>
+          </div>
+          {!collapsedMode && (
+            <div className="min-w-0">
+              <div className="font-vora-display text-[25px] leading-none text-[#3E486B] tracking-tight">
+                LabWise<span className="text-[#2953E8]">.</span>
+              </div>
+              <div className="text-[10px] font-medium text-[#9B9B9B] truncate mt-0.5">
+                El-Obour LIS
+              </div>
+            </div>
+          )}
+        </Link>
+      </div>
+
       {/* Mobile / Tablet Drawer Header with Clear Close Button */}
       {!isDesktop && (
         <div
           dir="rtl"
-          className="flex items-center justify-between px-2 pb-2.5 mb-2 border-b border-slate-200/80"
+          className="flex items-center justify-between px-2 pb-2.5 mb-2 border-b border-[#F0F0F0]"
         >
-          <span className="text-xs font-extrabold text-slate-800">القائمة الرئيسية</span>
+          <span className="text-xs font-bold text-[#0F0F0F]">القائمة الرئيسية</span>
           <button
             type="button"
             onClick={onMobileClose}
             data-testid="mobile-nav-close"
             aria-label="إغلاق القائمة الجانبية"
-            className="min-h-[36px] px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-[36px] px-3 rounded-full bg-[#F4F4F4] hover:bg-[#EEF2FF] text-[#404040] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <X className="w-3.5 h-3.5" strokeWidth={2.2} />
             <span>إغلاق</span>
@@ -495,19 +556,18 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       )}
 
           {/* Top Section: Live Lab Alerts & Top Action */}
-          <div className="w-full space-y-2.5 flex-shrink-0">
+          <div className="w-full space-y-2 flex-shrink-0">
             {/* 1. Live Alerts Capsule */}
             <motion.button
               ref={alertsBtnRef}
               type="button"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.14 }}
               onClick={() => setShowAlertsDropdown((prev) => !prev)}
-              className={`w-full h-11 rounded-2xl ring-1 ring-inset text-xs font-bold transition-colors shadow-xs cursor-pointer select-none flex items-center overflow-hidden ${
+              className={`w-full h-11 rounded-[16px] border text-xs font-semibold transition-all cursor-pointer select-none flex items-center overflow-hidden ${
                 criticalCount > 0
-                  ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 ring-rose-200/90'
-                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 ring-emerald-200/80'
+                  ? 'bg-[#FFEBEB] hover:bg-[#FFE0DE] text-[#FF4C41] border-transparent'
+                  : 'bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#404040] border-[#F0F0F0] hover:border-[#2953E8]/30'
               }`}
               title={
                 criticalCount > 0
@@ -520,7 +580,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                 <Bell className="w-4 h-4" strokeWidth={2} />
                 {criticalCount > 0 && (
                   <span
-                    className={`absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-xs ${
+                    className={`absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF4C41] text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-xs ${
                       collapsedMode ? 'opacity-100' : 'opacity-90'
                     }`}
                   >
@@ -541,12 +601,12 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                     <span className="inline-flex items-center gap-1 truncate text-[11px]">
                       {criticalCount > 0 ? (
                         <>
-                          <Siren className="w-3.5 h-3.5 text-rose-600 shrink-0" strokeWidth={2.2} />
+                          <Siren className="w-3.5 h-3.5 text-[#FF4C41] shrink-0" strokeWidth={2.2} />
                           <span>{criticalCount} نتائج حرجة</span>
                         </>
                       ) : (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" strokeWidth={2.4} />
+                          <Check className="w-3.5 h-3.5 text-[#379941] shrink-0" strokeWidth={2.4} />
                           <span>حالة المعمل مستقرة</span>
                         </>
                       )}
@@ -558,15 +618,15 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
             </motion.button>
 
             {/* 2. Top Prominent Action: "+ طلب فحص جديد" */}
-            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.96 }} transition={springBouncy}>
+            <motion.div whileTap={{ scale: 0.985 }} transition={{ duration: 0.14 }}>
               <Link
                 href="/orders/new"
                 onClick={onMobileClose}
-                className="w-full h-11 brand-blue-pill text-white font-bold rounded-2xl flex items-center shadow-brand-blue hover:brightness-105 text-xs select-none overflow-hidden"
+                className="w-full h-12 brand-blue-pill text-white font-semibold rounded-[18px] flex items-center text-xs select-none overflow-hidden transition-all"
                 title="طلب فحص جديد (New Order)"
               >
-                {/* Fixed 44x44 Icon Box */}
-                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0">
+                {/* Fixed 44x48 Icon Box */}
+                <div className="w-11 h-12 flex items-center justify-center flex-shrink-0">
                   <Plus className="w-5 h-5" strokeWidth={2.4} />
                 </div>
 
@@ -588,12 +648,11 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
           </div>
 
           {/* Divider */}
-          <div className="my-2.5 border-t border-black/[0.06] flex-shrink-0" />
+          <div className="my-2.5 border-t border-[#F0F0F0] flex-shrink-0" />
 
-          {/* Middle Scrollable Section: The 4 Core Navigation Links + "More" Accordion */}
+          {/* Middle Scrollable Section: The Core Navigation Links + "More" Accordion */}
           <LayoutGroup id="sidebar-nav">
             <div className="flex-1 w-full overflow-y-auto overflow-x-hidden space-y-1.5 no-scrollbar pb-2">
-              {/* The 4 Core Navigation Links */}
               <nav className="space-y-1 w-full">
                 {primaryNavItems.map((item) => {
                   const isActive =
@@ -602,17 +661,16 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                   return (
                     <motion.div
                       key={item.href}
-                      whileHover={{ x: collapsedMode || isActive ? 0 : 2 }}
-                      whileTap={{ scale: 0.97 }}
-                      transition={springBouncy}
+                      whileTap={{ scale: 0.985 }}
+                      transition={{ duration: 0.14 }}
                     >
                       <Link
                         href={item.href}
                         onClick={onMobileClose}
-                        className={`relative w-full h-11 flex items-center rounded-2xl text-xs font-bold transition-colors select-none overflow-hidden ${
+                        className={`relative w-full h-11 flex items-center rounded-[14px] text-[13px] transition-colors select-none overflow-hidden ${
                           isActive
-                            ? 'text-white'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/75'
+                            ? 'text-[#2953E8] font-semibold bg-[#EEF2FF]/65'
+                            : 'text-[#9B9B9B] font-medium hover:text-[#2953E8] hover:bg-[#F8F8F8]'
                         }`}
                         title={`${item.labelEn} (${item.labelAr})`}
                       >
@@ -620,14 +678,13 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                           <motion.div
                             layoutId="sidebar-active-pill"
                             transition={springSmooth}
-                            className="absolute inset-0 brand-blue-pill rounded-2xl pointer-events-none"
+                            className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#2953E8] rounded-r-[22px] pointer-events-none"
                           />
                         )}
 
-                        {/* Fixed 44x44 Left Icon Anchor - Zero Shift on Collapse/Expand! */}
                         <div
                           className={`relative z-10 w-11 h-11 flex items-center justify-center flex-shrink-0 ${
-                            isActive ? 'text-white' : 'text-slate-500'
+                            isActive ? 'text-[#2953E8]' : 'text-[#9B9B9B]'
                           }`}
                         >
                           {item.icon}
@@ -640,15 +697,13 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                               animate={{ opacity: 1, width: 'auto' }}
                               exit={{ opacity: 0, width: 0 }}
                               transition={{ duration: 0.18, ease: easeApple }}
-                              className="relative z-10 flex-1 flex items-center justify-between pr-3 min-w-0 overflow-hidden whitespace-nowrap"
+                              className="relative z-10 flex-1 flex items-center justify-between pr-2 min-w-0 overflow-hidden whitespace-nowrap"
                             >
                               <span className="truncate">{item.labelEn}</span>
                               {item.badge && (
                                 <span
-                                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold ml-1.5 ${
-                                    isActive
-                                      ? 'bg-white/20 text-white'
-                                      : item.badgeColor || 'bg-slate-100 text-slate-700'
+                                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ml-1.5 ${
+                                    item.badgeColor || 'bg-[#F4F4F4] text-[#656565]'
                                   }`}
                                 >
                                   {item.badge}
@@ -663,13 +718,12 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                 })}
               </nav>
 
-              {/* 3. "المزيد (More)" Collapsible Accordion */}
+              {/* "المزيد (More)" Collapsible Accordion */}
               <div className="pt-1.5 w-full">
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => {
                     if (collapsedMode) {
                       setIsCollapsed(false);
@@ -681,10 +735,10 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                       setIsMoreExpanded((prev) => !prev);
                     }
                   }}
-                  className={`relative w-full h-11 flex items-center rounded-2xl text-xs font-bold transition-colors cursor-pointer select-none overflow-hidden ${
+                  className={`relative w-full h-11 flex items-center rounded-[14px] text-[13px] transition-colors cursor-pointer select-none overflow-hidden ${
                     collapsedMode && isVisitingSecondary
-                      ? 'text-white'
-                      : 'text-slate-500 hover:text-slate-800 hover:bg-white/70'
+                      ? 'text-[#2953E8] font-semibold bg-[#EEF2FF]/65'
+                      : 'text-[#656565] font-medium hover:text-[#2953E8] hover:bg-[#F8F8F8]'
                   }`}
                   title="المزيد من الأقسام (More Modules)"
                 >
@@ -692,11 +746,11 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                     <motion.div
                       layoutId="sidebar-active-pill"
                       transition={springSmooth}
-                      className="absolute inset-0 brand-blue-pill rounded-2xl pointer-events-none"
+                      className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#2953E8] rounded-r-[22px] pointer-events-none"
                     />
                   )}
 
-                  <div className="relative z-10 w-11 h-11 flex items-center justify-center flex-shrink-0 text-lg font-black">
+                  <div className="relative z-10 w-11 h-11 flex items-center justify-center flex-shrink-0 text-lg font-black text-[#2953E8]">
                     ⋯
                   </div>
 
@@ -707,7 +761,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                         animate={{ opacity: 1, width: 'auto' }}
                         exit={{ opacity: 0, width: 0 }}
                         transition={{ duration: 0.18, ease: easeApple }}
-                        className="relative z-10 flex-1 flex items-center justify-between pr-3 overflow-hidden whitespace-nowrap"
+                        className="relative z-10 flex-1 flex items-center justify-between pr-2 overflow-hidden whitespace-nowrap"
                       >
                         <span>المزيد من الأقسام (More)</span>
                         <motion.span
@@ -741,41 +795,38 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                           return (
                             <motion.div
                               key={item.href}
-                              whileHover={{ x: isActive ? 0 : 2 }}
-                              whileTap={{ scale: 0.97 }}
-                              transition={springBouncy}
+                              whileTap={{ scale: 0.985 }}
+                              transition={{ duration: 0.14 }}
                             >
                               <Link
                                 href={item.href}
                                 onClick={onMobileClose}
-                                className={`relative w-full h-10 flex items-center rounded-2xl text-xs font-semibold transition-colors select-none overflow-hidden ${
+                                className={`relative w-full h-10 flex items-center rounded-[12px] text-[12.5px] transition-colors select-none overflow-hidden ${
                                   isActive
-                                    ? 'text-white font-bold'
-                                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/75'
+                                    ? 'text-[#2953E8] font-semibold bg-[#EEF2FF]/65'
+                                    : 'text-[#9B9B9B] font-normal hover:text-[#2953E8] hover:bg-[#F8F8F8]'
                                 }`}
                               >
                                 {isActive && (
                                   <motion.div
                                     layoutId="sidebar-active-pill"
                                     transition={springSmooth}
-                                    className="absolute inset-0 brand-blue-pill rounded-2xl pointer-events-none"
+                                    className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#2953E8] rounded-r-[22px] pointer-events-none"
                                   />
                                 )}
                                 <div
                                   className={`relative z-10 w-11 h-10 flex items-center justify-center flex-shrink-0 ${
-                                    isActive ? 'text-white' : 'text-slate-500'
+                                    isActive ? 'text-[#2953E8]' : 'text-[#9B9B9B]'
                                   }`}
                                 >
                                   {item.icon}
                                 </div>
-                                <div className="relative z-10 flex-1 flex items-center justify-between pr-3 min-w-0">
+                                <div className="relative z-10 flex-1 flex items-center justify-between pr-2 min-w-0">
                                   <span className="truncate">{item.labelEn}</span>
                                   {item.badge && (
                                     <span
-                                      className={`text-[10px] px-2 py-0.5 rounded-full font-bold ml-1.5 ${
-                                        isActive
-                                          ? 'bg-white/20 text-white'
-                                          : item.badgeColor || 'bg-slate-100 text-slate-700'
+                                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ml-1.5 ${
+                                        item.badgeColor || 'bg-[#F4F4F4] text-[#656565]'
                                       }`}
                                     >
                                       {item.badge}
@@ -789,20 +840,20 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
 
                         {/* Connected Services Card inside More */}
                         <div className="pt-2 px-1">
-                          <div className="glass-light-card rounded-2xl p-2.5 space-y-1.5 border border-white/95">
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">
+                          <div className="bg-[#F8F8F8] rounded-[18px] p-3 space-y-1.5 border border-[#F0F0F0]">
+                            <div className="text-[10px] font-semibold text-[#9B9B9B] uppercase tracking-wider px-1">
                               Analyzers Interface
                             </div>
                             {services.map((s) => (
                               <div
                                 key={s.name}
-                                className="flex items-center justify-between p-1 rounded-xl hover:bg-black/[0.03] text-xs"
+                                className="flex items-center justify-between p-1 rounded-xl hover:bg-white text-xs transition-colors"
                               >
                                 <div className="flex items-center gap-2">
-                                  <span className={`w-2 h-2 rounded-full ${s.color} animate-pulse`} />
-                                  <span className="font-semibold text-slate-800 text-[11px]">{s.name}</span>
+                                  <span className={`w-2 h-2 rounded-full ${s.color}`} />
+                                  <span className="font-medium text-[#404040] text-[11px]">{s.name}</span>
                                 </div>
-                                <span className="text-[10px] text-slate-400 font-medium">{s.status}</span>
+                                <span className="text-[10px] text-[#858585] font-medium">{s.status}</span>
                               </div>
                             ))}
                           </div>
@@ -814,6 +865,13 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
               </div>
             </div>
           </LayoutGroup>
+
+          {!collapsedMode && (
+            <div className="pt-3 px-2 border-t border-[#F0F0F0] text-[11px] text-[#9B9B9B] leading-tight flex-shrink-0">
+              <div className="font-semibold text-[#656565]">LabWise LIS × Vora DS</div>
+              <div className="mt-0.5">El-Obour Hospital Laboratory</div>
+            </div>
+          )}
         </div>
   );
 
@@ -823,11 +881,11 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       {(!mounted || isDesktop) && (
         <motion.aside
           initial={false}
-          animate={mounted ? { width: collapsedMode ? 90 : 275 } : undefined}
+          animate={mounted ? { width: collapsedMode ? 88 : 275 } : undefined}
           transition={springSmooth}
           style={{ willChange: 'width' }}
-          className={`hidden lg:flex lg:sticky top-0 left-0 h-screen z-40 flex-col p-3 flex-shrink-0 no-print ${
-            !mounted ? (collapsedMode ? 'w-[90px]' : 'w-[275px]') : ''
+          className={`hidden lg:flex lg:sticky top-0 left-0 h-screen z-40 flex-col flex-shrink-0 no-print ${
+            !mounted ? (collapsedMode ? 'w-[88px]' : 'w-[275px]') : ''
           }`}
         >
           {sidebarShell}

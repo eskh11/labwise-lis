@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { springBouncy, springSmooth } from '@/components/ui/Motion';
+import { springSmooth } from '@/components/ui/Motion';
 import {
   Camera,
   Check,
@@ -519,8 +519,8 @@ export default function MobileCameraScannerModal({
               <motion.button
                 type="button"
                 aria-label="Close"
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
+                whileTap={{ scale: 0.95 }}
+                transition={{ duration: 0.14 }}
                 onClick={onClose}
                 className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-base flex items-center justify-center shrink-0 cursor-pointer"
               >
@@ -621,7 +621,7 @@ export default function MobileCameraScannerModal({
                       onClick={handleToggleTorch}
                       className={`min-h-[46px] px-4 py-2.5 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 border cursor-pointer transition-colors whitespace-nowrap ${
                         torchEnabled
-                          ? 'bg-amber-400 text-slate-950 border-amber-500'
+                          ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
                       }`}
                     >
@@ -652,7 +652,7 @@ export default function MobileCameraScannerModal({
 
                 {isInsecureOrigin && (
                   <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-2xl p-3 leading-relaxed">
-                    <Lightbulb className="w-3.5 h-3.5 inline-block ml-1 text-amber-500 align-text-bottom" strokeWidth={2} />
+                    <Lightbulb className="w-3.5 h-3.5 inline-block ml-1 text-blue-600 align-text-bottom" strokeWidth={2} />
                     <strong>ملاحظة للموبايل:</strong> زر <strong>التقاط صورة بالكاميرا</strong> يعمل حتى على{' '}
                     <span className="font-mono">http://</span> العادي. ولتشغيل المسح الفوري المستمر بدون توقف، شغّل{' '}
                     <span className="font-mono text-slate-700">npm run dev:https</span> وافتح المنفذ{' '}
@@ -735,7 +735,7 @@ export default function MobileCameraScannerModal({
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900">
+                  <div className="bg-slate-100 border border-slate-300 rounded-2xl p-3 text-xs text-slate-900">
                     لم يتم العثور على سجل مطابق للكود <strong className="font-mono">{lastScannedText}</strong> في قاعدة البيانات.
                   </div>
                 )}

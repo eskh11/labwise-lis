@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { StaggerGrid, StaggerItem, springBouncy, springSmooth, easeApple } from '@/components/ui/Motion';
+import { StaggerGrid, StaggerItem, easeApple } from '@/components/ui/Motion';
 import { BarChart3 } from 'lucide-react';
 
 interface Order {
@@ -126,21 +126,21 @@ export default function AnalyticsClient({
   return (
     <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="ds-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 shrink-0 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          <div className="w-11 h-11 shrink-0 rounded-2xl bg-[#2953E8] text-white flex items-center justify-center font-bold text-lg shadow-brand-blue">
             <BarChart3 className="w-5 h-5" strokeWidth={2} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Laboratory Analytics &amp; KPIs</h1>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <h1 className="text-xl sm:text-2xl font-semibold text-[#0F0F0F]">Laboratory Analytics &amp; KPIs</h1>
+            <p className="text-xs sm:text-sm text-[#858585]">
               إحصائيات الأداء المعملي ومؤشرات الإيرادات وأحجام التحاليل
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg font-mono max-w-full truncate">
+          <span className="text-xs text-[#2953E8] bg-[#EEF2FF] px-3.5 py-1.5 rounded-full font-semibold max-w-full truncate">
             Lab: El-Obour Hospital Laboratory
           </span>
         </div>
@@ -149,43 +149,31 @@ export default function AnalyticsClient({
       {/* Top Level KPI Cards */}
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StaggerItem>
-          <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            transition={springSmooth}
-            className="h-full bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm min-w-0"
-          >
+          <div className="ds-card-interactive h-full p-4 sm:p-5 min-w-0">
             <div className="text-xs font-semibold text-slate-500 uppercase">Total Orders (الطلبات)</div>
             <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{totalOrders}</div>
             <div className="text-xs text-emerald-600 font-semibold mt-1 flex flex-wrap items-center gap-1">
               <span className="whitespace-nowrap">● {completedCount} Completed</span>
               <span className="text-slate-300">|</span>
-              <span className="text-amber-600 whitespace-nowrap">● {inProgressCount} Active</span>
+              <span className="text-blue-600 whitespace-nowrap">● {inProgressCount} Active</span>
             </div>
-          </motion.div>
+          </div>
         </StaggerItem>
 
         <StaggerItem>
-          <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            transition={springSmooth}
-            className="h-full bg-white p-5 rounded-xl border border-slate-200 shadow-sm"
-          >
-            <div className="text-xs font-semibold text-teal-700 uppercase">Total Invoiced (إجمالي الإيراد)</div>
-            <div className="mt-2 text-3xl font-black text-teal-800">
-              {totalRevenue.toLocaleString()} <span className="text-sm font-semibold">EGP</span>
+          <div className="ds-card-interactive h-full p-5 min-w-0">
+            <div className="text-xs font-semibold text-blue-600 uppercase">Total Invoiced (إجمالي الإيراد)</div>
+            <div className="mt-2 text-3xl font-black text-slate-900">
+              {totalRevenue.toLocaleString()} <span className="text-sm font-semibold text-slate-500">EGP</span>
             </div>
             <div className="text-xs text-slate-500 mt-1">
               Avg per order: <strong>{avgOrderValue} EGP</strong>
             </div>
-          </motion.div>
+          </div>
         </StaggerItem>
 
         <StaggerItem>
-          <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            transition={springSmooth}
-            className="h-full bg-white p-5 rounded-xl border border-slate-200 shadow-sm"
-          >
+          <div className="ds-card-interactive h-full p-5 min-w-0">
             <div className="text-xs font-semibold text-emerald-700 uppercase">Cash Collected (المحصل)</div>
             <div className="mt-2 text-3xl font-black text-emerald-700">
               {totalCollected.toLocaleString()} <span className="text-sm font-semibold">EGP</span>
@@ -193,36 +181,32 @@ export default function AnalyticsClient({
             <div className="text-xs text-emerald-600 font-medium mt-1">
               Collection Rate: <strong>{collectionRate}%</strong>
             </div>
-          </motion.div>
+          </div>
         </StaggerItem>
 
         <StaggerItem>
-          <motion.div
-            whileHover={{ y: -3, scale: 1.01 }}
-            transition={springSmooth}
-            className="h-full bg-white p-5 rounded-xl border border-slate-200 shadow-sm"
-          >
-            <div className="text-xs font-semibold text-amber-700 uppercase">Pending Balance (المتبقي)</div>
-            <div className="mt-2 text-3xl font-black text-amber-600">
-              {totalPending.toLocaleString()} <span className="text-sm font-semibold">EGP</span>
+          <div className="ds-card-interactive h-full p-5 min-w-0">
+            <div className="text-xs font-semibold text-slate-600 uppercase">Pending Balance (المتبقي)</div>
+            <div className="mt-2 text-3xl font-black text-slate-900">
+              {totalPending.toLocaleString()} <span className="text-sm font-semibold text-slate-500">EGP</span>
             </div>
             <div className="text-xs text-slate-500 mt-1">Unsettled receivables</div>
-          </motion.div>
+          </div>
         </StaggerItem>
       </StaggerGrid>
 
       {/* Main Grid: Workload breakdown & Operational Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Department Workload Distribution (2 Cols) */}
-        <div className="lg:col-span-2 bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="lg:col-span-2 ds-card p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900">
                 Department Workload Distribution (توزيع التحاليل بالأقسام)
               </h2>
               <p className="text-xs text-slate-400">Total performed tests: {totalDeptTests}</p>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 bg-teal-50 text-teal-700 rounded-lg whitespace-nowrap shrink-0">
+            <span className="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg whitespace-nowrap shrink-0">
               Live Workload
             </span>
           </div>
@@ -244,12 +228,12 @@ export default function AnalyticsClient({
                       </span>
                     </div>
                     {/* Animated Progress Bar */}
-                    <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                    <div className="w-full bg-[#F4F4F4] h-2.5 rounded-full overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${percentage}%` }}
-                        transition={{ duration: 0.7, ease: easeApple }}
-                        className="h-full rounded-full bg-gradient-to-r from-teal-500 to-teal-700"
+                        transition={{ duration: 0.45, ease: easeApple }}
+                        className="h-full rounded-full bg-gradient-to-r from-[#2953E8] to-[#29D1E8]"
                       />
                     </div>
                   </div>
@@ -261,13 +245,13 @@ export default function AnalyticsClient({
 
         {/* Right Column: Lab Health & Quality Indicators */}
         <div className="space-y-6">
-          {/* Quality Control Compliance Box */}
-          <div className="bg-slate-900 text-white p-4 sm:p-6 rounded-xl shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-sm tracking-wide text-teal-400">
-                Quality Control (Westgard)
+          {/* Quality Control Compliance Box (Vora Deep Navy Card) */}
+          <div className="bg-[#09268A] text-white p-5 sm:p-6 rounded-[20px] shadow-vora-card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <h3 className="font-semibold text-sm tracking-wide text-[#29D1E8]">
+                Quality Control (QC)
               </h3>
-              <span className="text-[11px] bg-teal-900/60 text-teal-300 px-2 py-0.5 rounded font-mono whitespace-nowrap shrink-0">
+              <span className="text-[11px] bg-white/15 text-white px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap shrink-0">
                 {qcComplianceRate}% in-control
               </span>
             </div>
@@ -283,7 +267,7 @@ export default function AnalyticsClient({
               </div>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-slate-400">1:2s Warning Rule:</span>
-                <span className="text-amber-400 font-bold font-mono whitespace-nowrap shrink-0">0 Flags</span>
+                <span className="text-slate-300 font-bold font-mono whitespace-nowrap shrink-0">0 Flags</span>
               </div>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-slate-400">1:3s Out-of-Control:</span>
@@ -292,20 +276,18 @@ export default function AnalyticsClient({
             </div>
 
             <div className="pt-2">
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.96 }} transition={springBouncy}>
-                <Link
-                  href="/qc"
-                  className="min-h-[44px] sm:min-h-[38px] flex items-center justify-center text-center py-2 px-4 bg-teal-600 hover:bg-teal-500 text-white keep-white rounded-lg text-xs font-bold transition-colors shadow whitespace-nowrap"
-                >
-                  Open Levey-Jennings Charts →
-                </Link>
-              </motion.div>
+              <Link
+                href="/qc"
+                className="ds-btn-primary min-h-[44px] sm:min-h-[38px] flex items-center justify-center text-center py-2 px-4 keep-white rounded-xl text-xs font-bold whitespace-nowrap"
+              >
+                Open Levey-Jennings Charts →
+              </Link>
             </div>
           </div>
 
           {/* Reagents & Inventory Quick Summary */}
-          <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 text-xs">
-            <h3 className="font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
+          <div className="ds-card p-4 sm:p-6 space-y-3 text-xs">
+            <h3 className="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">
               Warehouse &amp; Reagents (المستودع والمحاليل)
             </h3>
             <div className="flex justify-between gap-2">
@@ -314,24 +296,22 @@ export default function AnalyticsClient({
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Low Stock Shortages:</span>
-              <strong className={`whitespace-nowrap shrink-0 ${lowStockCount > 0 ? 'text-red-600 font-bold' : 'text-emerald-600'}`}>
+              <strong className={`whitespace-nowrap shrink-0 ${lowStockCount > 0 ? 'text-rose-600 font-bold' : 'text-emerald-600'}`}>
                 {lowStockCount} items
               </strong>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Total Stock Valuation:</span>
-              <strong className="text-teal-800 font-bold whitespace-nowrap shrink-0">{inventoryValuation.toLocaleString()} EGP</strong>
+              <strong className="text-blue-700 font-bold whitespace-nowrap shrink-0">{inventoryValuation.toLocaleString()} EGP</strong>
             </div>
 
             <div className="pt-2">
-              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.96 }} transition={springBouncy}>
-                <Link
-                  href="/inventory"
-                  className="min-h-[44px] sm:min-h-[38px] flex items-center justify-center text-center py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
-                >
-                  Manage Inventory &amp; Supplies →
-                </Link>
-              </motion.div>
+              <Link
+                href="/inventory"
+                className="ds-btn-secondary min-h-[44px] sm:min-h-[38px] flex items-center justify-center text-center py-2 px-4 rounded-xl text-xs font-semibold whitespace-nowrap"
+              >
+                Manage Inventory &amp; Supplies →
+              </Link>
             </div>
           </div>
         </div>

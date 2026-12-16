@@ -1,136 +1,219 @@
 import React from 'react';
 import { extractDailyOrderNumber } from '@/lib/reportHelpers';
+import { generateCode128Svg } from '@/lib/barcode128';
+import type { ReportAppearanceOptions } from '@/lib/reportAppearance';
 
 interface ReportHeaderSectionProps {
   order: any;
   settingsMap: Record<string, string>;
   showOrderStatus?: boolean;
+  appearance?: Partial<ReportAppearanceOptions>;
+}
+
+function formatRealLabDateTime(d: Date): string {
+  const datePart = d
+    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    .replace(/ /g, '-');
+  const timePart = d.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart} ${timePart}`;
 }
 
 export default function ReportHeaderSection({
   order,
   settingsMap,
   showOrderStatus = false,
+  appearance,
 }: ReportHeaderSectionProps) {
   const patient = order.patient;
   const dailyNum = extractDailyOrderNumber(order.orderNumber);
   const createdAt = new Date(order.createdAt);
-  const formattedDate = showOrderStatus
-    ? createdAt.toLocaleDateString('en-GB')
-    : createdAt.toLocaleDateString();
-  const formattedTime = createdAt.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
+  const printedAt = new Date();
+
+  const requestDateText = formatRealLabDateTime(createdAt);
+  const printedDateText = formatRealLabDateTime(printedAt);
+
+  const preprintedPaper = Boolean(appearance?.preprintedPaper);
+  const preprintedTopMm = appearance?.preprintedTopMm ?? 26;
+  const headerSwapped = Boolean(appearance?.headerSwapped);
+  const showDepartment = appearance?.showDepartment !== false;
+  const showInsurance = appearance?.showInsurance !== false;
+
+  const barcodeCode = String(patient.patientCode || order.orderNumber || '000001');
+  const barcodeSvg = generateCode128Svg(barcodeCode, 28, 1, {
+    fillContainer: true,
+    quietZoneModules: 6,
   });
 
-  return (
-    <div className="space-y-4 print:space-y-2.5">
-      {/* Lab Masthead (Note: intentionally div, not <header>, so globals.css print rule never hides it) */}
-      <div className="report-pdf-masthead border-b-2 border-slate-900 pb-3 print:pb-2 flex flex-col sm:flex-row print:flex-row justify-between items-start gap-2.5 sm:gap-4 print:gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl sm:text-2xl print:text-xl font-black text-slate-900 font-arabic leading-snug">
-            {settingsMap['lab_name_ar'] || 'معمل مستشفي العبور للتحاليل الطبية'}
-          </h1>
-          <h2 className="text-xs sm:text-sm print:text-xs font-bold tracking-wider text-teal-800 uppercase mt-0.5">
-            {settingsMap['lab_name_en'] || 'El-Obour Hospital Laboratory'}
-          </h2>
-          <p className="text-[11px] print:text-[10px] text-slate-500 mt-0.5">
-            Automated Clinical Pathology • Microbiology • Endocrinology • Blood Bank
-          </p>
-        </div>
+  const departmentDisplay =
+    patient.department?.trim() ||
+    order.referralDoctor?.nameAr?.trim() ||
+    order.referralDoctor?.name?.trim() ||
+    'عيادة العبور';
 
-        <div className="report-pdf-masthead-meta text-left sm:text-right print:text-right text-xs print:text-[11px] text-slate-500 space-y-0.5 min-w-0 sm:shrink-0 print:shrink print:max-w-[40%]">
-          <div className="font-bold text-slate-800">
-            {settingsMap['lab_director'] || 'Dr. Consultant Pathologist'}
-          </div>
-          <div>{settingsMap['lab_address'] || 'El-Obour City, Cairo, Egypt'}</div>
-          <div className="font-mono">{settingsMap['lab_phone'] || '+20 100 000 0000'}</div>
+  const patientNameDisplay = patient.nameAr?.trim() || patient.name?.trim() || '—';
+  const ageGenderText = `${patient.ageYears !== null && patient.ageYears !== undefined ? `${patient.ageYears} Years` : '—'} / ${
+    patient.gender === 'female' ? 'Female' : 'Male'
+  }`;
+
+  // Block A: Patient Name, Age/Sex, Department (replaces Referred By per user request)
+  const patientInfoColumn = (
+    <div className="space-y-1 min-w-0">
+      <div className="grid grid-cols-12 items-center gap-1.5 bg-white">
+        <span className="col-span-4 text-[12.5px] print:text-[12px] font-bold text-slate-900 whitespace-nowrap bg-white">
+          Patient Name
+        </span>
+        <div className="col-span-8 border border-slate-500 print:border-slate-700 bg-white px-2.5 py-1 rounded-none text-center min-h-[28px] flex items-center justify-center gap-1.5">
+          <strong className="text-sm sm:text-[15px] print:text-[14px] font-extrabold text-slate-950 font-arabic leading-tight truncate bg-white">
+            {patientNameDisplay}
+          </strong>
         </div>
       </div>
 
-      {/* Patient Demographics Box */}
-      <div className="report-pdf-demographics border border-slate-300 rounded-lg p-3 print:p-2 bg-slate-50/70 grid grid-cols-1 min-[440px]:grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-3 print:gap-2 text-xs print:text-[11px]">
-        <div className="text-left min-w-0 break-words">
-          <span className="text-slate-500 block text-[11px]">
-            اسم المريض / Patient Name:
+      <div className="grid grid-cols-12 items-center gap-1.5 bg-white">
+        <span className="col-span-4 text-[12.5px] print:text-[12px] font-bold text-slate-900 whitespace-nowrap bg-white">
+          Age / Sex
+        </span>
+        <div className="col-span-8 border border-slate-500 print:border-slate-700 bg-white px-2.5 py-1 rounded-none text-center min-h-[26px] flex items-center justify-center gap-2">
+          <span className="text-[12.5px] print:text-[12px] font-bold text-slate-900">
+            {ageGenderText}
           </span>
-          {patient.nameAr ? (
-            <>
-              <strong className="text-base sm:text-lg font-extrabold text-slate-950 font-arabic leading-snug block mt-0.5 text-left">
-                {patient.nameAr}
-              </strong>
-              <span className="text-[11px] font-medium text-slate-500 block mt-0.5">
-                {patient.name}
-              </span>
-            </>
+          {patient.bloodGroup ? (
+            <span className="text-[10px] font-bold text-slate-900 border border-slate-400 bg-white px-1.5">
+              {patient.bloodGroup}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {showDepartment && (
+        <div className="grid grid-cols-12 items-center gap-1.5 bg-white">
+          <span className="col-span-4 text-[12.5px] print:text-[12px] font-bold text-slate-900 whitespace-nowrap bg-white">
+            القسم / Dept.
+          </span>
+          <div className="col-span-8 border border-slate-500 print:border-slate-700 bg-white px-2.5 py-1 rounded-none text-center min-h-[26px] flex items-center justify-center">
+            <span className="text-[12.5px] print:text-[12px] font-bold text-slate-900 font-arabic truncate">
+              {departmentDisplay}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  // Block B: Patient ID + Barcode + Insurance No. beside barcode, Request Date, Printed In
+  const orderBarcodeColumn = (
+    <div className="space-y-1 min-w-0 bg-white">
+      <div className="grid grid-cols-12 items-center gap-1.5 bg-white">
+        <div className="col-span-4 text-[12.5px] print:text-[12px] font-bold text-slate-900 leading-tight bg-white">
+          <div>Patient ID.</div>
+          {showInsurance && patient.insuranceNumber ? (
+            <div className="text-[10.5px] font-bold text-slate-800 print:text-slate-900 font-mono truncate">
+              تأمين: {patient.insuranceNumber}
+            </div>
           ) : (
-            <strong className="text-base font-extrabold text-slate-950 block mt-0.5">
-              {patient.name}
-            </strong>
-          )}
-          {patient.department && (
-            <span className="text-teal-800 font-semibold block text-[11px] mt-0.5">
-              القسم: {patient.department}
-            </span>
-          )}
-        </div>
-
-        <div className="min-w-0 break-words">
-          <span className="text-slate-500 block text-[11px]">Patient ID / Age / Sex:</span>
-          <strong className="text-slate-800 block mt-0.5">
-            {patient.patientCode} • {patient.ageYears ? `${patient.ageYears} Y` : '—'} •{' '}
-            <span className="capitalize">{patient.gender}</span>
-          </strong>
-          <span className="block text-red-700 font-bold mt-0.5">
-            Blood: {patient.bloodGroup || '—'}
-          </span>
-          {patient.insuranceNumber && (
-            <span className="text-amber-800 block text-[11px] mt-0.5">
-              <span>تأمين:</span>{' '}
-              <span className="font-mono font-semibold">{patient.insuranceNumber}</span>
-            </span>
-          )}
-        </div>
-
-        <div className="min-w-0 break-words">
-          <span className="text-slate-500 block text-[11px]">Order # & Date:</span>
-          <strong className="text-teal-800 flex flex-wrap items-center gap-1.5 mt-0.5 leading-normal">
-            <span className="report-pdf-badge inline-flex items-center justify-center bg-teal-600 text-white px-2 py-0.5 leading-tight rounded text-[11px] font-black font-sans">
+            <div className="text-[10.5px] font-mono text-slate-800 print:text-slate-900 font-extrabold">
               #{dailyNum}
-            </span>
-            <span className="font-mono leading-tight">{order.orderNumber}</span>
-          </strong>
-          <span className="text-slate-600 block mt-0.5">
-            {formattedDate} {formattedTime}
-          </span>
-          {showOrderStatus && (
-            <span className="text-[11px] text-slate-400 font-mono block uppercase">
-              Priority: {order.priority}
-            </span>
+            </div>
           )}
         </div>
+        <div className="col-span-8 flex items-center gap-1.5 min-w-0 bg-white">
+          <div className="flex-1 min-w-0 flex flex-col items-center bg-white">
+            <div
+              className="w-full h-[26px] overflow-hidden bg-white [&>svg]:w-full [&>svg]:h-full"
+              dangerouslySetInnerHTML={{ __html: barcodeSvg }}
+            />
+            <span className="text-[10.5px] font-mono font-bold text-slate-900 leading-none tracking-wider bg-white">
+              {barcodeCode} • #{dailyNum}
+            </span>
+          </div>
+        </div>
+      </div>
 
-        <div className="min-w-0 break-words">
-          <span className="text-slate-500 block text-[11px]">
-            {showOrderStatus ? 'Referring Doctor:' : 'Referring Doctor / Clinic:'}
+      <div className="grid grid-cols-12 items-center gap-1.5 bg-white">
+        <span className="col-span-4 text-[12.5px] print:text-[12px] font-bold text-slate-900 whitespace-nowrap bg-white">
+          Request Date
+        </span>
+        <div className="col-span-8 border border-slate-500 print:border-slate-700 bg-white px-2.5 py-1 rounded-none text-center min-h-[26px] flex items-center justify-center">
+          <span className="text-[11.5px] print:text-[11px] font-bold font-mono text-slate-900">
+            {requestDateText}
           </span>
-          <strong className="text-slate-800 block mt-0.5">
-            {order.referralDoctor
-              ? order.referralDoctor.name
-              : showOrderStatus
-              ? 'Internal Hospital Ward'
-              : patient.department || 'Self-Referral'}
-          </strong>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-12 items-center gap-1.5 bg-white">
+        <span className="col-span-4 text-[12.5px] print:text-[12px] font-bold text-slate-900 whitespace-nowrap bg-white">
+          {showOrderStatus ? 'Order / Status' : 'Printed In'}
+        </span>
+        <div className="col-span-8 border border-slate-500 print:border-slate-700 bg-white px-2.5 py-1 rounded-none text-center min-h-[26px] flex items-center justify-center gap-1.5">
           {showOrderStatus ? (
-            <span className="text-emerald-700 font-bold block mt-0.5">
-              ● Status: {String(order.status || '').toUpperCase()}
+            <span className="text-[11.5px] font-bold text-emerald-700">
+              {order.orderNumber} ({String(order.status || '').toUpperCase()})
             </span>
           ) : (
-            <span className="text-slate-500 text-[11px] block mt-0.5">
-              Specimen: Collected
+            <span className="text-[11.5px] print:text-[11px] font-bold font-mono text-slate-900">
+              {printedDateText}
             </span>
           )}
         </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-2.5 print:space-y-2 bg-white" dir="ltr">
+      {/* Lab Masthead OR reserved spacing for Pre-printed Header Paper */}
+      {preprintedPaper ? (
+        <div
+          style={{ height: `${preprintedTopMm}mm` }}
+          className="print:block flex items-center justify-center bg-white border border-dashed border-slate-200 rounded print:border-none print:bg-white"
+        >
+          <span className="no-print text-[10px] text-slate-400">
+            مساحة الترويسة المطبوعة ({preprintedTopMm}mm — ورق معمل مطبوع مسبقاً)
+          </span>
+        </div>
+      ) : (
+        <div className="report-pdf-masthead bg-white border-b-2 border-slate-900 pb-2.5 print:pb-2 flex flex-col sm:flex-row print:flex-row justify-between items-center gap-2.5">
+          <div className="min-w-0 flex-1 text-left">
+            <h2 className="text-sm sm:text-base print:text-sm font-black tracking-wide text-slate-900 uppercase">
+              {settingsMap['lab_name_en'] || 'El-Obour Hospital Laboratory'}
+            </h2>
+            <p className="text-[10px] print:text-[9.5px] text-slate-700 print:text-slate-900 font-semibold">
+              For Medical Clinical Pathology &amp; Automated Laboratories
+            </p>
+            <p className="text-[10px] print:text-[9px] text-slate-600 print:text-slate-800 font-mono">
+              {settingsMap['lab_phone'] || ''}
+              {settingsMap['lab_address'] ? ` • ${settingsMap['lab_address']}` : ''}
+            </p>
+          </div>
+
+          <div className="min-w-0 flex-1 text-right">
+            <h1 className="text-lg sm:text-xl print:text-lg font-black text-slate-900 font-arabic leading-snug">
+              {settingsMap['lab_name_ar'] || 'معمل مستشفي العبور للتحاليل الطبية'}
+            </h1>
+            <div className="text-[11px] print:text-[10px] font-bold text-slate-800 print:text-slate-900 font-arabic">
+              {settingsMap['lab_director'] || 'د/ استشاري التحاليل الطبية'}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RealLab Dual-Box Patient Strip: Pure White Background with Double Horizontal Borders */}
+      <div className="report-pdf-demographics border-y-[3px] border-double border-slate-700 print:border-slate-900 py-2 print:py-1.5 px-1 bg-white print:bg-white grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-x-6 gap-y-1.5">
+        {headerSwapped ? (
+          <>
+            {orderBarcodeColumn}
+            {patientInfoColumn}
+          </>
+        ) : (
+          <>
+            {patientInfoColumn}
+            {orderBarcodeColumn}
+          </>
+        )}
       </div>
     </div>
   );

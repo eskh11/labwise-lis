@@ -61,16 +61,16 @@ export const Drawer: React.FC<DrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={springSmooth}
-            className="fixed top-0 right-0 h-[100dvh] w-full max-w-[460px] glass-popover-solid z-50 p-4 sm:p-7 flex flex-col gap-4 shadow-2xl"
+            className="fixed top-0 right-0 h-[100dvh] w-full max-w-[460px] bg-white border-l border-[#EEEEEE] z-50 p-5 sm:p-7 flex flex-col gap-4 shadow-2xl"
           >
             <div className="shrink-0">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">{title}</h2>
+                <h2 className="text-lg sm:text-xl font-semibold text-[#0F0F0F] tracking-tight truncate">{title}</h2>
                 <button
                   type="button"
                   aria-label="Close"
                   onClick={onClose}
-                  className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#F4F4F4] hover:bg-[#EEF2FF] text-[#656565] hover:text-[#2953E8] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" strokeWidth={2.2} />
                 </button>

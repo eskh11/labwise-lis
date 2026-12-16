@@ -2,14 +2,14 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { MotionModal, springBouncy } from '@/components/ui/Motion';
+import { MotionModal } from '@/components/ui/Motion';
 import { Printer, Receipt } from 'lucide-react';
 
 export default function BillingClientView({ invoices }: { invoices: any[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <div className="ds-card overflow-hidden">
       <div className="p-4 border-b flex flex-wrap justify-between items-center gap-2">
         <h3 className="font-bold text-sm text-slate-800">Recent Patient Invoices & Receipts</h3>
         <span className="text-xs text-slate-500 whitespace-nowrap shrink-0">{invoices.length} Invoices recorded</span>
@@ -18,17 +18,17 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
       {/* Mobile & Tablet Invoice Cards (< xl) */}
       <div className="xl:hidden p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50/40">
         {invoices.map((inv) => (
-          <div key={inv.id} className="rounded-2xl p-4 bg-white border border-slate-200/90 flex flex-col justify-between gap-3 shadow-2xs">
+          <div key={inv.id} className="ds-card-interactive rounded-2xl p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-bold text-teal-800 text-xs whitespace-nowrap">{inv.invoiceNumber}</span>
+                <span className="font-mono font-bold text-blue-700 text-xs whitespace-nowrap">{inv.invoiceNumber}</span>
                 <span
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase whitespace-nowrap shrink-0 ${
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap shrink-0 border ${
                     inv.status === 'paid'
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : inv.status === 'partial'
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-red-100 text-red-800'
+                      ? 'bg-blue-50 text-blue-700 border-blue-200'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
                   }`}
                 >
                   {inv.status}
@@ -51,7 +51,7 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] text-slate-500">Balance</div>
-                  <div className="font-mono font-bold text-amber-600 truncate">{inv.balance}</div>
+                  <div className="font-mono font-bold text-slate-900 truncate">{inv.balance}</div>
                 </div>
               </div>
             </div>
@@ -70,7 +70,7 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
       {/* Desktop Table (xl+) */}
       <div className="hidden xl:block overflow-x-auto">
         <table className="w-full min-w-[780px] text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+          <thead className="bg-[#FEFEFE] text-[#858585] text-[11px] uppercase tracking-wider border-b border-[#F0F0F0]">
             <tr>
               <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">Invoice #</th>
               <th className="py-3 px-2.5 2xl:px-4 min-w-[140px]">Patient / المريض</th>
@@ -84,8 +84,8 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {invoices.map((inv) => (
-              <tr key={inv.id} className="hover:bg-slate-50/70 transition">
-                <td className="py-3 px-2.5 2xl:px-4 font-mono font-bold text-teal-800 text-xs whitespace-nowrap">
+              <tr key={inv.id} className="ds-tr-interactive">
+                <td className="py-3 px-2.5 2xl:px-4 font-mono font-bold text-blue-700 text-xs whitespace-nowrap">
                   {inv.invoiceNumber}
                 </td>
                 <td className="py-3 px-2.5 2xl:px-4">
@@ -105,32 +105,29 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
                 <td className="py-3 px-2.5 2xl:px-4 text-right font-mono font-bold text-emerald-600 whitespace-nowrap">
                   {inv.paidAmount}
                 </td>
-                <td className="py-3 px-2.5 2xl:px-4 text-right font-mono font-bold text-amber-600 whitespace-nowrap">
+                <td className="py-3 px-2.5 2xl:px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                   {inv.balance}
                 </td>
                 <td className="py-3 px-2.5 2xl:px-4 text-center whitespace-nowrap">
-                  <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold uppercase whitespace-nowrap ${
+                  <span className={`inline-block px-3 py-0.5 rounded-full text-xs font-semibold uppercase whitespace-nowrap ${
                     inv.status === 'paid'
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-[#E2FFE7] text-[#379941]'
                       : inv.status === 'partial'
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-red-100 text-red-800'
+                      ? 'bg-[#FFF2EB] text-[#D2843C]'
+                      : 'bg-[#FFEBEB] text-[#FF4C41]'
                   }`}>
                     {inv.status}
                   </span>
                 </td>
                 <td className="py-3 px-2.5 2xl:px-4 text-right whitespace-nowrap">
-                  <motion.button
+                  <button
                     type="button"
                     onClick={() => setSelectedInvoice(inv)}
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={springBouncy}
-                    className="min-h-[36px] px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded border transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
+                    className="ds-btn-secondary min-h-[36px] px-3 py-1 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <Receipt className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                     <span>Receipt / إيصال</span>
-                  </motion.button>
+                  </button>
                 </td>
               </tr>
             ))}
@@ -148,17 +145,14 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
           <>
             <div className="flex justify-between items-center gap-2 border-b pb-2">
               <h4 className="font-bold text-slate-800 text-sm">Receipt / إيصال سداد</h4>
-              <motion.button
+              <button
                 type="button"
                 aria-label="Close"
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
                 onClick={() => setSelectedInvoice(null)}
-                className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 text-xl font-bold flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-xl font-bold flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               >
                 ×
-              </motion.button>
+              </button>
             </div>
 
             {/* Receipt Body */}
@@ -187,34 +181,28 @@ export default function BillingClientView({ invoices }: { invoices: any[] }) {
                 <span>Paid (المدفوع):</span>
                 <span className="font-mono whitespace-nowrap">{selectedInvoice.paidAmount} EGP</span>
               </div>
-              <div className="flex justify-between gap-2 text-amber-700 font-bold border-t pt-1">
+              <div className="flex justify-between gap-2 text-slate-800 font-bold border-t border-slate-200 pt-1.5">
                 <span>Balance (المتبقي):</span>
                 <span className="font-mono whitespace-nowrap">{selectedInvoice.balance} EGP</span>
               </div>
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-2">
-              <motion.button
+              <button
                 type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
-                transition={springBouncy}
                 onClick={() => window.print()}
-                className="flex-1 min-h-[44px] py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg text-xs shadow transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="ds-btn-primary flex-1 min-h-[44px] py-2 font-bold rounded-xl text-xs whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <Printer className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>Print Receipt</span>
-              </motion.button>
-              <motion.button
+              </button>
+              <button
                 type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
-                transition={springBouncy}
                 onClick={() => setSelectedInvoice(null)}
-                className="min-h-[44px] px-4 py-2 border rounded-lg text-xs text-slate-600 hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer"
+                className="ds-btn-secondary min-h-[44px] px-4 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer"
               >
                 Close
-              </motion.button>
+              </button>
             </div>
           </>
         )}

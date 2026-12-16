@@ -11,6 +11,7 @@ import {
   FlaskConical,
   Pencil,
   Phone,
+  QrCode,
   RefreshCw,
   Search,
   Sparkles,
@@ -18,10 +19,11 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { springSmooth, springBouncy } from '@/components/ui/Motion';
+import { springSmooth } from '@/components/ui/Motion';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
+import FollowUpCardModal from '@/components/FollowUpCardModal';
 
 interface Patient {
   id: string;
@@ -67,8 +69,9 @@ export default function PatientsPage() {
   const [customDeptMode, setCustomDeptMode] = useState(false);
   const [customDeptName, setCustomDeptName] = useState('');
 
-  // Patient Edit Modal State
+  // Patient Edit & Follow-Up Card Modal State
   const [patientToEdit, setPatientToEdit] = useState<Patient | null>(null);
+  const [followUpPatient, setFollowUpPatient] = useState<Patient | null>(null);
   const [editCustomDeptMode, setEditCustomDeptMode] = useState(false);
   const [editCustomDeptName, setEditCustomDeptName] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
@@ -356,34 +359,31 @@ export default function PatientsPage() {
   return (
     <div className="space-y-5 sm:space-y-6 max-w-7xl mx-auto pb-16">
       {/* ── Page Header / Banner ── */}
-      <div className="relative overflow-hidden glass-light-surface rounded-2xl sm:rounded-[28px] p-4 sm:p-6 md:p-7 border border-white/85 shadow-light-glass flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="absolute -top-20 -left-20 w-60 h-60 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="relative overflow-hidden bg-white rounded-[20px] p-5 sm:p-7 border border-[#F0F0F0] shadow-vora-card flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="relative z-10 space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-semibold text-[#0F0F0F] tracking-tight">
               Patients Reception & Registration
             </h1>
-            <span className="bg-blue-50 text-blue-700 border border-blue-200/80 text-xs px-3 py-1 rounded-full font-bold shadow-xs whitespace-nowrap shrink-0">
+            <span className="bg-[#EEF2FF] text-[#2953E8] text-xs px-3 py-1 rounded-full font-semibold whitespace-nowrap shrink-0">
               معمل مستشفى العبور
             </span>
           </div>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-xs text-[#858585] font-medium font-arabic">
             تسجيل واستقبال المرضى — فحص فوري بالباركود والرقم القومي المصري مع الترجمة الذكية للأسماء
           </p>
         </div>
 
         <motion.button
           type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.95 }}
-          transition={springBouncy}
+          whileTap={{ scale: 0.98 }}
+          transition={{ duration: 0.14 }}
           onClick={() => {
             setFormError(null);
             setScanResult(null);
             setShowModal(true);
           }}
-          className="relative z-10 w-full sm:w-auto min-h-[44px] px-5 py-2.5 brand-blue-pill hover:brightness-105 text-white font-bold rounded-full text-sm shadow-brand-blue transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+          className="relative z-10 w-full sm:w-auto min-h-[46px] px-5 py-2.5 brand-blue-pill hover:brightness-105 text-white font-semibold rounded-full text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
         >
           <span className="text-lg leading-none font-bold">+</span>
           <span>تسجيل مريض جديد (Register Patient)</span>
@@ -391,21 +391,21 @@ export default function PatientsPage() {
       </div>
 
       {/* ── Barcode & Egyptian National ID Instant Scanner Bar ── */}
-      <div className="relative overflow-hidden glass-light-surface rounded-2xl sm:rounded-[28px] p-4 sm:p-6 text-slate-800 shadow-light-glass border border-white/85 space-y-4">
+      <div className="relative overflow-hidden bg-white rounded-[20px] p-5 sm:p-6 text-[#0F0F0F] shadow-vora-card border border-[#F0F0F0] space-y-4">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-2xl bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600 text-xl sm:text-2xl font-mono shadow-xs">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#ECF0FF] flex items-center justify-center text-[#2953E8] text-xl sm:text-2xl font-mono">
               ║▌║
             </div>
             <div className="min-w-0">
-              <h3 className="font-bold text-sm text-slate-900 flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold text-sm text-[#0F0F0F] flex flex-wrap items-center gap-2">
                 <span>ماسح الباركود والرقم القومي السريع</span>
-                <span className="text-[10px] bg-blue-100/70 text-blue-700 border border-blue-200/80 px-2.5 py-0.5 rounded-full font-mono font-bold whitespace-nowrap shrink-0">
+                <span className="text-[10px] bg-[#E2FFE7] text-[#379941] px-2.5 py-0.5 rounded-full font-mono font-semibold whitespace-nowrap shrink-0">
                   Laser Scanner Ready
                 </span>
               </h3>
-              <p className="text-xs text-slate-500">
-                امسح بالباركود أو اكتب الرقم القومي (14 رقم) / كود المريض (P-1001) / الرقم التأميني للتحقق الفوري
+              <p className="text-xs text-[#858585]">
+                امسح كارت المتابعة (Lab ID) / الرقم القومي / كود المريض (P-1001) / باركود الملف للتحقق الفوري
               </p>
             </div>
           </div>
@@ -415,7 +415,7 @@ export default function PatientsPage() {
               <input
                 ref={scanInputRef}
                 type="text"
-                placeholder="امسح الباركود أو أدخل الرقم القومي / P-1001 / الرقم التأميني..."
+                placeholder="امسح باركود المتابعة (Lab ID) أو أدخل الرقم القومي / P-1001..."
                 value={scanQuery}
                 onChange={(e) => setScanQuery(e.target.value)}
                 className="w-full min-h-[44px] pl-3 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-mono tracking-wide transition-all shadow-xs"
@@ -424,9 +424,8 @@ export default function PatientsPage() {
             </div>
             <motion.button
               type="submit"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.14 }}
               disabled={scanning || !scanQuery.trim()}
               className="min-h-[44px] px-5 py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-50 text-white font-bold rounded-full text-sm transition-colors shadow-brand-blue flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
@@ -481,7 +480,7 @@ export default function PatientsPage() {
                         <span className="text-blue-700 font-medium">القسم: {scanResult.patient.department}</span>
                       )}
                       {scanResult.patient.insuranceNumber && (
-                        <span className="text-amber-800 font-mono">تأمين: {scanResult.patient.insuranceNumber}</span>
+                        <span className="text-blue-700 font-mono font-bold">تأمين: {scanResult.patient.insuranceNumber}</span>
                       )}
                       <span>الزيارات السابقة: {scanResult.patient._count?.orders || 0}</span>
                     </div>
@@ -519,6 +518,15 @@ export default function PatientsPage() {
                   >
                     الملف الطبي
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => setFollowUpPatient(scanResult.patient)}
+                    className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-full text-xs font-bold border border-rose-200 transition active:scale-95 shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    title="طباعة باركود المتابعة لكارت المريض"
+                  >
+                    <QrCode className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    <span>كارت Lab ID</span>
+                  </button>
                   <button
                     type="button"
                     aria-label="إغلاق"
@@ -592,19 +600,19 @@ export default function PatientsPage() {
       </div>
 
       {/* ── Filter and Search Bar ── */}
-      <div className="glass-light-surface p-3.5 sm:p-4 rounded-2xl sm:rounded-[24px] border border-white/85 shadow-light-glass flex flex-col md:flex-row gap-3">
+      <div className="bg-white p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card flex flex-col md:flex-row gap-3">
         <div className="flex-1 flex flex-wrap sm:flex-nowrap gap-2 min-w-0">
           <input
             type="text"
             placeholder="بحث بالاسم العربي أو الإنجليزي، كود المريض، الموبايل، الرقم القومي، أو التأمين..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[180px] min-h-[44px] px-4 py-2 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all shadow-xs"
+            className="flex-1 min-w-[180px] min-h-[44px] px-4 py-2 text-base sm:text-sm bg-white text-[#0F0F0F] placeholder-[#AAAAAA] border border-[#EAEAEA] rounded-full focus:outline-none focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] transition-all"
           />
           <button
             type="button"
             onClick={() => loadPatients(search, selectedDeptFilter)}
-            className="min-h-[44px] px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-full text-sm font-semibold transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+            className="min-h-[44px] px-5 py-2 bg-[#09268A] hover:bg-[#2953E8] text-white rounded-full text-sm font-semibold transition active:scale-95 cursor-pointer whitespace-nowrap"
           >
             بحث
           </button>
@@ -643,7 +651,7 @@ export default function PatientsPage() {
       </div>
 
       {/* ── Patients List Table (Desktop xl+) & Cards (< xl) ── */}
-      <div className="glass-light-surface rounded-2xl sm:rounded-[28px] border border-white/85 shadow-light-glass overflow-hidden">
+      <div className="bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card overflow-hidden">
         {loading ? (
           <RowsListSkeleton rows={6} />
         ) : patients.length === 0 ? (
@@ -712,7 +720,7 @@ export default function PatientsPage() {
                           </span>
                         )}
                         {p.insuranceNumber && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono whitespace-nowrap max-w-full truncate">
+                          <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-mono whitespace-nowrap max-w-full truncate">
                             تأمين: {p.insuranceNumber}
                           </span>
                         )}
@@ -725,7 +733,7 @@ export default function PatientsPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                     <Link
                       href={`/orders/new?patientId=${p.id}`}
                       className="min-h-[44px] brand-blue-pill text-white keep-white font-bold text-[11px] rounded-full flex items-center justify-center gap-1 shadow-xs whitespace-nowrap px-2"
@@ -741,12 +749,20 @@ export default function PatientsPage() {
                     </Link>
                     <button
                       type="button"
+                      onClick={() => setFollowUpPatient(p)}
+                      className="min-h-[44px] bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px] rounded-full flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap px-2"
+                    >
+                      <QrCode className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <span>Lab ID</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         setPatientToEdit(p);
                         setEditCustomDeptMode(false);
                         setEditCustomDeptName('');
                       }}
-                      className="min-h-[44px] bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[11px] rounded-full flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap px-2"
+                      className="ds-btn-secondary min-h-[44px] font-bold text-[11px] rounded-full flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap px-2"
                     >
                       <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                       <span>تعديل</span>
@@ -760,7 +776,7 @@ export default function PatientsPage() {
             <div className="hidden xl:block overflow-x-auto">
               <table className="w-full min-w-[860px] text-left text-sm border-collapse">
               <thead>
-                <tr className="border-b border-slate-200/80 bg-slate-50/80 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#F0F0F0] bg-[#FEFEFE] text-[#858585] text-[11px] font-semibold uppercase tracking-wider">
                   <th className="py-3 px-2.5 2xl:px-4 whitespace-nowrap">كود المريض</th>
                   <th className="py-3 px-2.5 2xl:px-4">اسم المريض (العربي / الإنجليزي)</th>
                   <th className="py-3 px-2.5 2xl:px-4">القسم / التأمين الصحي</th>
@@ -797,7 +813,7 @@ export default function PatientsPage() {
                         <span className="text-slate-400">—</span>
                       )}
                       {p.insuranceNumber && (
-                        <div className="text-[11px] text-amber-800 font-mono mt-0.5 whitespace-nowrap">
+                        <div className="text-[11px] text-blue-700 font-mono mt-0.5 whitespace-nowrap">
                           تأمين: {p.insuranceNumber}
                         </div>
                       )}
@@ -822,21 +838,31 @@ export default function PatientsPage() {
                       <div className="inline-flex items-center gap-1 2xl:gap-1.5">
                         <motion.button
                           type="button"
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.92 }}
-                          transition={springBouncy}
+                          whileTap={{ scale: 0.98 }}
+                          transition={{ duration: 0.14 }}
                           onClick={() => {
                             setPatientToEdit(p);
                             setEditCustomDeptMode(false);
                             setEditCustomDeptName('');
                           }}
-                          className="inline-flex items-center gap-1 px-2 2xl:px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold text-xs rounded-full border border-amber-200/80 transition-colors cursor-pointer shadow-xs"
+                          className="ds-btn-secondary inline-flex items-center gap-1 px-2 2xl:px-3 py-1 font-semibold text-xs rounded-full cursor-pointer"
                           title="تعديل بيانات المريض / نقل لقسم آخر"
                         >
                           <Pencil className="w-3 h-3 shrink-0" strokeWidth={2} />
                           <span>تعديل</span>
                         </motion.button>
-                        <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          transition={{ duration: 0.14 }}
+                          onClick={() => setFollowUpPatient(p)}
+                          className="ds-btn-blue-soft inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1 font-bold text-xs rounded-full cursor-pointer"
+                          title="طباعة باركود كارت المتابعة (Lab ID Barcode)"
+                        >
+                          <QrCode className="w-3 h-3 shrink-0" strokeWidth={2} />
+                          <span>Lab ID</span>
+                        </motion.button>
+                        <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }}>
                           <Link
                             href={`/patients/${p.id}`}
                             className="inline-flex items-center gap-1 px-2 2xl:px-3 py-1 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-full border border-slate-200 transition-colors shadow-xs"
@@ -845,7 +871,7 @@ export default function PatientsPage() {
                             <span>السجل</span>
                           </Link>
                         </motion.div>
-                        <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.92 }} transition={springBouncy}>
+                        <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }}>
                           <Link
                             href={`/orders/new?patientId=${p.id}`}
                             className="inline-block px-2.5 2xl:px-3 py-1 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-full shadow-xs"
@@ -1152,9 +1178,8 @@ export default function PatientsPage() {
               <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-200/80">
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => {
                     setFormError(null);
                     setShowModal(false);
@@ -1166,9 +1191,8 @@ export default function PatientsPage() {
                 <motion.button
                   type="submit"
                   disabled={savingPatient}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   className="min-h-[44px] sm:min-h-[38px] px-6 py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-60 text-white rounded-full text-xs font-bold shadow-brand-blue flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Check className="w-4 h-4 shrink-0" strokeWidth={2.5} />
@@ -1305,9 +1329,8 @@ export default function PatientsPage() {
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/80">
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => setPatientToEdit(null)}
                   className="px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
                 >
@@ -1315,9 +1338,8 @@ export default function PatientsPage() {
                 </motion.button>
                 <motion.button
                   type="submit"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   disabled={savingEdit}
                   className="px-5 py-2 brand-blue-pill hover:brightness-105 text-white rounded-full text-xs font-bold shadow-brand-blue cursor-pointer"
                 >
@@ -1331,6 +1353,11 @@ export default function PatientsPage() {
         </AnimatePresence>,
         document.body
       )}
+      {/* Lab ID Follow-Up Barcode Card Modal */}
+      <FollowUpCardModal
+        patient={followUpPatient}
+        onClose={() => setFollowUpPatient(null)}
+      />
     </div>
   );
 }

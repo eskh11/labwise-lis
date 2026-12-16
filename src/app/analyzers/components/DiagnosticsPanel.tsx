@@ -253,8 +253,8 @@ export default function DiagnosticsPanel({
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-indigo-600" />
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-blue-600" />
               <span>Intelligent LAN Auto-Discovery (اكتشاف الأجهزة تلقائياً على الشبكة)</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -282,7 +282,7 @@ export default function DiagnosticsPanel({
               type="button"
               onClick={() => runLanScan()}
               disabled={scanning}
-              className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-60"
+              className="ds-btn-primary px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
               <span>{scanning ? 'Scanning LAN...' : 'Scan Network Now'}</span>
@@ -296,7 +296,7 @@ export default function DiagnosticsPanel({
               <span>Subnets: {scanReport.scannedSubnets.join(', ') || 'Local'}</span>
               <span>Hosts probed: {scanReport.scannedHosts}</span>
               <span>Time: {scanReport.durationMs}ms</span>
-              <span className="font-bold text-indigo-700">
+              <span className="font-bold text-blue-700">
                 Open LIS endpoints found: {scanReport.matches.length}
               </span>
             </div>
@@ -354,7 +354,7 @@ export default function DiagnosticsPanel({
                           onClick={() =>
                             pairDiscoveredEndpoint(m.ip, m.port, 'tcp_client', selectedProfileId)
                           }
-                          className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5"
+                          className="ds-btn-primary text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
                           <span>Auto-Finish as TCP Client (PC Connects to {m.ip}:{m.port})</span>
@@ -364,7 +364,7 @@ export default function DiagnosticsPanel({
                           onClick={() =>
                             pairDiscoveredEndpoint(m.ip, m.port, 'tcp_server', selectedProfileId)
                           }
-                          className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white flex items-center gap-1.5"
+                          className="ds-btn-dark text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Auto-Finish as TCP Server (Analyzer Connects to PC :{m.port})</span>
@@ -392,7 +392,7 @@ export default function DiagnosticsPanel({
                   </p>
                 )}
                 {autoWizardSummary.requiresAdmin && (
-                  <div className="text-[11px] font-mono text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-1">
+                  <div className="text-[11px] font-mono text-slate-900 bg-slate-100 border border-slate-300 rounded px-2.5 py-1">
                     تنبيه: لفتح البورت في جدار حماية ويندوز، شغّل Allow-Firewall.bat كمسؤول (Run as administrator).
                   </div>
                 )}

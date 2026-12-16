@@ -24,9 +24,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { MotionModal, springSmooth, springBouncy, easeApple } from '@/components/ui/Motion';
+import { MotionModal, springSmooth, easeApple } from '@/components/ui/Motion';
 import { OrderBuilderSkeleton } from '@/components/ui/Skeleton';
 import { transliterateArabicName } from '@/lib/transliterate';
+import { expandPatientFollowUpBarcode } from '@/lib/barcode128';
 import {
   buildClinicalCatalog,
   getDepartmentTheme,
@@ -78,6 +79,10 @@ function NewOrderForm() {
   const [priority, setPriority] = useState('routine');
   const [paidAmount, setPaidAmount] = useState('0');
   const [notes, setNotes] = useState('');
+  const [showClinicalNotesModal, setShowClinicalNotesModal] = useState(false);
+  const [fastingHours, setFastingHours] = useState('');
+  const [clinicalFlags, setClinicalFlags] = useState<string[]>([]);
+  const [outsideSamples, setOutsideSamples] = useState<string[]>([]);
 
   // Patient List Filter ('today' vs 'all')
   const [patientFilter, setPatientFilter] = useState<'today' | 'all'>('today');
@@ -300,24 +305,44 @@ function NewOrderForm() {
     setShowEditPatientModal(true);
   };
 
-  // Handle Barcode Scan or Text Search for Patient (searches across all patient records)
-  const handleBarcodeScan = (e?: React.FormEvent) => {
+  // Handle Barcode Scan or Text Search for Patient (searches across all patient records + Lab ID follow-up barcode)
+  const handleBarcodeScan = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const query = barcodeScanQuery.trim();
     if (!query) return;
 
     const lower = query.toLowerCase();
+    const followUpCodes = expandPatientFollowUpBarcode(query).map((c) => c.toLowerCase());
 
-    const found = patients.find(
+    let found: Patient | undefined = patients.find(
       (p) =>
         p.patientCode.toLowerCase() === lower ||
         p.patientCode.toLowerCase() === `p-${lower}` ||
+        followUpCodes.includes(p.patientCode.toLowerCase()) ||
         (p.nationalId && p.nationalId.includes(query)) ||
         (p.insuranceNumber && p.insuranceNumber.toLowerCase().includes(lower)) ||
         (p.phone && p.phone.includes(query)) ||
         (p.nameAr && p.nameAr.includes(query)) ||
         (p.name && p.name.toLowerCase().includes(lower))
     );
+
+    if (!found) {
+      try {
+        const res = await fetch(`/api/patients/lookup?query=${encodeURIComponent(query)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.found && data.patient) {
+            const matched: Patient = data.patient;
+            found = matched;
+            setPatients((prev) =>
+              prev.some((item) => item.id === matched.id) ? prev : [matched, ...prev]
+            );
+          }
+        }
+      } catch {
+        // fallback to not-found message cleanly
+      }
+    }
 
     if (found) {
       setSelectedPatientId(found.id);
@@ -564,6 +589,14 @@ function NewOrderForm() {
         price: item.price,
       }));
 
+      const clinicalSummaryParts: string[] = [];
+      if (fastingHours.trim()) clinicalSummaryParts.push(`صائم ${fastingHours.trim()} ساعة`);
+      if (clinicalFlags.length > 0) clinicalSummaryParts.push(clinicalFlags.join(' • '));
+      if (outsideSamples.length > 0) {
+        clinicalSummaryParts.push(`عينة مسحوبة خارج المعمل (${outsideSamples.join(', ')})`);
+      }
+      if (notes.trim()) clinicalSummaryParts.push(notes.trim());
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -571,8 +604,9 @@ function NewOrderForm() {
           patientId: selectedPatientId,
           items: itemsPayload,
           priority,
+          isExternalSample: outsideSamples.length > 0,
           paidAmount: enablePricing ? parseFloat(paidAmount) || 0 : 0,
-          notes,
+          notes: clinicalSummaryParts.join(' | ') || undefined,
         }),
       });
 
@@ -599,9 +633,8 @@ function NewOrderForm() {
     return (
       <motion.div
         key={test.id}
-        whileHover={{ scale: 1.01, y: -1 }}
-        whileTap={{ scale: 0.98 }}
-        transition={springBouncy}
+        whileTap={{ scale: 0.99 }}
+        transition={{ duration: 0.14 }}
         onClick={() => toggleTestInBasket(test)}
         title={test.parametersSummary}
         className={`group relative p-3 min-h-[72px] rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-2.5 ${
@@ -701,7 +734,7 @@ function NewOrderForm() {
           {/* ------------------------------------------------------- */}
           {/* ZONE 1 (lg:col-span-4): Search & Select Patient         */}
           {/* ------------------------------------------------------- */}
-          <div className="lg:col-span-4 bg-white/75 p-3 rounded-2xl border border-slate-200/80 flex flex-col justify-between gap-2 shadow-2xs">
+          <div className="lg:col-span-4 bg-white p-3.5 rounded-[20px] border border-[#F0F0F0] flex flex-col justify-between gap-2 shadow-vora-sm">
             {/* Search / Barcode Input */}
             <div className="flex items-center gap-1.5">
               <div className="relative flex-1">
@@ -723,9 +756,8 @@ function NewOrderForm() {
               </div>
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.94 }}
-                transition={springBouncy}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.14 }}
                 onClick={() => handleBarcodeScan()}
                 className="px-3.5 py-1.5 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shrink-0 shadow-brand-blue cursor-pointer"
               >
@@ -800,7 +832,7 @@ function NewOrderForm() {
           {/* ------------------------------------------------------- */}
           {/* ZONE 2 (lg:col-span-5): Selected Patient Details & Edit */}
           {/* ------------------------------------------------------- */}
-          <div className="lg:col-span-5 bg-white/75 border border-slate-200/80 rounded-2xl p-3 flex flex-col justify-between shadow-2xs">
+          <div className="lg:col-span-5 bg-white border border-[#F0F0F0] rounded-[20px] p-3.5 flex flex-col justify-between shadow-vora-sm">
             {selectedPatient ? (
               <div className="space-y-1.5">
                 {/* Patient Arabic Name, English Subtitle, Code, Blood Group, and Edit Button */}
@@ -829,9 +861,8 @@ function NewOrderForm() {
                   {/* Comprehensive Edit Patient Button */}
                   <motion.button
                     type="button"
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.94 }}
-                    transition={springBouncy}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ duration: 0.14 }}
                     onClick={openEditModal}
                     className="flex items-center gap-1 text-xs bg-white hover:bg-slate-50 text-blue-700 border border-slate-200 px-3 py-1 rounded-pill font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
                     title="تعديل بيانات المريض بالكامل (الاسم، السن، القسم، الرقم التأميني...)"
@@ -857,7 +888,7 @@ function NewOrderForm() {
 
                   {/* Insurance Number */}
                   {selectedPatient.insuranceNumber ? (
-                    <span className="font-mono text-amber-800 bg-amber-50 font-bold px-2.5 py-0.5 rounded-pill border border-amber-200">
+                    <span className="font-mono text-blue-700 bg-blue-50 font-bold px-2.5 py-0.5 rounded-pill border border-blue-200">
                       تأمين: {selectedPatient.insuranceNumber}
                     </span>
                   ) : (
@@ -867,7 +898,7 @@ function NewOrderForm() {
                   {patientTodayOrder && (
                     <Link
                       href={`/workstation/${patientTodayOrder.id}`}
-                      className="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-pill font-bold transition-colors"
+                      className="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 px-2.5 py-0.5 rounded-pill font-bold transition-colors"
                       title="المريض لديه طلب مسجل اليوم — اضغط لفتحه مباشرة أو أضف تحاليل السلة إليه"
                     >
                       <span>طلب اليوم: {patientTodayOrder.orderNumber}</span>
@@ -887,10 +918,10 @@ function NewOrderForm() {
           {/* ------------------------------------------------------- */}
           {/* ZONE 3 (lg:col-span-3): New Patient Button & Priority   */}
           {/* ------------------------------------------------------- */}
-          <div className="lg:col-span-3 bg-white/75 p-3 rounded-2xl border border-slate-200/80 flex flex-col justify-between gap-2 shadow-2xs">
+          <div className="lg:col-span-3 bg-white p-3.5 rounded-[20px] border border-[#F0F0F0] flex flex-col justify-between gap-2 shadow-vora-sm">
             {/* New Patient Button & Hospital Badge */}
             <div className="flex items-center justify-between gap-1.5">
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} transition={springBouncy} className="flex-1">
+              <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }} className="flex-1">
                 <Link
                   href="/patients"
                   className="w-full text-xs text-white brand-blue-pill hover:brightness-105 px-3 py-1.5 rounded-pill font-bold shadow-brand-blue flex items-center justify-center gap-1"
@@ -990,7 +1021,7 @@ function NewOrderForm() {
         {/* ------------------------------------------------------- */}
         {/* COLUMN A: SELECTED TESTS BASKET (Mobile bottom, Desktop side) */}
         {/* ------------------------------------------------------- */}
-        <div className="order-2 lg:order-1 w-full lg:w-96 flex flex-col max-h-[460px] lg:max-h-none lg:h-full glass-light-surface rounded-3xl border border-white/85 shadow-light-glass overflow-hidden shrink-0">
+        <div className="order-2 lg:order-1 w-full lg:w-96 flex flex-col max-h-[460px] lg:max-h-none lg:h-full bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card overflow-hidden shrink-0">
           {/* Basket Header */}
           <div className="shrink-0 p-3 bg-white/60 border-b border-slate-200/80 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -1006,7 +1037,7 @@ function NewOrderForm() {
                 key={basket.length}
                 initial={{ scale: 0.8 }}
                 animate={{ scale: 1 }}
-                transition={springBouncy}
+                transition={{ duration: 0.14 }}
                 className="text-xs font-bold font-mono brand-blue-pill text-white px-2.5 py-0.5 rounded-pill"
               >
                 {basket.length}
@@ -1014,9 +1045,8 @@ function NewOrderForm() {
               {basket.length > 0 && (
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => setBasket([])}
                   className="text-[10px] text-rose-700 hover:bg-rose-100 font-bold px-2.5 py-0.5 bg-rose-50 rounded-pill border border-rose-200 transition-colors cursor-pointer"
                   title="إفراغ كافة التحاليل من السلة"
@@ -1080,9 +1110,8 @@ function NewOrderForm() {
                       )}
                       <motion.button
                         type="button"
-                        whileHover={{ scale: 1.12 }}
-                        whileTap={{ scale: 0.88 }}
-                        transition={springBouncy}
+                        whileTap={{ scale: 0.95 }}
+                        transition={{ duration: 0.14 }}
                         onClick={() => removeTestFromBasket(item.id)}
                         className="w-6 h-6 rounded-lg bg-white hover:bg-rose-500 hover:text-white text-slate-500 border border-slate-200 flex items-center justify-center font-bold text-xs transition-colors cursor-pointer"
                         title={`حذف فحص ${item.name} من السلة`}
@@ -1115,7 +1144,7 @@ function NewOrderForm() {
                     className="w-24 px-2 py-1 text-xs font-mono font-bold border border-slate-200 rounded-lg bg-white text-slate-900 text-right focus:outline-none focus:border-blue-500"
                   />
                   <span className="text-[11px] text-slate-500">المتبقي:</span>
-                  <span className="font-mono font-bold text-amber-700 text-xs">
+                  <span className="font-mono font-bold text-slate-900 text-xs">
                     {Math.max(0, totalPrice - (parseFloat(paidAmount) || 0))} EGP
                   </span>
                 </div>
@@ -1130,10 +1159,10 @@ function NewOrderForm() {
             )}
 
             {patientTodayOrder && (
-              <div className="rounded-2xl bg-amber-50/90 border border-amber-200 p-2.5 space-y-1.5">
-                <div className="text-[11px] font-bold text-amber-900 flex items-center justify-between gap-2">
+              <div className="rounded-2xl bg-blue-50/75 border border-blue-200 p-2.5 space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-900 flex items-center justify-between gap-2">
                   <span>المريض لديه طلب مسجل اليوم:</span>
-                  <span className="font-mono bg-white px-2 py-0.5 rounded-pill border border-amber-200">
+                  <span className="font-mono bg-white px-2 py-0.5 rounded-pill border border-blue-200 text-blue-700">
                     {patientTodayOrder.orderNumber}
                   </span>
                 </div>
@@ -1142,7 +1171,7 @@ function NewOrderForm() {
                     type="button"
                     onClick={handleAddBasketToExistingOrder}
                     disabled={addingToExisting || basket.length === 0}
-                    className="flex-1 py-1.5 px-2.5 rounded-pill bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white font-bold text-[11px] transition cursor-pointer"
+                    className="flex-1 py-1.5 px-2.5 rounded-pill bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white font-bold text-[11px] transition cursor-pointer"
                   >
                     {addingToExisting
                       ? 'جاري الإضافة...'
@@ -1150,7 +1179,7 @@ function NewOrderForm() {
                   </button>
                   <Link
                     href={`/workstation/${patientTodayOrder.id}`}
-                    className="py-1.5 px-2.5 rounded-pill bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] transition shrink-0"
+                    className="ds-btn-secondary py-1.5 px-2.5 rounded-pill font-bold text-[11px] shrink-0"
                   >
                     فتح الطلب
                   </Link>
@@ -1158,11 +1187,29 @@ function NewOrderForm() {
               </div>
             )}
 
+            {/* RealLab Image 1: Clinical Questions & Taken Outside Lab Strip */}
+            <button
+              type="button"
+              onClick={() => setShowClinicalNotesModal(true)}
+              className="w-full py-1.5 px-3 rounded-pill bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-between gap-2 cursor-pointer transition"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <ClipboardList className="w-3.5 h-3.5 text-slate-500" />
+                <span>الاستبيان الطبي وعينات الخارج</span>
+              </span>
+              {(clinicalFlags.length > 0 || outsideSamples.length > 0 || fastingHours || notes) ? (
+                <span className="px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 font-mono text-[10px]">
+                  {clinicalFlags.length + outsideSamples.length + (fastingHours ? 1 : 0)}
+                </span>
+              ) : (
+                <span className="text-[10px] text-slate-400">اختياري</span>
+              )}
+            </button>
+
             <motion.button
               type="submit"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.14 }}
               disabled={submitting || basket.length === 0 || !selectedPatientId}
               className="w-full py-2.5 brand-blue-pill hover:brightness-105 disabled:opacity-40 text-white font-black rounded-pill text-xs shadow-brand-blue flex items-center justify-center gap-1.5 cursor-pointer"
             >
@@ -1181,7 +1228,7 @@ function NewOrderForm() {
         {/* ------------------------------------------------------- */}
         {/* COLUMN B: TEST SELECTION AREA WITH THE 3 TABS           */}
         {/* ------------------------------------------------------- */}
-        <div className="order-1 lg:order-2 flex-1 min-w-0 flex flex-col lg:h-full glass-light-surface rounded-3xl border border-white/85 shadow-light-glass overflow-hidden text-slate-800">
+        <div className="order-1 lg:order-2 flex-1 min-w-0 flex flex-col lg:h-full bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card overflow-hidden text-[#0F0F0F]">
           {/* Header Controls: Search + Search Mode + Tabs */}
           <div className="shrink-0 p-3 bg-white/60 border-b border-slate-200/80 space-y-2">
             {/* Search Input Bar */}
@@ -1214,9 +1261,8 @@ function NewOrderForm() {
               {testSearchQuery && (
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.94 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => setTestSearchQuery('')}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-pill transition-colors cursor-pointer"
                 >
@@ -1272,7 +1318,7 @@ function NewOrderForm() {
                         key={tab.key}
                         type="button"
                         whileTap={{ scale: 0.96 }}
-                        transition={springBouncy}
+                        transition={{ duration: 0.14 }}
                         onClick={() => setActiveTab(tab.key)}
                         className={`relative min-h-[38px] sm:min-h-[32px] py-1.5 px-3.5 rounded-pill text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                           active
@@ -1299,9 +1345,8 @@ function NewOrderForm() {
               {activeTab === 'custom' && (
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.94 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => setShowNewPanelModal(true)}
                   className="px-3 py-1 brand-blue-pill hover:brightness-105 text-white rounded-pill text-xs font-bold shadow-brand-blue flex items-center gap-1 shrink-0 cursor-pointer"
                 >
@@ -1416,9 +1461,8 @@ function NewOrderForm() {
                     </span>
                     <motion.button
                       type="button"
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.94 }}
-                      transition={springBouncy}
+                      whileTap={{ scale: 0.98 }}
+                      transition={{ duration: 0.14 }}
                       onClick={() => setShowNewPanelModal(true)}
                       className="px-3 py-1 brand-blue-pill hover:brightness-105 text-white font-bold rounded-pill shadow-brand-blue flex items-center gap-1 text-xs cursor-pointer"
                     >
@@ -1436,9 +1480,8 @@ function NewOrderForm() {
                     return (
                       <motion.div
                         key={panel.id}
-                        whileHover={{ scale: 1.015, y: -1 }}
-                        whileTap={{ scale: 0.97 }}
-                        transition={springBouncy}
+                        whileTap={{ scale: 0.99 }}
+                        transition={{ duration: 0.14 }}
                         onClick={() => toggleCustomPanelInBasket(panel)}
                         title={tooltipContent}
                         className={`group relative p-3.5 min-h-[82px] rounded-2xl border cursor-pointer transition-colors flex flex-col justify-between gap-2 ${
@@ -1454,7 +1497,7 @@ function NewOrderForm() {
                             <div className="flex items-center gap-1.5 min-w-0 flex-1">
                               <span
                                 className={`inline-flex items-center justify-center shrink-0 ${
-                                  active ? 'text-white' : count > 0 ? 'text-amber-600' : 'text-slate-400'
+                                  active ? 'text-white' : count > 0 ? 'text-blue-600' : 'text-slate-400'
                                 }`}
                               >
                                 {active ? (
@@ -1495,9 +1538,8 @@ function NewOrderForm() {
                           <div className="flex items-center gap-1 shrink-0">
                             <motion.button
                               type="button"
-                              whileHover={{ scale: 1.06 }}
-                              whileTap={{ scale: 0.92 }}
-                              transition={springBouncy}
+                              whileTap={{ scale: 0.96 }}
+                              transition={{ duration: 0.14 }}
                               onClick={(e) => openEditCustomPanelModal(panel, e)}
                               className={`px-2 py-0.5 rounded-pill border font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
                                 active
@@ -1511,9 +1553,8 @@ function NewOrderForm() {
                             </motion.button>
                             <motion.button
                               type="button"
-                              whileHover={{ scale: 1.06 }}
-                              whileTap={{ scale: 0.92 }}
-                              transition={springBouncy}
+                              whileTap={{ scale: 0.96 }}
+                              transition={{ duration: 0.14 }}
                               onClick={(e) => handleDeleteCustomPanel(panel, e)}
                               className={`px-2 py-0.5 rounded-pill border font-bold transition-colors cursor-pointer inline-flex items-center justify-center ${
                                 active
@@ -1574,9 +1615,8 @@ function NewOrderForm() {
               </div>
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                transition={springBouncy}
+                whileTap={{ scale: 0.95 }}
+                transition={{ duration: 0.14 }}
                 onClick={() => setShowEditPatientModal(false)}
                 className="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
               >
@@ -1788,9 +1828,8 @@ function NewOrderForm() {
               <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   onClick={() => setShowEditPatientModal(false)}
                   className="px-4 py-2 rounded-pill text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 font-semibold cursor-pointer"
                 >
@@ -1798,9 +1837,8 @@ function NewOrderForm() {
                 </motion.button>
                 <motion.button
                   type="submit"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={springBouncy}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.14 }}
                   disabled={savingPatient}
                   className="px-5 py-2 brand-blue-pill hover:brightness-105 text-white rounded-pill text-xs font-bold shadow-brand-blue disabled:opacity-50 cursor-pointer"
                 >
@@ -1829,9 +1867,8 @@ function NewOrderForm() {
           </div>
           <motion.button
             type="button"
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            transition={springBouncy}
+            whileTap={{ scale: 0.95 }}
+            transition={{ duration: 0.14 }}
             onClick={() => setShowNewPanelModal(false)}
             className="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
           >
@@ -1963,9 +2000,8 @@ function NewOrderForm() {
           <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             <motion.button
               type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.14 }}
               onClick={() => setShowNewPanelModal(false)}
               className="px-4 py-2 rounded-pill text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 font-semibold cursor-pointer"
             >
@@ -1973,9 +2009,8 @@ function NewOrderForm() {
             </motion.button>
             <motion.button
               type="submit"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.14 }}
               className="px-5 py-2 brand-blue-pill hover:brightness-105 text-white rounded-pill text-xs font-bold shadow-brand-blue cursor-pointer"
             >
               حفظ الباقة الجديدة
@@ -2006,9 +2041,8 @@ function NewOrderForm() {
           </div>
           <motion.button
             type="button"
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            transition={springBouncy}
+            whileTap={{ scale: 0.95 }}
+            transition={{ duration: 0.14 }}
             onClick={() => setShowEditPanelModal(false)}
             className="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
           >
@@ -2114,9 +2148,8 @@ function NewOrderForm() {
           <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
             <motion.button
               type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.14 }}
               onClick={() => setShowEditPanelModal(false)}
               className="px-4 py-2 rounded-pill text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 font-semibold cursor-pointer"
             >
@@ -2124,9 +2157,8 @@ function NewOrderForm() {
             </motion.button>
             <motion.button
               type="submit"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.95 }}
-              transition={springBouncy}
+              whileTap={{ scale: 0.98 }}
+              transition={{ duration: 0.14 }}
               disabled={savingPanel}
               className="px-5 py-2 brand-blue-pill hover:brightness-105 text-white rounded-pill text-xs font-bold shadow-brand-blue disabled:opacity-50 cursor-pointer"
             >
@@ -2134,6 +2166,144 @@ function NewOrderForm() {
             </motion.button>
           </div>
         </form>
+      </MotionModal>
+
+      {/* MODAL 4: Clinical Questionnaire & External Sample (RealLab Image 1) */}
+      <MotionModal
+        isOpen={showClinicalNotesModal}
+        onClose={() => setShowClinicalNotesModal(false)}
+        className="glass-popover-solid rounded-3xl max-w-2xl w-full p-5 sm:p-6 my-8 space-y-4 text-slate-900"
+      >
+        <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+          <div>
+            <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>الاستبيان الطبي والعينات المسحوبة بالخارج</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              بيانات الصيام، الأدوية، الأمراض المزمنة، وتحديد العينات المحضرة من خارج المعمل
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowClinicalNotesModal(false)}
+            className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">ساعات الصيام (إن وجد):</label>
+              <input
+                type="number"
+                min={0}
+                max={48}
+                placeholder="مثال: 12"
+                value={fastingHours}
+                onChange={(e) => setFastingHours(e.target.value)}
+                className="w-full px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">عينة مسحوبة خارج المعمل (Taken outside):</label>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {['Urine', 'Stool', 'Blood', 'Semen', 'CSF'].map((smp) => {
+                  const checked = outsideSamples.includes(smp);
+                  return (
+                    <label
+                      key={smp}
+                      className={`px-2.5 py-1 rounded-pill border text-[11px] font-bold cursor-pointer ${
+                        checked
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setOutsideSamples((prev) =>
+                            checked ? prev.filter((x) => x !== smp) : [...prev, smp]
+                          )
+                        }
+                        className="sr-only"
+                      />
+                      <span>{smp}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block font-bold text-slate-700">التاريخ الدوائي والمرضي:</label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {[
+                'علاج سيولة الدم',
+                'مضاد حيوي',
+                'علاج للسكر',
+                'علاج للغدة',
+                'علاج للكبد / الفيروسات',
+                'حمل (للسيدات)',
+                'أشعة بالصبغة خلال يومين',
+                'مريض سكري',
+                'مريض ضغط دم',
+                'التهاب مفاصل',
+                'غسيل كلوي',
+                'ذئبة حمراء',
+              ].map((flagLabel) => {
+                const checked = clinicalFlags.includes(flagLabel);
+                return (
+                  <label
+                    key={flagLabel}
+                    className={`flex items-center gap-2 p-2 rounded-xl border cursor-pointer transition ${
+                      checked
+                        ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setClinicalFlags((prev) =>
+                          checked ? prev.filter((x) => x !== flagLabel) : [...prev, flagLabel]
+                        )
+                      }
+                      className="accent-blue-600 rounded"
+                    />
+                    <span className="truncate">{flagLabel}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">ملاحظات إضافية:</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="أي ملاحظات سريرية أو تحضيرية للمريض..."
+              className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs"
+            />
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setShowClinicalNotesModal(false)}
+              className="px-5 py-2 brand-blue-pill text-white rounded-pill text-xs font-bold cursor-pointer"
+            >
+              تأكيد وحفظ الملاحظات
+            </button>
+          </div>
+        </div>
       </MotionModal>
     </>
   );
