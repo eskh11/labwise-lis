@@ -14,10 +14,11 @@ echo.
 echo   [1] Local Server URL (This Computer):
 echo       http://localhost:3000
 echo.
-echo   [2] Hospital Network / Wi-Fi URL (For Reception, Clinic, Tablets):
+echo   [2] Hospital Network / Wi-Fi URL (ONLY if Firewall allows Port 3000):
 echo       http://%LAN_IP%:3000
 echo.
-echo   NOTE: Run Allow-Firewall.bat once as Administrator for LAN access.
+echo   NOTE: Allow-Firewall.bat CLOSES Port 3000 externally and opens HTTPS 3443.
+echo   For LAN / Phones / Remote PCs, run Start-LabWise-HTTPS.bat instead.
 echo =========================================================================
 echo.
 echo Starting server... Keep this window open while using LabWise LIS.

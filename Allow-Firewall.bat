@@ -17,6 +17,8 @@ if %errorlevel% neq 0 (
 )
 
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.InterfaceAlias -match 'Tailscale' -or $_.IPAddress -like '100.*'} | Select-Object -First 1 -ExpandProperty IPAddress); if($ip){$ip}else{'Not Connected'}"`) do set "THIS_TS_IP=%%I"
+set "THIS_HOTSPOT_IP="
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -eq '192.168.137.1'} | Select-Object -First 1 -ExpandProperty IPAddress); if($ip){$ip}else{''}"`) do set "THIS_HOTSPOT_IP=%%I"
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip=(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object {$_.IPv4DefaultGateway -and $_.InterfaceAlias -notmatch 'Tailscale|Virtual|VMware|Hyper-V|Loopback' -and $_.IPv4Address.IPAddress -notlike '192.168.137.*'} | Select-Object -First 1 -ExpandProperty IPv4Address | Select-Object -ExpandProperty IPAddress); if(-not $ip){$ip=(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '100.*' -and $_.IPAddress -notlike '192.168.137.*' -and $_.PrefixOrigin -ne 'WellKnown'} | Select-Object -First 1 -ExpandProperty IPAddress)}; if($ip){$ip}else{'127.0.0.1'}"`) do set "THIS_LAN_IP=%%I"
 
 echo =========================================================================
@@ -24,6 +26,7 @@ echo       LabWise LIS - HTTPS Firewall Configuration (Port 3443)
 echo =========================================================================
 echo.
 echo   This PC Router LAN IP : %THIS_LAN_IP%
+if defined THIS_HOTSPOT_IP echo   This PC Hotspot IP    : %THIS_HOTSPOT_IP%
 echo   This PC Tailscale IP  : %THIS_TS_IP%
 echo.
 echo   Choose who can connect to HTTPS Port 3443:
@@ -81,6 +84,13 @@ for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "($env:ALLOWED
 :APPLY_RULE
 echo.
 echo Applying firewall rules (Port 3000 closed externally, Port 3443 HTTPS restricted, Ports 5000/50003 Analyzer LAN)...
+echo Checking for inbound Node.js Block rules that override Allow rules on Public networks...
+powershell -NoProfile -Command "$rules=@(Get-NetFirewallRule -Action Block -Direction Inbound -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Node.js JavaScript Runtime' }); if($rules.Count -gt 0){ $rules | Remove-NetFirewallRule -ErrorAction Stop; Write-Host ('[FIXED] Removed ' + $rules.Count + ' inbound Block rule(s) for Node.js JavaScript Runtime.') -ForegroundColor Green } else { Write-Host '[OK] No inbound Block rules found for Node.js JavaScript Runtime.' -ForegroundColor Gray }"
+if %errorlevel% neq 0 (
+    color 0E
+    echo [WARN] Could not check/remove Node.js inbound Block rules. Continuing...
+    color 0A
+)
 netsh advfirewall firewall delete rule name="LabWise LIS (Port 3000)" >nul 2>&1
 netsh advfirewall firewall delete rule name="LabWise LIS HTTPS (Port 3443)" >nul 2>&1
 netsh advfirewall firewall delete rule name="LabWise Analyzer Sysmex (Port 5000)" >nul 2>&1
@@ -122,9 +132,12 @@ echo  - Port 5000 (Sysmex)   : OPEN for Same Lab Router/LAN (LocalSubnet)
 echo  - Port 50003 (Celltac) : OPEN for Same Lab Router/LAN (LocalSubnet)
 echo.
 echo  Open on same router (PCs / Phones) : https://%THIS_LAN_IP%:3443
+if defined THIS_HOTSPOT_IP echo  Open on Server Hotspot             : https://%THIS_HOTSPOT_IP%:3443
 echo  Open on 2nd room (Tailscale)       : https://%THIS_TS_IP%:3443
 echo  Sysmex XN-530 Host IP / Port       : %THIS_LAN_IP% / Port 5000
 echo  Celltac G Host IP / Port           : %THIS_LAN_IP% / Port 50003
+echo.
+echo  NOTE: Always use Start-LabWise-HTTPS.bat (https://...:3443, NOT :3000).
 echo =========================================================================
 echo.
 netsh advfirewall firewall show rule name="LabWise LIS HTTPS (Port 3443)"
