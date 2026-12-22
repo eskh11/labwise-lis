@@ -1,3 +1,5 @@
+import { resolveEffectiveHiddenTestCodes } from '@/lib/reportAppearance';
+
 export interface ReportCategoryGroup {
   category: any;
   tests: any[];
@@ -154,18 +156,25 @@ export function buildSeparateReportSheets(params: {
   categories: ReportCategoryGroup[];
   skipEmptyTests?: boolean;
   blankMode?: boolean;
+  settingsMap?: Record<string, string>;
   orderConfig?: {
     hiddenCategoryIds?: string[];
     hiddenTestCodes?: string[];
+    shownTestCodes?: string[];
     categoryOrder?: string[];
     unprintedOnly?: boolean;
   };
 }): SeparateReportSheet[] {
-  const { order, categories, skipEmptyTests = true, blankMode = false, orderConfig } = params;
+  const {
+    order,
+    categories,
+    skipEmptyTests = true,
+    blankMode = false,
+    settingsMap,
+    orderConfig,
+  } = params;
   const hiddenCatSet = new Set(orderConfig?.hiddenCategoryIds || []);
-  const hiddenTestSet = new Set(
-    (orderConfig?.hiddenTestCodes || []).map((c) => String(c || '').toUpperCase())
-  );
+  const hiddenTestSet = resolveEffectiveHiddenTestCodes(settingsMap, orderConfig);
   const unprintedOnly = Boolean(orderConfig?.unprintedOnly);
 
   const ordered = [...(categories || [])].filter((g) => !hiddenCatSet.has(g.category.id));

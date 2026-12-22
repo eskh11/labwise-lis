@@ -28,6 +28,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { MotionModal, springSmooth } from '@/components/ui/Motion';
+import {
+  AUTO_CALCULATED_GROUPS,
+  DEFAULT_HIDDEN_AUTO_CALC_CODES,
+} from '@/lib/autoCalculations';
+import {
+  REPORT_HIDDEN_AUTO_CALC_SETTING_KEY,
+  parseHiddenAutoCalcCodes,
+} from '@/lib/reportAppearance';
 
 import BackupSettingsPanel, { type OAuthNotice } from './BackupSettingsPanel';
 import SecuritySettingsPanel from './SecuritySettingsPanel';
@@ -86,6 +94,10 @@ export default function SettingsClientView({
     report_signature_thanks: settingsMap['report_signature_thanks'] ?? 'Thanks',
     report_show_paired_urine_glucose: settingsMap['report_show_paired_urine_glucose'] !== undefined ? settingsMap['report_show_paired_urine_glucose'] : 'true',
     report_semen_template: settingsMap['report_semen_template'] || 'auto',
+    [REPORT_HIDDEN_AUTO_CALC_SETTING_KEY]:
+      settingsMap[REPORT_HIDDEN_AUTO_CALC_SETTING_KEY] !== undefined
+        ? settingsMap[REPORT_HIDDEN_AUTO_CALC_SETTING_KEY]
+        : JSON.stringify(DEFAULT_HIDDEN_AUTO_CALC_CODES),
     workstation_layout_mode: settingsMap['workstation_layout_mode'] || 'split',
     workstation_entry_view: settingsMap['workstation_entry_view'] || 'summary',
     workstation_profile_scope: settingsMap['workstation_profile_scope'] || 'ordered',
@@ -1090,6 +1102,122 @@ export default function SettingsClientView({
                   </label>
                 ))}
               </div>
+            </div>
+
+            {/* 6. Default Auto-Calculated Parameters Visibility */}
+            <div dir="rtl" className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div className="font-bold text-sm text-slate-900">
+                    ظهور الحسابات التلقائية في التقرير (Auto-Calculated Parameters)
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                    جميع القيم تُحسب وتُحفظ تلقائياً أثناء إدخال النتائج. علّم على العناصر التي تريد ظهورها <strong>تلقائياً</strong> في التقرير، والباقي سيظل مخفياً حتى تظهره يدوياً من «تخصيص التقرير (Studio)» فوق أي تقرير.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        [REPORT_HIDDEN_AUTO_CALC_SETTING_KEY]: '[]',
+                      }))
+                    }
+                    className="min-h-[34px] px-3 py-1 rounded-pill bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    إظهار الكل تلقائياً
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        [REPORT_HIDDEN_AUTO_CALC_SETTING_KEY]: JSON.stringify(
+                          DEFAULT_HIDDEN_AUTO_CALC_CODES
+                        ),
+                      }))
+                    }
+                    className="min-h-[34px] px-3 py-1 rounded-pill bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    الافتراضي (إخفاء Coronary Risk فقط)
+                  </button>
+                </div>
+              </div>
+
+              {(() => {
+                const hiddenAutoSet = parseHiddenAutoCalcCodes({
+                  [REPORT_HIDDEN_AUTO_CALC_SETTING_KEY]:
+                    form[REPORT_HIDDEN_AUTO_CALC_SETTING_KEY],
+                });
+                const toggleAutoCalcDefault = (code: string) => {
+                  const next = new Set(hiddenAutoSet);
+                  const up = code.toUpperCase();
+                  if (next.has(up)) next.delete(up);
+                  else next.add(up);
+                  setForm((prev) => ({
+                    ...prev,
+                    [REPORT_HIDDEN_AUTO_CALC_SETTING_KEY]: JSON.stringify(
+                      Array.from(next).sort()
+                    ),
+                  }));
+                };
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    {AUTO_CALCULATED_GROUPS.map((grp) => (
+                      <div
+                        key={grp.id}
+                        className="bg-white border border-slate-200/80 rounded-xl p-3 space-y-2"
+                      >
+                        <div className="text-xs font-extrabold text-slate-800 border-b border-slate-100 pb-1.5">
+                          {grp.title}
+                        </div>
+                        <div className="space-y-1.5">
+                          {grp.items.map((item) => {
+                            const showByDefault = !hiddenAutoSet.has(item.code);
+                            return (
+                              <label
+                                key={item.code}
+                                className="flex items-center justify-between gap-2 text-xs cursor-pointer py-0.5"
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    checked={showByDefault}
+                                    onChange={() => toggleAutoCalcDefault(item.code)}
+                                    className="w-4 h-4 accent-[#0071E3] rounded shrink-0"
+                                  />
+                                  <span className="font-semibold text-slate-800 truncate" dir="ltr">
+                                    {item.label}
+                                  </span>
+                                  {item.formula && (
+                                    <span
+                                      className="text-[10px] text-slate-400 font-mono hidden sm:inline truncate"
+                                      dir="ltr"
+                                    >
+                                      ({item.formula})
+                                    </span>
+                                  )}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                                    showByDefault
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  }`}
+                                >
+                                  {showByDefault ? 'ظاهر تلقائياً' : 'مخفي تلقائياً'}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 

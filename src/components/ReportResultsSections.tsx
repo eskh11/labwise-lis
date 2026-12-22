@@ -8,7 +8,12 @@ import {
   type ReportCategoryGroup,
 } from '@/lib/reportHelpers';
 import { selectMatchingReferenceRange } from '@/lib/referenceRangeHelper';
-import type { HighlightStyle, OrderReportConfig, ReportAppearanceOptions } from '@/lib/reportAppearance';
+import {
+  resolveEffectiveHiddenTestCodes,
+  type HighlightStyle,
+  type OrderReportConfig,
+  type ReportAppearanceOptions,
+} from '@/lib/reportAppearance';
 import { computeRealLabCbcComment } from '@/lib/cbcAutoComment';
 import ReportSemenSection from '@/components/ReportSemenSection';
 
@@ -22,6 +27,7 @@ interface ReportResultsRowsProps {
   bannerStyle?: 'underline' | 'accent-pill';
   appearance?: Partial<ReportAppearanceOptions>;
   orderConfig?: OrderReportConfig;
+  effectiveHiddenTestCodes?: Set<string>;
 }
 
 function getHighlightStyle(flag: string, style: HighlightStyle, showCriticalInReport: boolean) {
@@ -105,6 +111,7 @@ export function ReportCategoryRows({
   blankMode = false,
   appearance,
   orderConfig,
+  effectiveHiddenTestCodes,
 }: ReportResultsRowsProps) {
   const highlightStyle: HighlightStyle = appearance?.highlightStyle || 'gray';
   const showSectionHeaders = appearance?.showSectionHeaders !== false;
@@ -121,7 +128,8 @@ export function ReportCategoryRows({
       : 'py-1 print:py-0.5';
 
   const hiddenCatSet = new Set(orderConfig?.hiddenCategoryIds || []);
-  const hiddenTestSet = new Set(orderConfig?.hiddenTestCodes || []);
+  const hiddenTestSet =
+    effectiveHiddenTestCodes ?? resolveEffectiveHiddenTestCodes(undefined, orderConfig);
   const refOverrides = orderConfig?.refRangeOverrides || {};
   const interpOverrides = orderConfig?.interpretationOverrides || {};
   const unprintedOnly = Boolean(orderConfig?.unprintedOnly);
@@ -292,6 +300,7 @@ export function ReportCategoryRows({
           const finalCbcComment = manualCbcComment || autoCbcComment;
 
           const renderSimpleCbcRow = (code: string, indented = false) => {
+            if (hiddenTestSet.has(code.toUpperCase())) return null;
             let entry = resultByCode.get(code);
             // Auto-compute Hgb % display if Hgb entered & HGB_PCT not stored in DB
             let val = blankMode ? '' : entry?.val || '';
@@ -342,9 +351,15 @@ export function ReportCategoryRows({
           };
 
           const wbcEntry = resultByCode.get('WBC');
+          const showDiffAbsCol = diffRows.some((d) => !hiddenTestSet.has(d.absCode.toUpperCase()));
           const hasAnyDiff =
             blankMode ||
-            diffRows.some((d) => Boolean(resultByCode.get(d.pctCode)?.val || resultByCode.get(d.absCode)?.val));
+            diffRows.some((d) => {
+              const absVal = hiddenTestSet.has(d.absCode.toUpperCase())
+                ? ''
+                : resultByCode.get(d.absCode)?.val;
+              return Boolean(resultByCode.get(d.pctCode)?.val || absVal);
+            });
 
           return (
             <tr key={cat.id} className="block sm:table-row print:table-row">
@@ -374,24 +389,28 @@ export function ReportCategoryRows({
                           <tr className="border-b border-slate-400 text-slate-900 italic font-bold">
                             <th className="py-1.5 pl-8 text-left w-[30%]">Test</th>
                             <th className="py-1.5 w-3" />
-                            <th className="py-1.5 text-center w-[28%]" colSpan={3}>
+                            <th className={`py-1.5 text-center ${showDiffAbsCol ? 'w-[28%]' : 'w-[50%]'}`} colSpan={3}>
                               Relative count %
                             </th>
-                            <th className="py-1.5 text-center w-[34%]" colSpan={3}>
-                              Absolute count K/uL
-                            </th>
+                            {showDiffAbsCol && (
+                              <th className="py-1.5 text-center w-[34%]" colSpan={3}>
+                                Absolute count K/uL
+                              </th>
+                            )}
                           </tr>
                         </thead>
                         <tbody>
                           {diffRows.map((d) => {
                             const pct = resultByCode.get(d.pctCode);
-                            const abs = resultByCode.get(d.absCode);
+                            const absHidden = hiddenTestSet.has(d.absCode.toUpperCase());
+                            const abs = absHidden ? undefined : resultByCode.get(d.absCode);
                             const pctNum = Number.parseFloat(pct?.val || '');
-                            const computedAbsVal =
-                              abs?.val ||
-                              (Number.isFinite(wbcNum) && wbcNum > 0 && Number.isFinite(pctNum)
-                                ? ((wbcNum * pctNum) / 100).toFixed(2)
-                                : '');
+                            const computedAbsVal = absHidden
+                              ? ''
+                              : abs?.val ||
+                                (Number.isFinite(wbcNum) && wbcNum > 0 && Number.isFinite(pctNum)
+                                  ? ((wbcNum * pctNum) / 100).toFixed(2)
+                                  : '');
                             if (!blankMode && !pct?.val && !computedAbsVal) return null;
                             if (blankMode && !pct?.test && !abs?.test) return null;
 
@@ -419,15 +438,19 @@ export function ReportCategoryRows({
                                 <td className={`${rowPadClass} text-left text-slate-800 font-mono text-[12px] print:text-[11.5px]`}>
                                   {pct?.ref || ''}
                                 </td>
-                                <td className={`${rowPadClass} text-center`}>
-                                  <span className={hsAbs.pillClass}>{computedAbsVal}</span>
-                                </td>
-                                <td className={`${rowPadClass} text-center font-bold w-6`}>
-                                  {hsAbs.flagLabel}
-                                </td>
-                                <td className={`${rowPadClass} text-left text-slate-800 font-mono text-[12px] print:text-[11.5px]`}>
-                                  {abs?.ref || ''}
-                                </td>
+                                {showDiffAbsCol && (
+                                  <>
+                                    <td className={`${rowPadClass} text-center`}>
+                                      <span className={hsAbs.pillClass}>{computedAbsVal}</span>
+                                    </td>
+                                    <td className={`${rowPadClass} text-center font-bold w-6`}>
+                                      {hsAbs.flagLabel}
+                                    </td>
+                                    <td className={`${rowPadClass} text-left text-slate-800 font-mono text-[12px] print:text-[11.5px]`}>
+                                      {abs?.ref || ''}
+                                    </td>
+                                  </>
+                                )}
                               </tr>
                             );
                           })}

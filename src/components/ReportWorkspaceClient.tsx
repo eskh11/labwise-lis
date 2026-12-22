@@ -30,13 +30,19 @@ import {
   type ReportCategoryGroup,
 } from '@/lib/reportHelpers';
 import {
+  parseHiddenAutoCalcCodes,
   parseOrderReportConfig,
+  resolveEffectiveHiddenTestCodes,
   resolveReportAppearance,
   type HighlightStyle,
   type LineSpacingMode,
   type OrderReportConfig,
   type SemenTemplateMode,
 } from '@/lib/reportAppearance';
+import {
+  AUTO_CALCULATED_META_BY_CODE,
+  AUTO_CALCULATED_TARGET_CODES,
+} from '@/lib/autoCalculations';
 import type { ReportPaperSize } from '@/lib/reportPrint';
 
 interface Props {
@@ -89,6 +95,14 @@ export default function ReportWorkspaceClient({
     () => resolveReportAppearance(settingsMap, config),
     [settingsMap, config]
   );
+  const globalHiddenAutoCalcSet = useMemo(
+    () => parseHiddenAutoCalcCodes(settingsMap),
+    [settingsMap]
+  );
+  const effectiveHiddenSet = useMemo(
+    () => resolveEffectiveHiddenTestCodes(settingsMap, config),
+    [settingsMap, config]
+  );
 
   const didAutoPrintRef = useRef(false);
   useEffect(() => {
@@ -108,9 +122,10 @@ export default function ReportWorkspaceClient({
         categories,
         skipEmptyTests: !blankMode,
         blankMode,
+        settingsMap,
         orderConfig: config,
       }),
-    [order, categories, blankMode, config]
+    [order, categories, blankMode, settingsMap, config]
   );
 
   // If server headless PDF rendering mode, skip interactive action bars entirely
@@ -190,11 +205,23 @@ export default function ReportWorkspaceClient({
 
   const toggleHideTest = (code: string) => {
     const upper = String(code || '').toUpperCase();
+    const isCurrentlyHidden = effectiveHiddenSet.has(upper);
     setConfig((prev) => {
-      const set = new Set(prev.hiddenTestCodes || []);
-      if (set.has(upper)) set.delete(upper);
-      else set.add(upper);
-      return { ...prev, hiddenTestCodes: Array.from(set) };
+      const hidden = new Set((prev.hiddenTestCodes || []).map((c) => String(c).toUpperCase()));
+      const shown = new Set((prev.shownTestCodes || []).map((c) => String(c).toUpperCase()));
+      if (isCurrentlyHidden) {
+        hidden.delete(upper);
+        if (globalHiddenAutoCalcSet.has(upper)) shown.add(upper);
+        else shown.delete(upper);
+      } else {
+        shown.delete(upper);
+        hidden.add(upper);
+      }
+      return {
+        ...prev,
+        hiddenTestCodes: Array.from(hidden),
+        shownTestCodes: Array.from(shown),
+      };
     });
   };
 
@@ -225,6 +252,13 @@ export default function ReportWorkspaceClient({
     categories.some((g) => g.category.code === 'CULTURE') ||
     (order.cultureResults && order.cultureResults.length > 0);
   const allVisibleTests = categories.flatMap((g) => g.tests || []);
+  const orderAutoCalcTests = allVisibleTests.filter((t: any) => {
+    const codeUpper = String(t.code || '').toUpperCase();
+    if (!AUTO_CALCULATED_TARGET_CODES.has(codeUpper)) return false;
+    return order.testResults?.some(
+      (r: any) => r.testDefinitionId === t.id && r.resultValue?.trim()
+    );
+  });
 
   const splitCategoriesList = splitSheetsMode
     ? orderedCategoriesForList.filter((g) => selectedSplitCatIds.includes(g.category.id))
@@ -583,6 +617,41 @@ export default function ReportWorkspaceClient({
                   </div>
                 )}
 
+                {orderAutoCalcTests.length > 0 && (
+                  <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                    <div className="text-[10.5px] font-extrabold text-slate-800">
+                      الحسابات التلقائية في هذا التقرير (اضغط للإظهار/الإخفاء):
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {orderAutoCalcTests.map((t: any) => {
+                        const codeUpper = String(t.code || '').toUpperCase();
+                        const hidden = effectiveHiddenSet.has(codeUpper);
+                        const meta = AUTO_CALCULATED_META_BY_CODE.get(codeUpper);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => toggleHideTest(t.code)}
+                            title={meta?.formula ? `${meta.label} (${meta.formula})` : t.name}
+                            className={`px-2 py-1 rounded-full border text-[10.5px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                              hidden
+                                ? 'bg-white border-rose-200 text-rose-600 hover:bg-rose-50'
+                                : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                            }`}
+                          >
+                            {hidden ? (
+                              <EyeOff className="w-3 h-3 shrink-0" />
+                            ) : (
+                              <Eye className="w-3 h-3 shrink-0" />
+                            )}
+                            <span>{meta?.label || t.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Combined / Split Reports Control */}
                 {categories.length > 1 && (
                   <div className="pt-2 border-t border-slate-200 space-y-1.5">
@@ -677,12 +746,20 @@ export default function ReportWorkspaceClient({
                       )
                       .map((t: any) => {
                         const codeUpper = String(t.code || '').toUpperCase();
-                        const hidden = (config.hiddenTestCodes || []).includes(codeUpper);
+                        const hidden = effectiveHiddenSet.has(codeUpper);
+                        const isAutoCalc = AUTO_CALCULATED_TARGET_CODES.has(codeUpper);
                         const customRef = config.refRangeOverrides?.[t.id] ?? '';
                         return (
                           <div key={t.id} className="bg-white p-1.5 rounded-lg border border-slate-200 space-y-1">
                             <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                              <span className="font-bold text-slate-800 truncate">{t.name}</span>
+                              <span className="font-bold text-slate-800 truncate inline-flex items-center gap-1 min-w-0">
+                                <span className="truncate">{t.name}</span>
+                                {isAutoCalc && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                                    تلقائي
+                                  </span>
+                                )}
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => toggleHideTest(t.code)}

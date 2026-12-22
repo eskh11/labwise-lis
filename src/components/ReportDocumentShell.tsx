@@ -10,6 +10,7 @@ import ReportMicroscopyImageSection from '@/components/ReportMicroscopyImageSect
 import type { ReportCategoryGroup } from '@/lib/reportHelpers';
 import {
   parseOrderReportConfig,
+  resolveEffectiveHiddenTestCodes,
   resolveReportAppearance,
   type OrderReportConfig,
 } from '@/lib/reportAppearance';
@@ -51,6 +52,7 @@ export default function ReportDocumentShell({
   const patientEnglish = order.patient.name?.trim();
   const orderConfig = overrideOrderConfig ?? parseOrderReportConfig(order.reportConfigJson);
   const appearance = resolveReportAppearance(settingsMap, orderConfig);
+  const effectiveHiddenTestCodes = resolveEffectiveHiddenTestCodes(settingsMap, orderConfig);
 
   const effectiveOrder = blankMode
     ? { ...order, testResults: [], cultureResults: [] }
@@ -112,6 +114,7 @@ export default function ReportDocumentShell({
             bannerStyle={bannerStyle}
             appearance={appearance}
             orderConfig={orderConfig}
+            effectiveHiddenTestCodes={effectiveHiddenTestCodes}
           />
 
           <ReportCultureRows

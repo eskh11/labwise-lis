@@ -70,11 +70,31 @@ Write-Host '[4/4] Upgrading dependencies, database schema, and production build.
 & (Join-Path $PSScriptRoot 'setup-windows.ps1')
 if ($LASTEXITCODE -ne 0) { throw "setup-windows.ps1 failed with exit code $LASTEXITCODE" }
 
+# 5. Create Desktop shortcut for Start-LabWise-HTTPS.bat once (if not already present)
+$desktopDir = [Environment]::GetFolderPath('Desktop')
+$shortcutPath = Join-Path $desktopDir 'LabWise LIS.lnk'
+$httpsLauncher = Join-Path $RootDir 'Start-LabWise-HTTPS.bat'
+$iconPath = Join-Path $RootDir 'public\labwise.ico'
+if ((Test-Path $httpsLauncher) -and -not (Test-Path $shortcutPath)) {
+    try {
+        $ws = New-Object -ComObject WScript.Shell
+        $sc = $ws.CreateShortcut($shortcutPath)
+        $sc.TargetPath = $httpsLauncher
+        $sc.WorkingDirectory = $RootDir
+        if (Test-Path $iconPath) { $sc.IconLocation = "$iconPath,0" }
+        $sc.Description = 'LabWise LIS - Secure HTTPS Server'
+        $sc.Save()
+        Write-Host "[OK] Created Desktop shortcut (one-time): $shortcutPath" -ForegroundColor Green
+    } catch {
+        Write-Host "[WARN] Could not auto-create Desktop shortcut. Run Create-Desktop-Shortcut.bat manually." -ForegroundColor Yellow
+    }
+}
+
 Write-Host ''
 Write-Host '==========================================================================' -ForegroundColor Green
 Write-Host '  [SUCCESS] LabWise LIS updated safely with all patient data intact!' -ForegroundColor Green
 Write-Host '==========================================================================' -ForegroundColor Green
 Write-Host '  Next Steps:' -ForegroundColor Yellow
 Write-Host '    1. Run Allow-Firewall.bat as Administrator (if firewall rules need updating for 3443/5000/50003).' -ForegroundColor White
-Write-Host '    2. Start the server using Start-LabWise-HTTPS.bat (recommended for remote PCs & phones).' -ForegroundColor White
+Write-Host '    2. Start the server using Start-LabWise-HTTPS.bat (or the LabWise LIS desktop shortcut).' -ForegroundColor White
 Write-Host '==========================================================================' -ForegroundColor Green

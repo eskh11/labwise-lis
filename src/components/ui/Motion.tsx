@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence, HTMLMotionProps, Variants } from "framer-motion";
 
 // Minimal Clinical Micro-Animation Presets
@@ -122,6 +123,12 @@ export function MotionModal({
   className?: string;
   zIndexClass?: string;
 }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleEscape = (e: KeyboardEvent) => {
@@ -136,7 +143,9 @@ export function MotionModal({
     };
   }, [isOpen, onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -147,7 +156,7 @@ export function MotionModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           onClick={onClose}
-          className={`fixed inset-0 bg-slate-900/40 backdrop-blur-md ${zIndexClass} flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto`}
+          className={`fixed inset-0 print:hidden bg-slate-900/40 backdrop-blur-md ${zIndexClass} flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto`}
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 14 }}
@@ -155,13 +164,14 @@ export function MotionModal({
             exit={{ opacity: 0, scale: 0.94, y: 14 }}
             transition={springSmooth}
             onClick={(e) => e.stopPropagation()}
-            className={`my-auto max-h-[90dvh] overflow-y-auto ${className}`}
+            className={`my-auto max-h-[90dvh] ${className} overflow-y-auto`}
           >
             {children}
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 

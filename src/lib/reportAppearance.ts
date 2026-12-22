@@ -1,4 +1,7 @@
 import type { ReportPaperSize } from '@/lib/reportPrint';
+import { DEFAULT_HIDDEN_AUTO_CALC_CODES } from '@/lib/autoCalculations';
+
+export const REPORT_HIDDEN_AUTO_CALC_SETTING_KEY = 'report_hidden_auto_calc_codes';
 
 export type HighlightStyle = 'gray' | 'yellow' | 'none';
 export type SemenTemplateMode = 'auto' | 'who4_detailed' | 'who4_compact' | 'who5';
@@ -27,6 +30,7 @@ export interface ReportAppearanceOptions {
 
 export interface OrderReportConfig {
   hiddenTestCodes?: string[];
+  shownTestCodes?: string[];
   hiddenCategoryIds?: string[];
   categoryOrder?: string[]; // ordered category IDs
   refRangeOverrides?: Record<string, string>; // testDefinitionId -> custom display text
@@ -76,6 +80,44 @@ export function resolveReportAppearance(
 
   if (!orderConfig?.appearanceOverrides) return base;
   return { ...base, ...orderConfig.appearanceOverrides };
+}
+
+export function parseHiddenAutoCalcCodes(
+  settingsMap?: Record<string, string> | null
+): Set<string> {
+  const raw = settingsMap?.[REPORT_HIDDEN_AUTO_CALC_SETTING_KEY];
+  if (raw === undefined) {
+    return new Set(DEFAULT_HIDDEN_AUTO_CALC_CODES);
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return new Set(DEFAULT_HIDDEN_AUTO_CALC_CODES);
+    }
+    return new Set(
+      parsed
+        .map((c) => String(c || '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+  } catch {
+    return new Set(DEFAULT_HIDDEN_AUTO_CALC_CODES);
+  }
+}
+
+export function resolveEffectiveHiddenTestCodes(
+  settingsMap?: Record<string, string> | null,
+  orderConfig?: OrderReportConfig | null
+): Set<string> {
+  const result = parseHiddenAutoCalcCodes(settingsMap);
+  for (const c of orderConfig?.hiddenTestCodes || []) {
+    const up = String(c || '').trim().toUpperCase();
+    if (up) result.add(up);
+  }
+  for (const c of orderConfig?.shownTestCodes || []) {
+    const up = String(c || '').trim().toUpperCase();
+    if (up) result.delete(up);
+  }
+  return result;
 }
 
 export function parseOrderReportConfig(raw?: string | null): OrderReportConfig {

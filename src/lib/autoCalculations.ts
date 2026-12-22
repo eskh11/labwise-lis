@@ -324,37 +324,106 @@ export function computeAutoCalculations(
   return { updates, notes };
 }
 
-export const AUTO_CALCULATED_TARGET_CODES = new Set([
-  'VLDL',
-  'LDL',
-  'NON_HDL',
-  'LIPID_RISK_1',
-  'LIPID_RISK_2',
-  'EGFR',
-  'BUN',
-  'PT_CONC',
-  'INR',
-  'PT_RATIO',
-  'TIBC',
-  'TRANS_SAT',
-  'I_BIL',
-  'GLOBULIN',
-  'A_G_RATIO',
-  'AST_ALT_RATIO',
-  'PSA_RATIO',
-  'HOMA_IR',
-  'HGB_PCT',
-  'MENTZER_INDEX',
-  'NEU_ABS',
-  'LYM_ABS',
-  'MON_ABS',
-  'EOS_ABS',
-  'BAS_ABS',
-  'BAND_ABS',
-  'SEGM_ABS',
-  'SEM_TOT',
-  'SEM_IM',
-  'SEM_ABN',
-  'SEMEN_TOTAL_COUNT',
-  'SEMEN_IM_MOT',
-]);
+export interface AutoCalcMeta {
+  code: string;
+  label: string;
+  group: string;
+  formula?: string;
+}
+
+export const AUTO_CALCULATED_GROUPS: Array<{
+  id: string;
+  title: string;
+  items: AutoCalcMeta[];
+}> = [
+  {
+    id: 'lipids',
+    title: 'الدهون (Lipid Profile)',
+    items: [
+      { code: 'VLDL', label: 'VLDL Cholesterol', group: 'lipids', formula: 'Trig / 5' },
+      { code: 'LDL', label: 'LDL Cholesterol (Friedewald)', group: 'lipids', formula: 'Chol − HDL − Trig/5' },
+      { code: 'NON_HDL', label: 'Non-HDL Cholesterol', group: 'lipids', formula: 'Chol − HDL' },
+      { code: 'LIPID_RISK_1', label: 'Coronary Risk Factor I', group: 'lipids', formula: 'Chol / HDL' },
+      { code: 'LIPID_RISK_2', label: 'Coronary Risk Factor II', group: 'lipids', formula: 'LDL / HDL' },
+    ],
+  },
+  {
+    id: 'liver',
+    title: 'وظائف الكبد (Liver Function)',
+    items: [
+      { code: 'I_BIL', label: 'Indirect Bilirubin', group: 'liver', formula: 'Total − Direct Bilirubin' },
+      { code: 'GLOBULIN', label: 'Globulin', group: 'liver', formula: 'Total Protein − Albumin' },
+      { code: 'A_G_RATIO', label: 'A/G Ratio', group: 'liver', formula: 'Albumin / Globulin' },
+      { code: 'AST_ALT_RATIO', label: 'AST / ALT Ratio', group: 'liver', formula: 'AST / ALT' },
+    ],
+  },
+  {
+    id: 'kidney',
+    title: 'وظائف الكلى (Kidney Function)',
+    items: [
+      { code: 'BUN', label: 'BUN (Blood Urea Nitrogen)', group: 'kidney', formula: 'Urea × 0.467' },
+      { code: 'EGFR', label: 'eGFR (CKD-EPI 2021)', group: 'kidney', formula: 'Creatinine, Age, Sex' },
+    ],
+  },
+  {
+    id: 'coag',
+    title: 'السيولة والتجلط (Coagulation)',
+    items: [
+      { code: 'PT_RATIO', label: 'PT Ratio', group: 'coag', formula: 'PT / Control' },
+      { code: 'INR', label: 'INR', group: 'coag', formula: 'Ratio^ISI' },
+      { code: 'PT_CONC', label: 'PT Concentration %', group: 'coag', formula: 'Control / PT × 100' },
+    ],
+  },
+  {
+    id: 'iron',
+    title: 'الحديد (Iron Profile)',
+    items: [
+      { code: 'TIBC', label: 'TIBC', group: 'iron', formula: 'Iron + UIBC' },
+      { code: 'TRANS_SAT', label: 'Transferrin Saturation %', group: 'iron', formula: 'Iron / TIBC × 100' },
+    ],
+  },
+  {
+    id: 'other',
+    title: 'الأورام ومقاومة الإنسولين (Other)',
+    items: [
+      { code: 'PSA_RATIO', label: 'Free / Total PSA Ratio %', group: 'other', formula: 'Free / Total × 100' },
+      { code: 'HOMA_IR', label: 'HOMA-IR', group: 'other', formula: 'Insulin × Glucose / 405' },
+    ],
+  },
+  {
+    id: 'cbc',
+    title: 'صورة الدم الكاملة (CBC)',
+    items: [
+      { code: 'HGB_PCT', label: 'Hgb %', group: 'cbc', formula: 'Hgb / 16 × 100' },
+      { code: 'MENTZER_INDEX', label: 'Mentzer Index', group: 'cbc', formula: 'MCV / RBC' },
+      { code: 'NEU_ABS', label: 'Neutrophils Absolute', group: 'cbc', formula: 'WBC × %' },
+      { code: 'SEGM_ABS', label: 'Segmented Absolute', group: 'cbc', formula: 'WBC × %' },
+      { code: 'BAND_ABS', label: 'Band Absolute', group: 'cbc', formula: 'WBC × %' },
+      { code: 'LYM_ABS', label: 'Lymphocytes Absolute', group: 'cbc', formula: 'WBC × %' },
+      { code: 'MON_ABS', label: 'Monocytes Absolute', group: 'cbc', formula: 'WBC × %' },
+      { code: 'EOS_ABS', label: 'Eosinophils Absolute', group: 'cbc', formula: 'WBC × %' },
+      { code: 'BAS_ABS', label: 'Basophils Absolute', group: 'cbc', formula: 'WBC × %' },
+    ],
+  },
+  {
+    id: 'semen',
+    title: 'السائل المنوي (Semen Analysis)',
+    items: [
+      { code: 'SEM_TOT', label: 'Total Count (WHO-4)', group: 'semen', formula: 'Volume × Conc' },
+      { code: 'SEM_IM', label: 'Immotile % (WHO-4)', group: 'semen', formula: '100 − PR − NP' },
+      { code: 'SEM_ABN', label: 'Abnormal Forms % (WHO-4)', group: 'semen', formula: '100 − Normal' },
+      { code: 'SEMEN_TOTAL_COUNT', label: 'Total Count (WHO-5)', group: 'semen', formula: 'Volume × Conc' },
+      { code: 'SEMEN_IM_MOT', label: 'Immotile % (WHO-5)', group: 'semen', formula: '100 − PR − NP' },
+    ],
+  },
+];
+
+export const DEFAULT_HIDDEN_AUTO_CALC_CODES = ['LIPID_RISK_1', 'LIPID_RISK_2'] as const;
+
+export const AUTO_CALCULATED_META_BY_CODE = new Map<string, AutoCalcMeta>(
+  AUTO_CALCULATED_GROUPS.flatMap((g) => g.items.map((item) => [item.code, item]))
+);
+
+export const AUTO_CALCULATED_TARGET_CODES = new Set(
+  AUTO_CALCULATED_GROUPS.flatMap((g) => g.items.map((item) => item.code))
+);

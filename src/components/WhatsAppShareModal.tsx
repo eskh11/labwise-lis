@@ -389,8 +389,11 @@ export default function WhatsAppShareModal({
               <MessageCircle className="w-5 h-5 shrink-0" strokeWidth={2} />
               <div className="min-w-0">
                 <h3 className="font-bold text-sm sm:text-base keep-white">Send PDF Report via WhatsApp</h3>
-                <p className="text-[11px] sm:text-xs text-emerald-100 font-arabic keep-white">
-                  رفع تلقائي للتقرير PDF على Google Drive وإرسال رابطه عبر واتساب
+                <p
+                  dir="rtl"
+                  className="text-[11px] sm:text-xs text-emerald-100 font-arabic keep-white text-left"
+                >
+                  رفع تلقائي للتقرير <bdi dir="ltr">PDF</bdi> على <bdi dir="ltr">Google Drive</bdi> وإرسال رابطه عبر واتساب
                 </p>
               </div>
             </div>

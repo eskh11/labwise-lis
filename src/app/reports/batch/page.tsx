@@ -10,6 +10,7 @@ import {
   buildSeparateReportSheets,
   scopeOrderForSeparateSheet,
 } from '@/lib/reportHelpers';
+import { parseOrderReportConfig } from '@/lib/reportAppearance';
 
 export const dynamic = 'force-dynamic';
 
@@ -146,10 +147,13 @@ export default async function BatchReportPage({
       <div className="space-y-8">
         {orders.flatMap((order) => {
           const categories = buildReportCategoryGroups(order.orderTests);
+          const orderConfig = parseOrderReportConfig(order.reportConfigJson);
           const sheets = buildSeparateReportSheets({
             order,
             categories,
             skipEmptyTests: true,
+            settingsMap,
+            orderConfig,
           });
           return sheets.map((sheet) => (
             <ReportDocumentShell
