@@ -17,6 +17,68 @@ import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
 
+const SHORT_CATEGORY_LABELS: Record<string, string> = {
+  CBC: 'CBC',
+  ESR: 'ESR',
+  COAG: 'PT / COAG',
+  ABO: 'ABO / Rh',
+  GLUCOSE: 'Glucose',
+  LIVER: 'LFT',
+  KIDNEY: 'KFT',
+  LIPIDS: 'Lipids',
+  ELECTROLYTES: 'Electrolytes',
+  CARDIAC: 'Cardiac',
+  ABG: 'ABG',
+  THYROID: 'Thyroid',
+  FERTILITY: 'Fertility',
+  TUMORS: 'Tumors',
+  HEPATITIS: 'Hepatitis',
+  PREGNANCY: 'Pregnancy',
+  URINE: 'Urine',
+  STOOL: 'Stool',
+  SEMEN: 'Semen',
+  SEMEN5: 'Semen',
+  CULTURE: 'Culture',
+  IRON: 'Iron',
+  IMMUNOLOGY: 'Immunology',
+  IMMUNOGLOB: 'Ig Panel',
+  WIDAL: 'Widal',
+  BRUCELLA: 'Brucella',
+  HELICOBACTER: 'H. Pylori',
+  TORCH: 'TORCH',
+  ABUSE: 'Toxicology',
+  DRUGS: 'TDM',
+  RENALF: 'Renal',
+  SUGARCURVE: 'OGTT',
+  VITAMINS: 'Vitamins',
+  SEROLOGY: 'Serology',
+  MOLECULAR: 'PCR',
+  FLOWCYTO: 'CD Markers',
+};
+
+function getOrderGroupBadges(
+  orderTests: Array<{
+    category: { code: string; name: string };
+  }>
+): Array<{ code: string; label: string; fullName: string; count: number }> {
+  const map = new Map<string, { code: string; label: string; fullName: string; count: number }>();
+  for (const ot of orderTests) {
+    const code = String(ot.category?.code || ot.category?.name || '').toUpperCase();
+    const existing = map.get(code);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      map.set(code, {
+        code,
+        label: SHORT_CATEGORY_LABELS[code] || code || ot.category.name,
+        fullName: ot.category.name,
+        count: 1,
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
 export default async function DashboardPage() {
   await requireAuthenticatedPage();
   ensureBridgeBootedOnce();
@@ -48,7 +110,7 @@ export default async function DashboardPage() {
           select: {
             id: true,
             category: {
-              select: { name: true },
+              select: { code: true, name: true },
             },
           },
         },
@@ -261,13 +323,13 @@ export default async function DashboardPage() {
                 className="p-4 rounded-2xl border border-slate-200/80 hover:border-blue-300 flex flex-col justify-between group h-full"
               >
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <div>
-                    <h4 className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors">
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
                       {a.name}
                     </h4>
                     <p className="text-xs text-slate-500 font-medium">{a.type}</p>
                   </div>
-                  <Badge variant="completed" dot={true} className="text-[10px]">
+                  <Badge variant="completed" dot={true} className="text-[10px] shrink-0 whitespace-nowrap">
                     {a.status}
                   </Badge>
                 </div>
@@ -323,6 +385,9 @@ export default async function DashboardPage() {
             <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
               {recentOrders.map((ord) => {
                 const isCompleted = ord.status === 'completed' || ord.status === 'verified';
+                const groupBadges = getOrderGroupBadges(ord.orderTests);
+                const visibleBadges = groupBadges.slice(0, 3);
+                const extraBadges = groupBadges.slice(3);
                 return (
                   <div
                     key={ord.id}
@@ -351,17 +416,21 @@ export default async function DashboardPage() {
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-1">
-                        {ord.orderTests.slice(0, 4).map((ot) => (
+                        {visibleBadges.map((b) => (
                           <span
-                            key={ot.id}
-                            className="inline-flex items-center text-[10px] bg-slate-100 text-slate-700 border border-slate-200/60 px-2 py-0.5 rounded-full font-medium whitespace-nowrap max-w-full truncate"
+                            key={b.code}
+                            title={b.count > 1 ? `${b.fullName} (${b.count})` : b.fullName}
+                            className="inline-flex items-center text-[10px] bg-[#F4F6FC] text-[#334155] border border-[#E6EAF5] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap"
                           >
-                            {ot.category.name}
+                            {b.label}
                           </span>
                         ))}
-                        {ord.orderTests.length > 4 && (
-                          <span className="text-[10px] text-slate-500 px-1.5 py-0.5 whitespace-nowrap">
-                            +{ord.orderTests.length - 4}
+                        {extraBadges.length > 0 && (
+                          <span
+                            title={extraBadges.map((b) => b.fullName).join(', ')}
+                            className="inline-flex items-center text-[10px] bg-[#EEF2FF] text-[#2953E8] px-2 py-0.5 rounded-full font-bold whitespace-nowrap"
+                          >
+                            +{extraBadges.length}
                           </span>
                         )}
                       </div>
@@ -404,15 +473,18 @@ export default async function DashboardPage() {
                 <tbody className="divide-y divide-slate-100">
                   {recentOrders.map((ord) => {
                     const isCompleted = ord.status === 'completed' || ord.status === 'verified';
+                    const groupBadges = getOrderGroupBadges(ord.orderTests);
+                    const visibleBadges = groupBadges.slice(0, 4);
+                    const extraBadges = groupBadges.slice(4);
                     return (
                       <tr
                         key={ord.id}
                         className="hover:bg-slate-50/80 transition-colors group"
                       >
-                        <td className="py-3.5 px-3 font-mono font-bold text-blue-600 text-xs whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono font-bold text-blue-600 text-xs whitespace-nowrap">
                           {ord.orderNumber}
                         </td>
-                        <td className="py-3.5 px-3">
+                        <td className="py-3 px-3">
                           <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-sm">
                             {ord.patient.name}
                           </div>
@@ -422,20 +494,28 @@ export default async function DashboardPage() {
                             </div>
                           )}
                         </td>
-                        <td className="py-3.5 px-3 text-slate-500 text-xs whitespace-nowrap">
+                        <td className="py-3 px-3 text-slate-500 text-xs whitespace-nowrap">
                           {getPatientAgeDisplayEn(ord.patient, true)} • {ord.patient.gender}
                         </td>
-                        <td className="py-3.5 px-3">
-                          <div className="flex flex-wrap gap-1.5 max-w-md">
-                            {ord.orderTests.map((ot) => (
+                        <td className="py-3 px-3">
+                          <div className="flex flex-wrap items-center gap-1.5 max-w-[360px]">
+                            {visibleBadges.map((b) => (
                               <span
-                                key={ot.id}
-                                className="inline-flex items-center text-[11px] bg-slate-100 text-slate-700 border border-slate-200/60 px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap max-w-[220px] truncate"
-                                title={ot.category.name}
+                                key={b.code}
+                                className="inline-flex items-center text-[11px] bg-[#F4F6FC] text-[#334155] border border-[#E6EAF5] px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap"
+                                title={b.count > 1 ? `${b.fullName} (${b.count})` : b.fullName}
                               >
-                                {ot.category.name}
+                                {b.label}
                               </span>
                             ))}
+                            {extraBadges.length > 0 && (
+                              <span
+                                className="inline-flex items-center text-[11px] bg-[#EEF2FF] text-[#2953E8] px-2 py-0.5 rounded-full font-bold whitespace-nowrap cursor-help"
+                                title={extraBadges.map((b) => b.fullName).join(', ')}
+                              >
+                                +{extraBadges.length}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="py-3.5 px-3 whitespace-nowrap">

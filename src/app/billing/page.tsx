@@ -40,17 +40,17 @@ export default async function BillingPage() {
       </div>
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="ds-card-interactive p-5 sm:p-6 min-w-0">
-          <p className="text-xs font-medium text-[#858585]">Total Invoiced (إجمالي المطالبات)</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="ds-card-interactive p-4 sm:p-6 min-w-0">
+          <p className="text-xs font-medium text-[#858585]">Total Invoiced <bdi dir="rtl" className="font-arabic text-[#9B9B9B]">(إجمالي المطالبات)</bdi></p>
           <h3 className="text-2xl sm:text-3xl font-semibold text-[#0F0F0F] mt-1.5 font-mono">{totalInvoiced.toLocaleString()} EGP</h3>
         </div>
-        <div className="ds-card-interactive p-5 sm:p-6 min-w-0">
-          <p className="text-xs font-medium text-[#2953E8]">Collected Cash (المحصل نقداً)</p>
+        <div className="ds-card-interactive p-4 sm:p-6 min-w-0">
+          <p className="text-xs font-medium text-[#2953E8]">Collected Cash <bdi dir="rtl" className="font-arabic opacity-80">(المحصل نقداً)</bdi></p>
           <h3 className="text-2xl sm:text-3xl font-semibold text-[#2953E8] mt-1.5 font-mono">{totalPaid.toLocaleString()} EGP</h3>
         </div>
-        <div className="ds-card-interactive p-5 sm:p-6 min-w-0">
-          <p className="text-xs font-medium text-[#D2843C]">Outstanding Balance (المتبقي الآجل)</p>
+        <div className="ds-card-interactive p-4 sm:p-6 min-w-0">
+          <p className="text-xs font-medium text-[#D2843C]">Outstanding <bdi dir="rtl" className="font-arabic opacity-80">(المتبقي الآجل)</bdi></p>
           <h3 className="text-2xl sm:text-3xl font-semibold text-[#D2843C] mt-1.5 font-mono">{totalBalance.toLocaleString()} EGP</h3>
         </div>
       </div>

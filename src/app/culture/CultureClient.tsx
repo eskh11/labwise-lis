@@ -812,7 +812,7 @@ export default function CultureClient({
           <button
             type="button"
             onClick={() => setActiveTab('entry')}
-            className={`px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'entry'
                 ? 'bg-white text-[#2953E8] shadow-vora-sm'
                 : 'text-[#656565] hover:text-[#0F0F0F]'
@@ -824,7 +824,7 @@ export default function CultureClient({
           <button
             type="button"
             onClick={() => setActiveTab('antibiotics')}
-            className={`px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'antibiotics'
                 ? 'bg-[#2953E8] text-white shadow-brand-blue'
                 : 'text-[#656565] hover:text-[#0F0F0F]'
@@ -853,7 +853,7 @@ export default function CultureClient({
               <button
                 type="button"
                 onClick={() => setSidebarMode('orders')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1 ${
+                className={`min-h-[38px] sm:min-h-[32px] py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1 ${
                   sidebarMode === 'orders'
                     ? 'bg-white text-blue-700 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -865,7 +865,7 @@ export default function CultureClient({
               <button
                 type="button"
                 onClick={() => setSidebarMode('patients')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1 ${
+                className={`min-h-[38px] sm:min-h-[32px] py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-1 ${
                   sidebarMode === 'patients'
                     ? 'bg-slate-900 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -891,10 +891,11 @@ export default function CultureClient({
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    dir="rtl"
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     placeholder="بحث باسم المريض أو رقم الطلب..."
-                    className="w-full pr-8 pl-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
+                    className="w-full min-h-[40px] sm:min-h-[34px] pr-9 pl-3 py-1.5 bg-white border border-slate-200 rounded-xl text-base sm:text-xs"
                   />
                 </div>
 

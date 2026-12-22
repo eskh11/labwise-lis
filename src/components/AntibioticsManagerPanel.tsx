@@ -270,32 +270,32 @@ export default function AntibioticsManagerPanel({
 
   return (
     <div className="space-y-4">
-      {/* Header matching RealLab Image 13 */}
-      <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 sm:p-5 bg-gradient-to-l from-blue-950 via-slate-900 to-blue-900 text-white shadow-lg">
+      {/* Header matching RealLab Image 13 — high contrast in both light & dark modes */}
+      <div className="rounded-2xl border border-slate-200/80 p-4 sm:p-5 bg-white shadow-vora-card">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <Pill className="w-6 h-6 text-blue-400" />
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#EEF2FF] border border-[#DCE4FF] flex items-center justify-center shrink-0">
+              <Pill className="w-6 h-6 text-[#2953E8]" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-white">
-                نافذة المضادات الحيوية للمزارع (Antibiotics Manager)
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                نافذة المضادات الحيوية للمزارع <bdi dir="ltr" className="text-slate-500 font-semibold text-sm">(Antibiotics Manager)</bdi>
               </h2>
-              <p className="text-xs text-blue-100/90 mt-0.5 leading-relaxed">
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                 يمكن من هذه النافذة إدخال وتعديل المضادات الحيوية الخاصة بكل مزرعة وتحديد الأسماء التجارية المراد عرضها وهل يصلح للحوامل أو الأطفال أم لا.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0" dir="ltr">
-            <label className="text-xs font-bold text-blue-200">Culture:</label>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0" dir="ltr">
+            <label className="text-xs font-bold text-slate-700 shrink-0">Culture:</label>
             <select
               value={selectedCultureCode}
               onChange={(e) => {
                 setSelectedCultureCode(e.target.value);
                 handleClearFormForNew();
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white text-slate-900 font-bold text-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              className="w-full sm:w-auto max-w-full min-w-0 min-h-[42px] sm:min-h-[40px] px-3 py-1.5 rounded-xl bg-white text-slate-900 font-bold text-base sm:text-xs border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 truncate"
             >
               {cultures.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -303,7 +303,7 @@ export default function AntibioticsManagerPanel({
                 </option>
               ))}
             </select>
-            <div className="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-xs font-mono font-bold">
+            <div className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#EEF2FF] border border-[#DCE4FF] text-[#2953E8] text-xs font-mono font-bold whitespace-nowrap">
               Antibiotics No.: {cultureAntibiotics.filter((r) => r.cultureCode === selectedCultureCode).length}
             </div>
           </div>
@@ -402,12 +402,12 @@ export default function AntibioticsManagerPanel({
         {/* Right Pane: Configured Antibiotics in Active Culture + Bottom Editor */}
         <div className="xl:col-span-8 space-y-4">
           <div className="glass-panel rounded-2xl border border-slate-200/80 overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2" dir="ltr">
+            <div className="px-3.5 sm:px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto min-w-0" dir="ltr">
                 <select
                   value={cultureSearchBy}
                   onChange={(e) => setCultureSearchBy(e.target.value as 'abbr' | 'scientific')}
-                  className="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold"
+                  className="w-full sm:w-auto min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-blue-600 text-white text-base sm:text-xs font-bold"
                 >
                   <option value="abbr">Antibiotic By Abbr.</option>
                   <option value="scientific">Antibiotic By Scientific</option>
@@ -417,7 +417,7 @@ export default function AntibioticsManagerPanel({
                   value={cultureSearch}
                   onChange={(e) => setCultureSearch(e.target.value)}
                   placeholder="Search in culture..."
-                  className="w-44 sm:w-56 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-56 min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-base sm:text-xs focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <span className="text-xs font-bold text-slate-600">

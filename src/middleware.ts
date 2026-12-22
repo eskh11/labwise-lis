@@ -13,6 +13,8 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/api/auth/me',
   '/api/mobile-cert',
   '/api/backup/google/callback',
+  '/api/license/status',
+  '/license-required',
 ]);
 
 function isStaticAssetPath(pathname: string): boolean {

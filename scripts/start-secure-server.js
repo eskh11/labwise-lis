@@ -4,6 +4,7 @@ const net = require('net');
 const path = require('path');
 const { spawn } = require('child_process');
 const { startHttpsProxy } = require('./https-proxy');
+const { formatLicenseErrorBox, verifyLicense } = require('./license-core');
 
 const LABWISE_DIR = path.resolve(__dirname, '..');
 
@@ -68,6 +69,15 @@ function waitForHttpReady(port, timeoutMs = 30000) {
 
 async function main() {
   loadEnvFile();
+
+  const license = verifyLicense({ rootDir: LABWISE_DIR });
+  if (!license.valid) {
+    console.error(`\n${formatLicenseErrorBox(license)}\n`);
+    process.exit(1);
+  }
+  console.log(
+    `[LabWise] License verified for ${license.lab || 'Authorized Lab'} (${license.machineId})`
+  );
 
   const httpPort = parseInt(process.env.PORT || '3000', 10);
   const httpsPort = parseInt(process.env.HTTPS_PORT || '3443', 10);

@@ -74,6 +74,14 @@ export async function PATCH(
           r?.highValue !== '' && r?.highValue !== null && r?.highValue !== undefined && !Number.isNaN(Number(r.highValue))
             ? Number(r.highValue)
             : null;
+        const critLowVal =
+          r?.criticalLow !== '' && r?.criticalLow !== null && r?.criticalLow !== undefined && !Number.isNaN(Number(r.criticalLow))
+            ? Number(r.criticalLow)
+            : null;
+        const critHighVal =
+          r?.criticalHigh !== '' && r?.criticalHigh !== null && r?.criticalHigh !== undefined && !Number.isNaN(Number(r.criticalHigh))
+            ? Number(r.criticalHigh)
+            : null;
         const normTxt = r?.normalText ? String(r.normalText).trim() : null;
         const dispTxt =
           String(r?.displayText || '').trim() ||
@@ -91,6 +99,8 @@ export async function PATCH(
             ageUnit: String(r?.ageUnit || 'years'),
             lowValue: lowVal,
             highValue: highVal,
+            criticalLow: critLowVal,
+            criticalHigh: critHighVal,
             normalText: normTxt,
             displayText: dispTxt,
           },

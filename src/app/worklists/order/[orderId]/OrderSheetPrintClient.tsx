@@ -104,32 +104,32 @@ export default function OrderSheetPrintClient({
             </p>
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center gap-2 shrink-0">
+          <div className="relative z-10 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto shrink-0">
             <SmartBackButton
               fallbackHref={`/workstation/${orderMeta.orderId}`}
               cultureOrderId={orderMeta.orderId}
               patientId={orderMeta.patientId}
-              className="min-h-[38px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center justify-center gap-1.5"
             >
               <span>← رجوع</span>
             </SmartBackButton>
             <Link
               href={`/barcode/${orderMeta.orderId}`}
-              className="min-h-[38px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center justify-center gap-1.5"
             >
               <Tag className="w-3.5 h-3.5 text-slate-600" />
               <span>الباركود</span>
             </Link>
             <Link
               href={`/reports/${orderMeta.orderId}`}
-              className="min-h-[38px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center justify-center gap-1.5"
             >
               <FileText className="w-3.5 h-3.5 text-slate-600" />
               <span>التقرير</span>
             </Link>
             <Link
               href="/worklists"
-              className="min-h-[38px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs inline-flex items-center justify-center gap-1.5"
             >
               <ClipboardList className="w-3.5 h-3.5 text-blue-600" />
               <span>أوراق عمل اليوم</span>
@@ -139,7 +139,7 @@ export default function OrderSheetPrintClient({
               whileTap={{ scale: 0.98 }}
               transition={{ duration: 0.14 }}
               onClick={() => window.print()}
-              className="ds-btn-primary min-h-[42px] px-5 py-2.5 font-bold text-xs sm:text-sm rounded-pill inline-flex items-center gap-2 cursor-pointer"
+              className="col-span-2 sm:col-span-1 ds-btn-primary min-h-[44px] sm:min-h-[42px] px-5 py-2.5 font-bold text-xs sm:text-sm rounded-pill inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة الآن</span>
@@ -148,12 +148,12 @@ export default function OrderSheetPrintClient({
         </div>
 
         {/* View Tabs & Envelope Settings */}
-        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-light-glass flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center bg-slate-100/90 p-1 rounded-pill border border-slate-200/90 gap-1">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-light-glass flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-3">
+          <div className="flex flex-col sm:inline-flex sm:flex-row sm:flex-wrap items-stretch sm:items-center bg-slate-100/90 p-1 rounded-2xl sm:rounded-pill border border-slate-200/90 gap-1 w-full sm:w-auto">
             {[
               { id: 'both' as const, label: 'أمر الشغل + الظرف معاً', Icon: ClipboardList },
-              { id: 'job-order' as const, label: 'أمر الشغل فقط (Job Order)', Icon: ClipboardList },
-              { id: 'envelope' as const, label: 'ظرف المريض فقط (Envelope)', Icon: Mail },
+              { id: 'job-order' as const, label: 'أمر الشغل فقط', Icon: ClipboardList },
+              { id: 'envelope' as const, label: 'ظرف المريض فقط', Icon: Mail },
             ].map((tab) => {
               const Icon = tab.Icon;
               const active = viewMode === tab.id;
@@ -162,13 +162,13 @@ export default function OrderSheetPrintClient({
                   key={tab.id}
                   type="button"
                   onClick={() => setViewMode(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-pill text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                  className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-pill text-xs font-bold inline-flex items-center justify-center sm:justify-start gap-1.5 transition cursor-pointer ${
                     active
                       ? 'brand-blue-pill text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -245,75 +245,76 @@ export default function OrderSheetPrintClient({
           className="bg-white border border-slate-800 print:border print:border-slate-800 rounded-2xl print:rounded-none p-5 sm:p-6 print:p-4 text-black shadow-light-glass print:shadow-none break-inside-avoid"
         >
           {/* Top Row: ID + Barcode (Left) & Lab Header Arabic (Right) */}
-          <div className="flex items-start justify-between gap-4 pb-2">
-            <div className="flex items-center gap-3 min-w-[230px]">
-              <span className="font-bold text-xs text-slate-900 w-10">ID</span>
-              <div className="w-[170px] flex flex-col items-center">
+          <div className="flex flex-col-reverse sm:flex-row print:flex-row items-stretch sm:items-start print:items-start justify-between gap-3 sm:gap-4 pb-3 border-b border-slate-200 sm:border-b-0 print:border-b-0">
+            <div className="flex items-center justify-center sm:justify-start print:justify-start gap-2.5 sm:gap-3 min-w-0 sm:min-w-[230px] print:min-w-[230px]">
+              <span className="font-bold text-xs text-slate-900 shrink-0">ID</span>
+              <div className="w-full max-w-[180px] sm:w-[170px] flex flex-col items-center">
                 <div
                   className="w-full h-[34px] overflow-hidden"
                   dangerouslySetInnerHTML={{ __html: orderMeta.barcodeSvg }}
                 />
-                <div className="font-mono font-bold text-[10px] tracking-wider leading-none mt-0.5">
+                <div className="font-mono font-bold text-[10px] tracking-wider leading-none mt-0.5 text-center">
                   {orderMeta.scanCode}{' '}
                   <span className="text-[9px] text-slate-600">({orderMeta.orderNumber})</span>
                 </div>
               </div>
             </div>
 
-            <div className="text-right flex-1 min-w-0" dir="rtl">
-              <div className="font-black text-lg text-black font-arabic leading-tight">
+            <div className="text-center sm:text-right print:text-right flex-1 min-w-0" dir="rtl">
+              <div className="font-black text-base sm:text-lg text-black font-arabic leading-tight">
                 {labInfo.nameAr}
               </div>
               <div className="text-xs font-bold text-slate-700 mt-0.5">
-                أمر شغل (Job Order) — كود المريض: <span className="font-mono">{orderMeta.patientCode}</span>
+                أمر شغل <bdi dir="ltr">(Job Order)</bdi> — كود المريض:{' '}
+                <span className="font-mono">{orderMeta.patientCode}</span>
               </div>
             </div>
           </div>
 
-          {/* RealLab Boxed Demographics & Financials Grid */}
-          <div className="grid grid-cols-12 gap-x-3 gap-y-1.5 text-[11px] mt-1 mb-3">
+          {/* RealLab Boxed Demographics & Financials Grid (responsive stack on phones, exact 12-col on print/desktop) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 print:grid-cols-12 gap-x-3 gap-y-2 sm:gap-y-1.5 text-[11px] mt-2 sm:mt-1 mb-3">
             {/* Row 1 */}
-            <div className="col-span-5 flex items-center gap-2">
+            <div className="md:col-span-5 print:col-span-5 flex items-center gap-2 min-w-0">
               <span className="font-bold w-[72px] shrink-0">Pat. Name</span>
               <div
                 dir="rtl"
-                className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-arabic truncate"
+                className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-arabic truncate"
               >
                 {orderMeta.patientDisplayName}
               </div>
             </div>
-            <div className="col-span-4 flex items-center gap-2">
-              <span className="font-bold w-[58px] shrink-0">Age / Sex</span>
-              <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold">
+            <div className="md:col-span-4 print:col-span-4 flex items-center gap-2 min-w-0">
+              <span className="font-bold w-[72px] md:w-[58px] print:w-[58px] shrink-0">Age / Sex</span>
+              <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold truncate">
                 {orderMeta.ageGenderStr}
               </div>
             </div>
-            <div className="col-span-3 flex items-center gap-2">
-              <span className="font-bold w-[62px] shrink-0">Telephone</span>
-              <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-mono min-h-[22px]">
+            <div className="md:col-span-3 print:col-span-3 flex items-center gap-2 min-w-0">
+              <span className="font-bold w-[72px] md:w-[62px] print:w-[62px] shrink-0">Telephone</span>
+              <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-mono min-h-[24px] sm:min-h-[22px] truncate">
                 {orderMeta.phone}
               </div>
             </div>
 
             {/* Row 2 */}
-            <div className="col-span-5 flex items-center gap-2">
+            <div className="md:col-span-5 print:col-span-5 flex items-center gap-2 min-w-0">
               <span className="font-bold w-[72px] shrink-0">Department</span>
               <div
                 dir="rtl"
-                className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-arabic truncate"
+                className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-arabic truncate"
               >
                 {orderMeta.department || orderMeta.referredBy}
               </div>
             </div>
-            <div className="col-span-4 flex items-center gap-2">
-              <span className="font-bold w-[58px] shrink-0">Date</span>
-              <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold">
+            <div className="md:col-span-4 print:col-span-4 flex items-center gap-2 min-w-0">
+              <span className="font-bold w-[72px] md:w-[58px] print:w-[58px] shrink-0">Date</span>
+              <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold truncate">
                 {orderMeta.dateStr}
               </div>
             </div>
-            <div className="col-span-3 flex items-center gap-2">
-              <span className="font-bold w-[62px] shrink-0">Time</span>
-              <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold">
+            <div className="md:col-span-3 print:col-span-3 flex items-center gap-2 min-w-0">
+              <span className="font-bold w-[72px] md:w-[62px] print:w-[62px] shrink-0">Time</span>
+              <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold truncate">
                 {orderMeta.timeStr}
               </div>
             </div>
@@ -321,28 +322,28 @@ export default function OrderSheetPrintClient({
             {/* Row 3 */}
             {orderMeta.enablePricing ? (
               <>
-                <div className="col-span-5 flex items-center gap-2">
+                <div className="md:col-span-5 print:col-span-5 flex items-center gap-2 min-w-0">
                   <span className="font-bold w-[72px] shrink-0">Total</span>
-                  <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-mono">
+                  <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-mono">
                     {orderMeta.totalAmount}
                   </div>
                 </div>
-                <div className="col-span-4 flex items-center gap-2">
-                  <span className="font-bold w-[58px] shrink-0">Paid</span>
-                  <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-mono">
+                <div className="md:col-span-4 print:col-span-4 flex items-center gap-2 min-w-0">
+                  <span className="font-bold w-[72px] md:w-[58px] print:w-[58px] shrink-0">Paid</span>
+                  <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-mono">
                     {orderMeta.paidAmount}
                   </div>
                 </div>
-                <div className="col-span-3 flex items-center gap-2">
-                  <span className="font-bold w-[62px] shrink-0">Charge</span>
-                  <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-mono">
+                <div className="md:col-span-3 print:col-span-3 flex items-center gap-2 min-w-0">
+                  <span className="font-bold w-[72px] md:w-[62px] print:w-[62px] shrink-0">Charge</span>
+                  <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-mono">
                     {orderMeta.chargeAmount}
                   </div>
                 </div>
                 {orderMeta.insuranceNumber && (
-                  <div className="col-span-12 flex items-center gap-2">
+                  <div className="sm:col-span-2 md:col-span-12 print:col-span-12 flex items-center gap-2 min-w-0">
                     <span className="font-bold w-[72px] shrink-0 font-arabic">الرقم التأميني</span>
-                    <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-mono">
+                    <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-mono">
                       {orderMeta.insuranceNumber}
                     </div>
                   </div>
@@ -350,15 +351,15 @@ export default function OrderSheetPrintClient({
               </>
             ) : (
               <>
-                <div className="col-span-5 flex items-center gap-2">
+                <div className="md:col-span-5 print:col-span-5 flex items-center gap-2 min-w-0">
                   <span className="font-bold w-[72px] shrink-0 font-arabic">الرقم التأميني</span>
-                  <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-mono">
+                  <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-mono">
                     {orderMeta.insuranceNumber || '—'}
                   </div>
                 </div>
-                <div className="col-span-7 flex items-center gap-2">
-                  <span className="font-bold w-[58px] shrink-0">Order No.</span>
-                  <div className="flex-1 border border-slate-300 bg-slate-50/40 px-2 py-0.5 text-center font-bold font-mono">
+                <div className="md:col-span-7 print:col-span-7 flex items-center gap-2 min-w-0">
+                  <span className="font-bold w-[72px] md:w-[58px] print:w-[58px] shrink-0">Order No.</span>
+                  <div className="flex-1 min-w-0 border border-slate-300 bg-slate-50/40 px-2 py-1 sm:py-0.5 text-center font-bold font-mono truncate">
                     {orderMeta.orderNumber}
                   </div>
                 </div>
@@ -367,7 +368,8 @@ export default function OrderSheetPrintClient({
           </div>
 
           {/* Tests Table (clean wide Result column for manual entry) */}
-          <table className="w-full border-collapse text-[11px]">
+          <div className="overflow-x-auto print:overflow-visible">
+          <table className="w-full min-w-[300px] border-collapse text-[11px]">
             <thead>
               <tr className="bg-slate-200/90 border-y border-slate-500 text-black font-bold">
                 <th className="py-1.5 px-2.5 text-left w-[36%] border-r border-dashed border-slate-400">
@@ -393,9 +395,10 @@ export default function OrderSheetPrintClient({
               ))}
             </tbody>
           </table>
+          </div>
 
           {/* Signature Footer */}
-          <div className="flex items-center justify-between pt-5 px-8 text-xs font-bold text-black" dir="rtl">
+          <div className="flex items-center justify-between pt-5 px-4 sm:px-8 print:px-8 text-xs font-bold text-black" dir="rtl">
             <span>مسئول العينات</span>
             <span>موظف الاستقبال</span>
           </div>
@@ -412,18 +415,18 @@ export default function OrderSheetPrintClient({
         >
           {/* Envelope Header */}
           {showEnvHeaderFooter ? (
-            <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-3 mb-5">
-              <div className="text-left min-w-0">
+            <div className="flex flex-col-reverse sm:flex-row print:flex-row items-stretch sm:items-center print:items-center justify-between gap-3 sm:gap-4 border-b-2 border-black pb-3 mb-5">
+              <div className="text-center sm:text-left print:text-left min-w-0">
                 <div className="text-xs font-bold text-slate-600">Clinical Laboratory</div>
-                <div className="text-lg font-black text-black leading-tight uppercase">
+                <div className="text-base sm:text-lg font-black text-black leading-tight uppercase">
                   {labInfo.nameEn}
                 </div>
                 <div className="text-[11px] font-semibold text-slate-600">
                   For Medical Clinical Laboratory
                 </div>
               </div>
-              <div className="text-right min-w-0" dir="rtl">
-                <div className="text-xl font-black text-black font-arabic leading-tight">
+              <div className="text-center sm:text-right print:text-right min-w-0" dir="rtl">
+                <div className="text-lg sm:text-xl font-black text-black font-arabic leading-tight">
                   {labInfo.nameAr}
                 </div>
                 {labInfo.director && (
@@ -436,11 +439,11 @@ export default function OrderSheetPrintClient({
           )}
 
           {/* Envelope Center Data */}
-          <div className="grid grid-cols-12 items-center gap-4 py-3">
+          <div className="grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 items-center gap-4 py-3">
             {/* Left Side: Barcode & Date */}
-            <div className="col-span-5 space-y-3">
+            <div className="sm:col-span-5 print:col-span-5 space-y-3">
               {showEnvBarcode && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center sm:justify-start print:justify-start gap-2">
                   <div className="w-[155px] flex flex-col items-center">
                     <div
                       className="w-full h-[36px] overflow-hidden"
@@ -450,26 +453,26 @@ export default function OrderSheetPrintClient({
                       {orderMeta.scanCode}
                     </div>
                   </div>
-                  <span className="font-arabic font-bold text-xs">: الكود</span>
+                  <span className="font-arabic font-bold text-xs shrink-0"><bdi dir="rtl">الكود:</bdi></span>
                 </div>
               )}
 
               {showEnvDate && (
-                <div className="flex items-center gap-2 text-xs font-bold">
-                  <span className="font-mono">
+                <div className="flex items-center justify-center sm:justify-start print:justify-start gap-2 text-xs font-bold">
+                  <span className="font-mono whitespace-nowrap">
                     {orderMeta.dateStr} {orderMeta.timeStr}
                   </span>
-                  <span className="font-arabic">: التاريخ</span>
+                  <span className="font-arabic shrink-0"><bdi dir="rtl">التاريخ:</bdi></span>
                 </div>
               )}
             </div>
 
             {/* Right Side: Patient Arabic Name & Referral */}
-            <div className="col-span-7 text-right space-y-3" dir="rtl">
+            <div className="sm:col-span-7 print:col-span-7 text-right space-y-3 border-t sm:border-t-0 print:border-t-0 pt-3 sm:pt-0 print:pt-0 border-slate-200" dir="rtl">
               {showEnvName && (
                 <div className="text-sm font-bold flex items-baseline gap-2">
-                  <span className="font-arabic text-slate-700 w-24 shrink-0">الاسم :</span>
-                  <span className="font-arabic text-base font-black text-black">
+                  <span className="font-arabic text-slate-700 w-16 sm:w-24 print:w-24 shrink-0">الاسم :</span>
+                  <span className="font-arabic text-base font-black text-black leading-snug">
                     {orderMeta.patientArabicTitleName}
                   </span>
                 </div>
@@ -477,7 +480,7 @@ export default function OrderSheetPrintClient({
 
               {showEnvReferral && (
                 <div className="text-sm font-bold flex items-baseline gap-2">
-                  <span className="font-arabic text-slate-700 w-24 shrink-0">القسم :</span>
+                  <span className="font-arabic text-slate-700 w-16 sm:w-24 print:w-24 shrink-0">القسم :</span>
                   <span className="font-arabic text-sm font-bold text-black">
                     {orderMeta.department || orderMeta.referredBy}
                   </span>

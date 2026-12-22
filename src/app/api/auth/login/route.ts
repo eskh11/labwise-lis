@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { AuthSession, UserRole, buildSessionCookie } from '@/lib/auth';
+import { verifyLicense } from '@/lib/license';
 import { hashPassword, needsPasswordRehash, verifyPassword } from '@/lib/password';
 
 const MAX_FAILED_ATTEMPTS = 10;
@@ -66,6 +67,19 @@ function recordFailedAttempt(key: string, now: number): void {
 
 export async function POST(request: Request) {
   try {
+    const license = verifyLicense();
+    if (!license.valid) {
+      return NextResponse.json(
+        {
+          error: `${license.message} — Machine ID: ${license.machineId}`,
+          code: 'LICENSE_INVALID',
+          reason: license.reason,
+          machineId: license.machineId,
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const rawUsername = typeof body?.username === 'string' ? body.username.toLowerCase().trim() : '';
     const password = typeof body?.password === 'string' ? body.password : '';

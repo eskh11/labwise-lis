@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Microscope, Sparkles } from 'lucide-react';
+import { Microscope, Pencil, Sparkles } from 'lucide-react';
 import { selectMatchingReferenceRange } from '@/lib/referenceRangeHelper';
 import { computeRealLabCbcComment } from '@/lib/cbcAutoComment';
 
@@ -24,6 +24,7 @@ interface RealLabCbcFormProps {
   isPrintSelected?: boolean;
   onToggleVerified?: () => void;
   onTogglePrintSelected?: () => void;
+  onEditReferenceRange?: (test: any) => void;
 }
 
 export default function RealLabCbcForm({
@@ -39,6 +40,7 @@ export default function RealLabCbcForm({
   isPrintSelected,
   onToggleVerified,
   onTogglePrintSelected,
+  onEditReferenceRange,
 }: RealLabCbcFormProps) {
   const testByCode = useMemo(() => {
     const m = new Map<string, any>();
@@ -119,8 +121,27 @@ export default function RealLabCbcForm({
           {t.unit || '—'}
         </div>
         <div className="col-span-1 text-center">{flagBadge(flag)}</div>
-        <div className="col-span-3 text-[11px] font-mono text-slate-600 truncate">
-          {range?.displayText || '—'}
+        <div
+          className="col-span-3 flex items-center"
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            onEditReferenceRange?.(t);
+          }}
+        >
+          <button
+            type="button"
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              onEditReferenceRange?.(t);
+            }}
+            title="دبل كليك لتعديل المدى الطبيعي (Reference Range)"
+            className="group w-full inline-flex items-center justify-between gap-1 text-[11px] font-mono text-[#334155] hover:text-[#2953E8] bg-[#F6F8FC] hover:bg-[#EEF2FF] border border-[#E6EAF5] hover:border-[#2953E8]/40 px-2.5 py-1 rounded-xl transition-colors cursor-pointer select-none min-w-0"
+          >
+            <span className="truncate">{range?.displayText || '—'}</span>
+            {onEditReferenceRange && (
+              <Pencil className="w-2.5 h-2.5 opacity-0 group-hover:opacity-75 shrink-0" />
+            )}
+          </button>
         </div>
       </div>
     );

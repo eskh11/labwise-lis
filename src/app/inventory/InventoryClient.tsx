@@ -236,7 +236,10 @@ export default function InventoryClient({ initialItems }: Props) {
           }}
           className="ds-card-interactive cursor-pointer p-4"
         >
-          <div className="text-xs font-semibold text-slate-500 uppercase">Total Items (الأصناف)</div>
+          <div className="text-xs font-semibold text-slate-500">
+            <span className="uppercase block sm:inline">Total Items</span>{' '}
+            <span className="font-arabic text-slate-400 font-medium block sm:inline"><bdi dir="rtl">(الأصناف)</bdi></span>
+          </div>
           <div className="mt-2 text-2xl font-bold text-slate-900">{totalItemsCount}</div>
           <div className="text-xs text-slate-400 mt-1">Reagents & Supplies</div>
         </div>
@@ -249,7 +252,10 @@ export default function InventoryClient({ initialItems }: Props) {
               : 'ds-card-interactive'
           }`}
         >
-          <div className="text-xs font-semibold text-slate-700 uppercase">Low Stock (نواقص)</div>
+          <div className="text-xs font-semibold text-slate-700">
+            <span className="uppercase block sm:inline">Low Stock</span>{' '}
+            <span className="font-arabic text-slate-500 font-medium block sm:inline"><bdi dir="rtl">(نواقص)</bdi></span>
+          </div>
           <div className="mt-2 text-2xl font-bold text-blue-700">{lowStockCount}</div>
           <div className="text-xs text-slate-500 mt-1">Below minimum threshold</div>
         </div>
@@ -262,7 +268,10 @@ export default function InventoryClient({ initialItems }: Props) {
               : 'ds-card-interactive'
           }`}
         >
-          <div className="text-xs font-semibold text-slate-700 uppercase">Expiring &lt;30d (قرب انتهاء)</div>
+          <div className="text-xs font-semibold text-slate-700">
+            <span className="uppercase block sm:inline">Expiring &lt;30d</span>{' '}
+            <span className="font-arabic text-slate-500 font-medium block sm:inline"><bdi dir="rtl">(قرب انتهاء)</bdi></span>
+          </div>
           <div className="mt-2 text-2xl font-bold text-slate-900">{expiringCount}</div>
           <div className="text-xs text-slate-500 mt-1">Requires rotation/usage</div>
         </div>
@@ -275,13 +284,19 @@ export default function InventoryClient({ initialItems }: Props) {
               : 'ds-card-interactive hover:border-rose-300'
           }`}
         >
-          <div className="text-xs font-semibold text-rose-700 uppercase">Expired (منتهي الصلاحية)</div>
+          <div className="text-xs font-semibold text-rose-700">
+            <span className="uppercase block sm:inline">Expired</span>{' '}
+            <span className="font-arabic text-rose-500 font-medium block sm:inline"><bdi dir="rtl">(منتهي الصلاحية)</bdi></span>
+          </div>
           <div className="mt-2 text-2xl font-bold text-rose-600">{expiredCount}</div>
           <div className="text-xs text-rose-600/80 mt-1">Must be discarded</div>
         </div>
 
-        <div className="ds-card-interactive p-4">
-          <div className="text-xs font-semibold text-blue-600 uppercase">Inventory Value (القيمة)</div>
+        <div className="ds-card-interactive p-4 col-span-2 sm:col-span-1">
+          <div className="text-xs font-semibold text-blue-600">
+            <span className="uppercase">Inventory Value</span>{' '}
+            <span className="font-arabic text-blue-500 font-medium"><bdi dir="rtl">(القيمة)</bdi></span>
+          </div>
           <div className="mt-2 text-2xl font-bold text-blue-700">
             {totalValuation.toLocaleString()} <span className="text-sm font-normal">EGP</span>
           </div>
@@ -846,9 +861,9 @@ export default function InventoryClient({ initialItems }: Props) {
                   {selectedItem.transactions.map((tx) => (
                     <div
                       key={tx.id}
-                      className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs"
                     >
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-semibold uppercase px-1.5 py-0.5 rounded text-[10px] whitespace-nowrap shrink-0 ${

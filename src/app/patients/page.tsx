@@ -643,6 +643,7 @@ export default function PatientsPage() {
         {/* Department Filter */}
         <div className="w-full md:w-64 shrink-0">
           <select
+            dir="rtl"
             value={selectedDeptFilter}
             onChange={(e) => {
               setSelectedDeptFilter(e.target.value);
@@ -650,10 +651,10 @@ export default function PatientsPage() {
             }}
             className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm bg-white text-slate-800 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 shadow-xs"
           >
-            <option value="">جميع الأقسام والعيادات (All Departments)</option>
+            <option value="">جميع الأقسام والعيادات</option>
             {departments.map((dept) => (
               <option key={dept.id} value={dept.nameAr || dept.name}>
-                {dept.nameAr ? `${dept.nameAr} (${dept.name})` : dept.name}
+                {dept.nameAr ? `${dept.nameAr} — ${dept.name}` : dept.name}
               </option>
             ))}
           </select>
@@ -700,7 +701,7 @@ export default function PatientsPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/patients/${p.id}`}
-                        className="font-extrabold text-slate-900 hover:text-blue-600 text-base block leading-tight truncate"
+                        className="font-extrabold text-slate-900 hover:text-blue-600 text-base min-h-[36px] inline-flex items-center leading-tight max-w-full truncate"
                       >
                         {p.nameAr || p.name}
                       </Link>

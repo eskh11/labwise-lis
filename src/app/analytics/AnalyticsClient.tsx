@@ -147,50 +147,62 @@ export default function AnalyticsClient({
       </div>
 
       {/* Top Level KPI Cards */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <StaggerGrid className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <StaggerItem>
           <div className="ds-card-interactive h-full p-4 sm:p-5 min-w-0">
-            <div className="text-xs font-semibold text-slate-500 uppercase">Total Orders (الطلبات)</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-500">
+              <span className="uppercase">Total Orders</span>{' '}
+              <bdi dir="rtl" className="font-arabic text-slate-400 font-medium block sm:inline">(الطلبات)</bdi>
+            </div>
             <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900">{totalOrders}</div>
-            <div className="text-xs text-emerald-600 font-semibold mt-1 flex flex-wrap items-center gap-1">
+            <div className="text-[11px] sm:text-xs text-emerald-600 font-semibold mt-1 flex flex-wrap items-center gap-1">
               <span className="whitespace-nowrap">● {completedCount} Completed</span>
-              <span className="text-slate-300">|</span>
+              <span className="text-slate-300 hidden sm:inline">|</span>
               <span className="text-blue-600 whitespace-nowrap">● {inProgressCount} Active</span>
             </div>
           </div>
         </StaggerItem>
 
         <StaggerItem>
-          <div className="ds-card-interactive h-full p-5 min-w-0">
-            <div className="text-xs font-semibold text-blue-600 uppercase">Total Invoiced (إجمالي الإيراد)</div>
-            <div className="mt-2 text-3xl font-black text-slate-900">
-              {totalRevenue.toLocaleString()} <span className="text-sm font-semibold text-slate-500">EGP</span>
+          <div className="ds-card-interactive h-full p-4 sm:p-5 min-w-0">
+            <div className="text-[11px] sm:text-xs font-semibold text-blue-600">
+              <span className="uppercase">Total Invoiced</span>{' '}
+              <bdi dir="rtl" className="font-arabic opacity-80 font-medium block sm:inline">(إجمالي الإيراد)</bdi>
             </div>
-            <div className="text-xs text-slate-500 mt-1">
-              Avg per order: <strong>{avgOrderValue} EGP</strong>
+            <div className="mt-2 text-xl sm:text-3xl font-black text-slate-900 leading-tight">
+              {totalRevenue.toLocaleString()} <span className="text-xs sm:text-sm font-semibold text-slate-500">EGP</span>
             </div>
-          </div>
-        </StaggerItem>
-
-        <StaggerItem>
-          <div className="ds-card-interactive h-full p-5 min-w-0">
-            <div className="text-xs font-semibold text-emerald-700 uppercase">Cash Collected (المحصل)</div>
-            <div className="mt-2 text-3xl font-black text-emerald-700">
-              {totalCollected.toLocaleString()} <span className="text-sm font-semibold">EGP</span>
-            </div>
-            <div className="text-xs text-emerald-600 font-medium mt-1">
-              Collection Rate: <strong>{collectionRate}%</strong>
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
+              Avg: <strong>{avgOrderValue} EGP</strong>
             </div>
           </div>
         </StaggerItem>
 
         <StaggerItem>
-          <div className="ds-card-interactive h-full p-5 min-w-0">
-            <div className="text-xs font-semibold text-slate-600 uppercase">Pending Balance (المتبقي)</div>
-            <div className="mt-2 text-3xl font-black text-slate-900">
-              {totalPending.toLocaleString()} <span className="text-sm font-semibold text-slate-500">EGP</span>
+          <div className="ds-card-interactive h-full p-4 sm:p-5 min-w-0">
+            <div className="text-[11px] sm:text-xs font-semibold text-emerald-700">
+              <span className="uppercase">Cash Collected</span>{' '}
+              <bdi dir="rtl" className="font-arabic opacity-80 font-medium block sm:inline">(المحصل)</bdi>
             </div>
-            <div className="text-xs text-slate-500 mt-1">Unsettled receivables</div>
+            <div className="mt-2 text-xl sm:text-3xl font-black text-emerald-700 leading-tight">
+              {totalCollected.toLocaleString()} <span className="text-xs sm:text-sm font-semibold">EGP</span>
+            </div>
+            <div className="text-[11px] sm:text-xs text-emerald-600 font-medium mt-1">
+              Rate: <strong>{collectionRate}%</strong>
+            </div>
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="ds-card-interactive h-full p-4 sm:p-5 min-w-0">
+            <div className="text-[11px] sm:text-xs font-semibold text-slate-600">
+              <span className="uppercase">Pending</span>{' '}
+              <bdi dir="rtl" className="font-arabic text-slate-400 font-medium block sm:inline">(المتبقي)</bdi>
+            </div>
+            <div className="mt-2 text-xl sm:text-3xl font-black text-slate-900 leading-tight">
+              {totalPending.toLocaleString()} <span className="text-xs sm:text-sm font-semibold text-slate-500">EGP</span>
+            </div>
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-1">Unsettled</div>
           </div>
         </StaggerItem>
       </StaggerGrid>

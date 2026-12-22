@@ -6,8 +6,9 @@
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "dev:https": "node scripts/https-proxy.js",
     "build": "next build",
-    "start": "next start -H 0.0.0.0 -p 3000",
+    "start": "node scripts/check-license.js && next start -H 0.0.0.0 -p 3000",
     "start:https": "node scripts/start-secure-server.js",
+    "license:check": "node scripts/check-license.js",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "db:seed:all": "node prisma/bootstrap-seed.js"

@@ -7,10 +7,12 @@ build/
 tsconfig.tsbuildinfo
 next-env.d.ts
 
-# Local environment secrets
+# Local environment secrets & hardware license files
 .env
 .env*.local
 !.env.example
+license.lic
+*.pem
 
 # SQLite databases & local hospital patient data (NEVER commit PHI)
 prisma/*.db

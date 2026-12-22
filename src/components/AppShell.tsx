@@ -29,8 +29,8 @@ export default function AppShell({
     return () => window.removeEventListener('labwise:close-mobile-nav', closeNav);
   }, []);
 
-  // If on login page, render full screen without app shell
-  if (pathname === '/login') {
+  // If on login or license-required page, render full screen without app shell
+  if (pathname === '/login' || pathname === '/license-required') {
     return (
       <MotionConfig transition={springSmooth} reducedMotion="user">
         <motion.div
@@ -76,7 +76,8 @@ export default function AppShell({
             isMobileMenuOpen={mobileNavOpen}
             onMobileMenuToggle={() => setMobileNavOpen((prev) => !prev)}
           />
-          <main
+          <motion.main
+            layoutScroll
             className={`flex-1 print:overflow-visible print:p-0 print:m-0 ${
               isWorkstationRoute
                 ? 'overflow-y-auto lg:overflow-hidden flex flex-col px-3 sm:px-5 lg:px-6 pb-24 lg:pb-4 pt-2'
@@ -94,7 +95,7 @@ export default function AppShell({
             >
               {children}
             </motion.div>
-          </main>
+          </motion.main>
         </div>
 
         {/* Dedicated Phone Bottom Dock */}

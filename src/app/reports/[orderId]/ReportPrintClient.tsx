@@ -33,6 +33,9 @@ interface Props {
   patientName?: string;
   initialPrintState?: PrintState;
   paperSize?: ReportPaperSize;
+  hideBackButton?: boolean;
+  hideStatusButton?: boolean;
+  onPrintStateChange?: (next: PrintState) => void;
 }
 
 export default function ReportPrintClient({
@@ -41,6 +44,9 @@ export default function ReportPrintClient({
   patientName = 'Patient',
   initialPrintState,
   paperSize = 'A4',
+  hideBackButton = false,
+  hideStatusButton = false,
+  onPrintStateChange,
 }: Props) {
   const router = useRouter();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -56,6 +62,17 @@ export default function ReportPrintClient({
   );
   const lastTriggeredPrintRef = useRef<number>(0);
 
+  useEffect(() => {
+    if (initialPrintState) {
+      setPrintState(initialPrintState);
+    }
+  }, [initialPrintState]);
+
+  const applyPrintState = (next: PrintState) => {
+    setPrintState(next);
+    onPrintStateChange?.(next);
+  };
+
   const recordAutoPrinted = async (source: 'print' | 'pdf') => {
     if (!orderId) return;
     if (
@@ -65,14 +82,15 @@ export default function ReportPrintClient({
       return;
     }
 
-    setPrintState((prev) => ({
-      ...prev,
+    const optimistic: PrintState = {
+      ...printState,
       isPrinted: true,
       reportPrintedAt: new Date().toISOString(),
-      reportPrintCount: Math.max(1, prev.reportPrintCount + (source === 'print' ? 1 : 0)),
+      reportPrintCount: Math.max(1, printState.reportPrintCount + (source === 'print' ? 1 : 0)),
       unprintedCount: 0,
-      printedResultsCount: prev.totalEnteredCount,
-    }));
+      printedResultsCount: printState.totalEnteredCount,
+    };
+    applyPrintState(optimistic);
 
     try {
       const res = await fetch(
@@ -86,7 +104,7 @@ export default function ReportPrintClient({
       if (res.ok) {
         const data = await res.json();
         if (data?.order) {
-          setPrintState({
+          applyPrintState({
             isPrinted: Boolean(data.order.isPrinted),
             reportPrintedAt: data.order.reportPrintedAt,
             reportPrintCount: data.order.reportPrintCount ?? 0,
@@ -162,7 +180,7 @@ export default function ReportPrintClient({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {orderId && (
+      {orderId && !hideStatusButton && (
         <ReportPrintStatusButton
           orderId={orderId}
           isPrinted={printState.isPrinted}
@@ -171,7 +189,7 @@ export default function ReportPrintClient({
           unprintedCount={printState.unprintedCount}
           totalEnteredCount={printState.totalEnteredCount}
           onStatusChanged={(updatedOrder) => {
-            setPrintState({
+            applyPrintState({
               isPrinted: Boolean(updatedOrder.isPrinted),
               reportPrintedAt: updatedOrder.reportPrintedAt,
               reportPrintCount: updatedOrder.reportPrintCount ?? 0,
@@ -184,6 +202,7 @@ export default function ReportPrintClient({
         />
       )}
 
+      {!hideBackButton && (
       <motion.button
         type="button"
         onClick={() => {
@@ -219,6 +238,7 @@ export default function ReportPrintClient({
         <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
         <span>رجوع</span>
       </motion.button>
+      )}
 
       <motion.button
         type="button"

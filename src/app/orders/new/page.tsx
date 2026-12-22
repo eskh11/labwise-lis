@@ -835,7 +835,7 @@ function NewOrderForm() {
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.14 }}
                 onClick={() => handleBarcodeScan()}
-                className="px-3.5 py-1.5 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shrink-0 shadow-brand-blue cursor-pointer"
+                className="min-h-[38px] sm:min-h-[32px] px-4 py-1.5 brand-blue-pill hover:brightness-105 text-white font-bold text-xs rounded-pill shrink-0 shadow-brand-blue cursor-pointer"
               >
                 بحث
               </motion.button>
@@ -860,7 +860,7 @@ function NewOrderForm() {
                           key={tab.key}
                           type="button"
                           onClick={() => setPatientFilter(tab.key)}
-                          className={`relative px-2.5 py-0.5 rounded-pill transition-colors cursor-pointer ${
+                          className={`relative min-h-[36px] sm:min-h-[24px] px-3 sm:px-2.5 py-1 sm:py-0.5 rounded-pill transition-colors cursor-pointer ${
                             active ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
@@ -912,10 +912,10 @@ function NewOrderForm() {
             {selectedPatient ? (
               <div className="space-y-1.5">
                 {/* Patient Arabic Name, English Subtitle, Code, Blood Group, and Edit Button */}
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base lg:text-lg font-black text-slate-900 leading-tight truncate">
+                      <h2 className="text-base lg:text-lg font-black text-slate-900 leading-tight">
                         {selectedPatient.nameAr || selectedPatient.name}
                       </h2>
                       <span className="font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full text-xs shadow-2xs">
@@ -940,7 +940,7 @@ function NewOrderForm() {
                     whileTap={{ scale: 0.98 }}
                     transition={{ duration: 0.14 }}
                     onClick={openEditModal}
-                    className="flex items-center gap-1 text-xs bg-white hover:bg-slate-50 text-blue-700 border border-slate-200 px-3 py-1 rounded-pill font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+                    className="self-start sm:self-auto flex items-center gap-1 text-xs min-h-[36px] sm:min-h-[30px] bg-white hover:bg-slate-50 text-blue-700 border border-slate-200 px-3 py-1 rounded-pill font-bold shadow-xs transition-colors shrink-0 cursor-pointer whitespace-nowrap"
                     title="تعديل بيانات المريض بالكامل (الاسم، السن، القسم، الرقم التأميني...)"
                   >
                     <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
@@ -1002,7 +1002,7 @@ function NewOrderForm() {
               <motion.div whileTap={{ scale: 0.98 }} transition={{ duration: 0.14 }} className="flex-1">
                 <Link
                   href="/patients"
-                  className="w-full text-xs text-white brand-blue-pill hover:brightness-105 px-3 py-1.5 rounded-pill font-bold shadow-brand-blue flex items-center justify-center gap-1"
+                  className="w-full min-h-[40px] sm:min-h-[32px] text-xs text-white brand-blue-pill hover:brightness-105 px-3 py-1.5 rounded-pill font-bold shadow-brand-blue flex items-center justify-center gap-1"
                 >
                   <span>+</span> تسجيل مريض جديد
                 </Link>
@@ -1037,7 +1037,7 @@ function NewOrderForm() {
                         key={item.key}
                         type="button"
                         onClick={() => setPriority(item.key)}
-                        className={`relative py-1 font-bold rounded-pill transition-colors text-center cursor-pointer ${
+                        className={`relative min-h-[38px] sm:min-h-[28px] py-1.5 sm:py-1 font-bold rounded-pill transition-colors text-center cursor-pointer ${
                           active
                             ? 'text-white'
                             : 'text-slate-600 hover:text-slate-900'
@@ -1335,7 +1335,8 @@ function NewOrderForm() {
                 <input
                   ref={testSearchInputRef}
                   type="text"
-                  placeholder="ابحث عن اسم أو كود التحليل... (مثل: ALT, Creat, CBC, PT, HCV)"
+                  dir="rtl"
+                  placeholder="ابحث باسم أو كود التحليل (ALT, CBC...)"
                   value={testSearchQuery}
                   onChange={(e) => setTestSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -1351,7 +1352,7 @@ function NewOrderForm() {
                       }
                     }
                   }}
-                  className="w-full pl-3 pr-8 py-2 text-xs font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white text-slate-900 placeholder-slate-400 shadow-2xs"
+                  className="w-full min-h-[42px] sm:min-h-[36px] pl-3 pr-9 py-2 text-base sm:text-xs font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 bg-white text-slate-900 placeholder-slate-400 shadow-2xs"
                 />
                 <Search className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-slate-400 pointer-events-none" strokeWidth={2} />
               </div>
@@ -1546,15 +1547,15 @@ function NewOrderForm() {
                 transition={{ duration: 0.22, ease: easeApple }}
                 className="space-y-3"
               >
-                <div className="bg-slate-50/90 p-3 rounded-2xl border border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-1 min-w-0 sm:min-w-[240px]">
-                    <Lightbulb className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={2} />
-                    <span>
+                <div className="bg-slate-50/90 p-3 rounded-2xl border border-slate-200/80 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5" dir="rtl">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" strokeWidth={2} />
+                    <span className="leading-relaxed">
                       باقات مخصصة لأقسام المستشفى (الأورام، الطوارئ، السكر...) — عند الضغط على الباقة تنزل تحاليلها مفردة في السلة بالترتيب، ويمكنك حذف أي تحليل منفرد بعد ذلك أو تعديل الباقة.
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-bold bg-white text-slate-700 px-2.5 py-0.5 rounded-pill border border-slate-200">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                    <span className="font-bold bg-white text-slate-700 px-2.5 py-1 rounded-pill border border-slate-200 whitespace-nowrap">
                       {filteredCustomPanels.length} باقة
                     </span>
                     <motion.button
@@ -1562,7 +1563,7 @@ function NewOrderForm() {
                       whileTap={{ scale: 0.98 }}
                       transition={{ duration: 0.14 }}
                       onClick={() => setShowNewPanelModal(true)}
-                      className="px-3 py-1 brand-blue-pill hover:brightness-105 text-white font-bold rounded-pill shadow-brand-blue flex items-center gap-1 text-xs cursor-pointer"
+                      className="min-h-[38px] sm:min-h-[32px] px-3.5 py-1.5 brand-blue-pill hover:brightness-105 text-white font-bold rounded-pill shadow-brand-blue flex items-center gap-1 text-xs cursor-pointer whitespace-nowrap"
                     >
                       <span>+</span> إنشاء باقة جديدة
                     </motion.button>

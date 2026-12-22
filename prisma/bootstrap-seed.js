@@ -39,6 +39,10 @@ async function main() {
     where: { code: 'CULT_100' },
     select: { id: true },
   });
+  const realLabMissing40Marker = await prisma.testDefinition.findUnique({
+    where: { code: 'ALB_URINE' },
+    select: { id: true },
+  });
   const antibioticsCount = await prisma.antibioticMaster.count();
   const obourNormalsMarker = await prisma.referenceRange.findFirst({
     where: { testDefinition: { code: 'ALT' }, displayText: 'Normal: Up to 41 U/L' },
@@ -55,6 +59,7 @@ async function main() {
     runScript('prisma/seed_reallab_upgrades.js');
     runScript('prisma/seed-reallab.mjs');
     runScript('prisma/seed_reallab_complete.js');
+    runScript('prisma/seed_reallab_missing_40.js');
     runScript('prisma/seed_obour_normals.js');
   } else {
     console.log('✓ Core users and test catalog already present — skipping core catalog seed.');
@@ -69,6 +74,9 @@ async function main() {
     }
     if (!realLabCompleteMarker) {
       runScript('prisma/seed_reallab_complete.js');
+    }
+    if (!realLabMissing40Marker) {
+      runScript('prisma/seed_reallab_missing_40.js');
     }
     if (!obourNormalsMarker) {
       runScript('prisma/seed_obour_normals.js');

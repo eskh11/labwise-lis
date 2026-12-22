@@ -125,24 +125,24 @@ function RealLabSheetHeader({
 }) {
   return (
     <div dir="ltr" className="mb-3 text-black">
-      <div className="flex items-end justify-between gap-4 pb-1.5 border-b-[2px] border-black">
-        <div className="text-[11px] font-bold space-y-0.5 min-w-[190px]">
+      <div className="flex flex-col-reverse sm:flex-row print:flex-row sm:items-end print:items-end justify-between gap-2 sm:gap-4 pb-1.5 border-b-[2px] border-black">
+        <div className="text-[11px] font-bold space-y-0.5 min-w-0 sm:min-w-[190px] print:min-w-[190px]">
           {leftMetricLabel && leftMetricValue ? (
-            <div className="flex items-center gap-4">
+            <div className="flex items-center justify-between sm:justify-start gap-4">
               <span>{leftMetricLabel}</span>
               <span className="font-mono font-black">{leftMetricValue}</span>
             </div>
           ) : (
             <div className="font-mono text-[11px]">{printedAtStr}</div>
           )}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between sm:justify-start gap-4">
             <span>Printed By</span>
             <span>{printedBy}</span>
           </div>
         </div>
 
-        <div className="text-right font-arabic" dir="rtl">
-          <div className="text-lg sm:text-xl font-black text-black leading-tight">
+        <div className="text-center sm:text-right print:text-right font-arabic" dir="rtl">
+          <div className="text-base sm:text-xl font-black text-black leading-tight">
             {labNameAr}
           </div>
         </div>
@@ -167,8 +167,8 @@ function CompactPatientTable({
   showSignatures?: boolean;
 }) {
   return (
-    <div dir="ltr" className="text-black">
-      <table className="w-full border-collapse text-[11px]">
+    <div dir="ltr" className="text-black overflow-x-auto print:overflow-visible">
+      <table className="w-full min-w-[540px] sm:min-w-0 border-collapse text-[11px]">
         <thead>
           <tr className="border-b-[2px] border-black text-black font-bold italic">
             <th className="py-1 px-1.5 text-center w-[18%]">Patient ID</th>
@@ -556,37 +556,40 @@ export default function WorklistsClient({
       {/* LABWISE STUDIO CONTROLS (Hidden in Print)                         */}
       {/* ================================================================= */}
       <div dir="rtl" className="no-print space-y-4">
-        {/* Hero Header Banner matching Workstation / Patients aesthetic */}
-        <div className="relative overflow-hidden glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-7 border border-slate-200/80 shadow-light-glass flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="absolute -top-20 -left-20 w-60 h-60 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                أوراق العمل وسجلات الأقسام والإحصاء
-              </h1>
-              <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
-                Worklists Hub
-              </span>
+        {/* Vora Hero Header Banner */}
+        <div className="bg-white rounded-[20px] p-5 sm:p-6 border border-[#F0F0F0] shadow-vora-card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="hidden sm:flex w-12 h-12 rounded-[16px] bg-[#EEF2FF] text-[#2953E8] items-center justify-center shrink-0">
+              <ClipboardList className="w-6 h-6" strokeWidth={2} />
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium">
-              طباعة أوراق عمل المرضى اليومية، كشوفات التحاليل المحددة، سجلات الأقسام (Hormones / Chemistry / Hematology)، وإحصاء العينات
-            </p>
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-extrabold text-[#0F0F0F] tracking-tight font-arabic">
+                  أوراق العمل وسجلات الأقسام والإحصاء
+                </h1>
+                <span className="bg-[#EEF2FF] text-[#2953E8] text-[11px] px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+                  Worklists Hub
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#858585] font-medium font-arabic">
+                طباعة أوراق عمل المرضى اليومية، كشوفات التحاليل المحددة، سجلات الأقسام، وإحصاء العينات
+              </p>
+            </div>
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
             <Link
               href="/workstation"
-              className="min-h-[40px] px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 rounded-pill text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
+              className="min-h-[40px] px-4 py-2 bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] border border-[#EAEAEA] hover:border-[#2953E8]/30 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>← محطة العمل</span>
             </Link>
             <button
               type="button"
               onClick={() => void fetchWorklists()}
-              className="min-h-[40px] px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 rounded-pill text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              className="min-h-[40px] px-4 py-2 bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] border border-[#EAEAEA] hover:border-[#2953E8]/30 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#2953E8] ${loading ? 'animate-spin' : ''}`} />
               <span>تحديث</span>
             </button>
             <motion.button
@@ -594,7 +597,7 @@ export default function WorklistsClient({
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.14 }}
               onClick={() => window.print()}
-              className="ds-btn-primary min-h-[42px] px-5 py-2.5 font-bold text-xs sm:text-sm rounded-pill inline-flex items-center gap-2 cursor-pointer"
+              className="brand-blue-pill min-h-[42px] px-5 py-2.5 font-bold text-xs sm:text-[13px] rounded-full inline-flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة الورقة الحالية</span>
@@ -602,11 +605,12 @@ export default function WorklistsClient({
           </div>
         </div>
 
-        {/* 5 Report Mode Cards (Apple-Glass Pills / Cards) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {tabs.map((t) => {
+        {/* 5 Vora Report Mode Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
+          {tabs.map((t, idx) => {
             const Icon = t.Icon;
             const active = activeTab === t.id;
+            const isLastOdd = idx === tabs.length - 1 && tabs.length % 2 === 1;
             return (
               <motion.button
                 key={t.id}
@@ -614,35 +618,37 @@ export default function WorklistsClient({
                 whileTap={{ scale: 0.985 }}
                 transition={springSmooth}
                 onClick={() => setActiveTab(t.id)}
-                className={`text-right p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                className={`text-right p-3 sm:p-4 rounded-[20px] border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                  isLastOdd ? 'col-span-2 lg:col-span-1' : ''
+                } ${
                   active
-                    ? 'brand-blue-pill border-blue-600 text-white shadow-brand-blue'
-                    : 'ds-card-interactive text-slate-800'
+                    ? 'brand-blue-pill border-[#2953E8] text-white shadow-brand-blue'
+                    : 'bg-white border-[#F0F0F0] hover:border-[#2953E8]/35 shadow-vora-card hover:shadow-minimal-hover text-[#0F0F0F]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 w-full">
                   <span
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                      active ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-600 border border-blue-100'
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-[12px] flex items-center justify-center shrink-0 ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#EEF2FF] text-[#2953E8]'
                     }`}
                   >
                     <Icon className="w-4 h-4" strokeWidth={2} />
                   </span>
                   <span
-                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                    className={`hidden sm:inline text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
                       active
                         ? 'bg-white/15 text-white'
-                        : 'bg-slate-100 text-slate-500 border border-slate-200/70'
+                        : 'bg-[#F4F4F4] text-[#858585]'
                     }`}
                   >
                     {t.badgeEn}
                   </span>
                 </div>
                 <div className="space-y-0.5">
-                  <div className="text-xs font-extrabold leading-snug">{t.titleAr}</div>
+                  <div className="text-[11.5px] sm:text-[13px] font-bold font-arabic leading-snug">{t.titleAr}</div>
                   <div
-                    className={`text-[11px] leading-snug ${
-                      active ? 'text-blue-100' : 'text-slate-500'
+                    className={`hidden sm:block text-[11px] leading-snug ${
+                      active ? 'text-white/80' : 'text-[#858585]'
                     }`}
                   >
                     {t.subtitleAr}
@@ -653,13 +659,13 @@ export default function WorklistsClient({
           })}
         </div>
 
-        {/* Unified Multi-Filter Studio (with overflow-visible so search dropdown never clips) */}
-        <div className="glass-panel !overflow-visible relative z-20 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-light-glass space-y-4">
+        {/* Vora Multi-Filter Studio Card */}
+        <div className="bg-white !overflow-visible relative z-20 p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card space-y-4">
           {/* Top Bar: Filter Title + Quick Date Presets + Counts + Pending Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                <Filter className="w-3.5 h-3.5 text-blue-600" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F0F0F]">
+                <Filter className="w-3.5 h-3.5 text-[#2953E8]" />
                 <span>نطاق التاريخ والوقت والتصفية:</span>
               </span>
 
@@ -674,10 +680,10 @@ export default function WorklistsClient({
                     key={preset.id}
                     type="button"
                     onClick={() => applyDatePreset(preset.id)}
-                    className={`px-2.5 py-1 rounded-pill text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
                       preset.active
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'
+                        ? 'bg-[#EEF2FF] text-[#2953E8] border border-[#2953E8]/25'
+                        : 'bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#656565] hover:text-[#2953E8] border border-[#EAEAEA]'
                     }`}
                   >
                     {preset.label}
@@ -687,24 +693,24 @@ export default function WorklistsClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50/75 hover:bg-blue-100/70 border border-blue-200 rounded-pill text-xs font-bold text-blue-900 cursor-pointer transition-colors">
+              <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#EEF2FF]/70 hover:bg-[#EEF2FF] border border-[#2953E8]/20 rounded-full text-xs font-bold text-[#2953E8] cursor-pointer transition-colors">
                 <input
                   type="checkbox"
                   checked={pendingOnly}
                   onChange={(e) => setPendingOnly(e.target.checked)}
-                  className="accent-blue-600"
+                  className="accent-[#2953E8]"
                 />
                 <span>التي لم تنجز بعد فقط</span>
               </label>
 
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100/90 border border-slate-200/90 rounded-pill text-[11px] font-bold text-slate-700">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#F8F8F8] border border-[#EAEAEA] rounded-full text-[11px] font-bold text-[#656565]">
                 <span>
-                  المرضى: <strong className="font-mono text-slate-900">{orders.length}</strong>
+                  المرضى: <strong className="font-mono text-[#0F0F0F]">{orders.length}</strong>
                 </span>
-                <span className="text-slate-300">|</span>
+                <span className="text-[#DADADA]">|</span>
                 <span>
                   التحاليل:{' '}
-                  <strong className="font-mono text-blue-700">{data?.totalTestCount || 0}</strong>
+                  <strong className="font-mono text-[#2953E8]">{data?.totalTestCount || 0}</strong>
                 </span>
               </div>
             </div>
@@ -713,43 +719,43 @@ export default function WorklistsClient({
           {/* Date, Time, Sequence Filter Inputs */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">من تاريخ</label>
+              <label className="block text-[11px] font-bold text-[#858585] mb-1">من تاريخ</label>
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl font-mono font-semibold text-xs"
+                className="w-full px-3 py-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-xl font-mono font-semibold text-xs focus:outline-none focus:border-[#2953E8]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">إلى تاريخ</label>
+              <label className="block text-[11px] font-bold text-[#858585] mb-1">إلى تاريخ</label>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl font-mono font-semibold text-xs"
+                className="w-full px-3 py-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-xl font-mono font-semibold text-xs focus:outline-none focus:border-[#2953E8]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">من الساعة</label>
+              <label className="block text-[11px] font-bold text-[#858585] mb-1">من الساعة</label>
               <input
                 type="time"
                 value={timeFrom}
                 onChange={(e) => setTimeFrom(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl font-mono text-xs"
+                className="w-full px-3 py-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-xl font-mono text-xs focus:outline-none focus:border-[#2953E8]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">إلى الساعة</label>
+              <label className="block text-[11px] font-bold text-[#858585] mb-1">إلى الساعة</label>
               <input
                 type="time"
                 value={timeTo}
                 onChange={(e) => setTimeTo(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl font-mono text-xs"
+                className="w-full px-3 py-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-xl font-mono text-xs focus:outline-none focus:border-[#2953E8]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-[11px] font-bold text-[#858585] mb-1">
                 من كود يومي #
               </label>
               <input
@@ -758,11 +764,11 @@ export default function WorklistsClient({
                 placeholder="مثال: 1"
                 value={seqFrom}
                 onChange={(e) => setSeqFrom(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl font-mono text-xs"
+                className="w-full px-3 py-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-xl font-mono text-xs focus:outline-none focus:border-[#2953E8]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label className="block text-[11px] font-bold text-[#858585] mb-1">
                 إلى كود يومي #
               </label>
               <input
@@ -771,23 +777,23 @@ export default function WorklistsClient({
                 placeholder="مثال: 50"
                 value={seqTo}
                 onChange={(e) => setSeqTo(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl font-mono text-xs"
+                className="w-full px-3 py-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-xl font-mono text-xs focus:outline-none focus:border-[#2953E8]"
               />
             </div>
           </div>
 
           {/* Multi-Select Departments Pills */}
-          <div className="pt-3 border-t border-slate-200/70 space-y-2">
+          <div className="pt-3 border-t border-[#F0F0F0] space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                <Layers className="w-3.5 h-3.5 text-blue-600" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F0F0F]">
+                <Layers className="w-3.5 h-3.5 text-[#2953E8]" />
                 <span>تصفية حسب القسم (يمكنك اختيار قسم واحد أو أكثر — مثل الهرمونات أو الكيمياء):</span>
               </div>
               {selectedLogGroups.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSelectedLogGroups([])}
-                  className="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
+                  className="text-[11px] font-bold text-[#FF4C41] hover:opacity-80 cursor-pointer"
                 >
                   إلغاء تحديد الأقسام ({selectedLogGroups.length})
                 </button>
@@ -798,10 +804,10 @@ export default function WorklistsClient({
               <button
                 type="button"
                 onClick={() => setSelectedLogGroups([])}
-                className={`px-3 py-1.5 rounded-pill text-xs font-bold transition-all cursor-pointer ${
+                className={`min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   selectedLogGroups.length === 0
-                    ? 'brand-blue-pill text-white shadow-sm'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90'
+                    ? 'brand-blue-pill text-white shadow-brand-blue'
+                    : 'bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#656565] hover:text-[#2953E8] border border-[#EAEAEA]'
                 }`}
               >
                 جميع الأقسام
@@ -813,10 +819,10 @@ export default function WorklistsClient({
                     key={lg.id}
                     type="button"
                     onClick={() => toggleLogGroup(lg.id)}
-                    className={`px-3 py-1.5 rounded-pill text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                       active
-                        ? 'brand-blue-pill text-white shadow-sm'
-                        : 'bg-white hover:bg-blue-50/70 text-slate-700 border border-slate-200/90'
+                        ? 'brand-blue-pill text-white shadow-brand-blue'
+                        : 'bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#656565] hover:text-[#2953E8] border border-[#EAEAEA]'
                     }`}
                   >
                     {active && <Check className="w-3 h-3" />}
@@ -828,17 +834,17 @@ export default function WorklistsClient({
           </div>
 
           {/* Searchable Multi-Select Test Picker */}
-          <div className="pt-3 border-t border-slate-200/70 space-y-2.5">
+          <div className="pt-3 border-t border-[#F0F0F0] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F0F0F]">
+                <Sparkles className="w-3.5 h-3.5 text-[#2953E8]" />
                 <span>بحث وإضافة تحاليل أو مجموعات محددة (يمكنك إضافة أكثر من تحليل للورقة):</span>
               </div>
               {selectedTestCodes.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSelectedTestCodes([])}
-                  className="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
+                  className="text-[11px] font-bold text-[#FF4C41] hover:opacity-80 cursor-pointer"
                 >
                   مسح التحاليل المحددة ({selectedTestCodes.length})
                 </button>
@@ -846,8 +852,8 @@ export default function WorklistsClient({
             </div>
 
             <div ref={searchContainerRef} className="relative">
-              <div className="flex items-center gap-2 bg-white border border-slate-200/90 rounded-2xl px-3.5 py-2 shadow-2xs focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-500/15 transition-all">
-                <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <div className="flex items-center gap-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-2xl px-3.5 py-2 focus-within:bg-white focus-within:border-[#2953E8] focus-within:ring-2 focus-within:ring-[#2953E8]/15 transition-all">
+                <Search className="w-4 h-4 text-[#858585] shrink-0" />
                 <input
                   type="text"
                   value={testSearchQuery}
@@ -865,14 +871,14 @@ export default function WorklistsClient({
                       setTestSearchQuery('');
                     }
                   }}
-                  placeholder="ابحث باسم التحليل أو الكود أو بالعربي... (مثال: PT, TSH, FT4, ALT, CBC, وظائف الكبد)"
-                  className="semantic-field flex-1 bg-transparent !border-none !shadow-none !p-0 text-xs sm:text-sm font-medium text-slate-800 outline-none placeholder:text-slate-400"
+                  placeholder="ابحث باسم التحليل أو الكود..."
+                  className="semantic-field flex-1 min-w-0 bg-transparent !border-none !shadow-none !p-0 text-base sm:text-sm font-medium text-[#0F0F0F] outline-none placeholder:text-[#AAAAAA]"
                 />
                 {testSearchQuery && (
                   <button
                     type="button"
                     onClick={() => setTestSearchQuery('')}
-                    className="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-full hover:bg-[#EAEAEA] text-[#858585] hover:text-[#0F0F0F] flex items-center justify-center cursor-pointer shrink-0"
                     title="مسح البحث"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -881,9 +887,9 @@ export default function WorklistsClient({
                 <button
                   type="button"
                   onClick={() => setTestDropdownOpen((prev) => !prev)}
-                  className="px-2.5 py-1 rounded-pill bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold shrink-0 cursor-pointer"
+                  className="min-h-[36px] sm:min-h-[28px] px-3 py-1.5 rounded-full bg-white hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] border border-[#EAEAEA] text-[11px] font-bold shrink-0 cursor-pointer whitespace-nowrap"
                 >
-                  {testDropdownOpen ? 'إغلاق' : 'عرض القائمة'}
+                  {testDropdownOpen ? 'إغلاق' : 'القائمة'}
                 </button>
               </div>
 
@@ -1043,7 +1049,7 @@ export default function WorklistsClient({
       {/* ================================================================= */}
       {/* CENTERED PRINTABLE A4 PAPER CANVAS (Clean White A4 Sheet)         */}
       {/* ================================================================= */}
-      <div className="max-w-[920px] mx-auto bg-white border border-slate-200/90 shadow-light-glass rounded-3xl p-5 sm:p-8 print:max-w-none print:border-none print:shadow-none print:rounded-none print:p-0 text-black min-h-[520px]">
+      <div className="max-w-[920px] mx-auto bg-white border border-[#EAEAEA] shadow-vora-card rounded-[24px] p-5 sm:p-8 print:max-w-none print:border-none print:shadow-none print:rounded-none print:p-0 text-black min-h-[520px]">
         {loading ? (
           <div dir="rtl" className="py-24 text-center text-slate-400 font-bold text-sm">
             جاري تجهيز كشوفات العمل...
@@ -1074,26 +1080,37 @@ export default function WorklistsClient({
                     key={ord.orderId}
                     className="border-t border-black pt-2 pb-1 space-y-1.5 break-inside-avoid"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="bg-black text-white font-mono font-black text-xs min-w-6 px-1.5 h-8 flex items-center justify-center shrink-0">
-                        {ord.dailySeq > 0 ? ord.dailySeq : idx + 1}
+                    <div className="flex flex-col sm:flex-row print:flex-row sm:items-start print:items-start justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-center justify-between sm:block print:block shrink-0">
+                        <div className="bg-black text-white font-mono font-black text-xs min-w-6 px-1.5 h-8 flex items-center justify-center shrink-0">
+                          {ord.dailySeq > 0 ? ord.dailySeq : idx + 1}
+                        </div>
+                        <div className="sm:hidden print:hidden w-[125px] flex flex-col items-center">
+                          <div
+                            className="w-full h-[26px] overflow-hidden"
+                            dangerouslySetInnerHTML={{ __html: ord.barcodeSvg }}
+                          />
+                          <div className="font-mono font-bold text-[9px] leading-none mt-0.5">
+                            {ord.scanCode}
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="flex-1 grid grid-cols-12 gap-x-2 gap-y-1 text-[11px]">
-                        <div className="col-span-5 flex items-center gap-1.5">
-                          <span className="font-bold w-11 shrink-0">Name</span>
-                          <div className="flex-1 border border-slate-300 px-2 py-0.5 text-center font-arabic font-bold truncate">
+                      <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-12 print:grid-cols-12 gap-x-2 gap-y-1.5 sm:gap-y-1 text-[11px]">
+                        <div className="sm:col-span-5 print:col-span-5 flex items-center gap-1.5 min-w-0">
+                          <span className="font-bold w-14 sm:w-11 print:w-11 shrink-0">Name</span>
+                          <div className="flex-1 min-w-0 border border-slate-300 px-2 py-0.5 text-center font-arabic font-bold truncate" dir="rtl">
                             {ord.patientName}
                           </div>
                         </div>
-                        <div className="col-span-3 flex items-center gap-1.5">
-                          <span className="font-bold">Gender</span>
-                          <div className="flex-1 border border-slate-300 px-1.5 py-0.5 text-center font-semibold">
+                        <div className="sm:col-span-3 print:col-span-3 flex items-center gap-1.5 min-w-0">
+                          <span className="font-bold w-14 sm:w-auto print:w-auto shrink-0">Gender</span>
+                          <div className="flex-1 min-w-0 border border-slate-300 px-1.5 py-0.5 text-center font-semibold">
                             {ord.gender}
                           </div>
                         </div>
-                        <div className="col-span-4 flex items-center gap-1.5">
-                          <span className="font-bold">Age</span>
+                        <div className="sm:col-span-4 print:col-span-4 flex items-center gap-1.5 min-w-0">
+                          <span className="font-bold w-14 sm:w-auto print:w-auto shrink-0">Age</span>
                           <div className="border border-slate-300 px-2 py-0.5 font-mono font-bold">
                             {ord.ageNumStr}
                           </div>
@@ -1104,24 +1121,24 @@ export default function WorklistsClient({
                           )}
                         </div>
 
-                        <div className="col-span-5 flex items-center gap-1.5">
-                          <span className="font-bold w-11 shrink-0">Dept.</span>
-                          <div className="flex-1 border border-slate-300 px-2 py-0.5 text-center font-arabic font-semibold truncate">
+                        <div className="sm:col-span-5 print:col-span-5 flex items-center gap-1.5 min-w-0">
+                          <span className="font-bold w-14 sm:w-11 print:w-11 shrink-0">Dept.</span>
+                          <div className="flex-1 min-w-0 border border-slate-300 px-2 py-0.5 text-center font-arabic font-semibold truncate" dir="rtl">
                             {ord.department || ord.referredBy}
                           </div>
                         </div>
 
                         {meta.enablePricing ? (
                           <>
-                            <div className="col-span-3 flex items-center gap-1.5">
-                              <span className="font-bold">Total</span>
-                              <div className="flex-1 border border-slate-300 px-1.5 py-0.5 text-center font-mono font-bold">
+                            <div className="sm:col-span-3 print:col-span-3 flex items-center gap-1.5 min-w-0">
+                              <span className="font-bold w-14 sm:w-auto print:w-auto shrink-0">Total</span>
+                              <div className="flex-1 min-w-0 border border-slate-300 px-1.5 py-0.5 text-center font-mono font-bold">
                                 {ord.totalAmount}
                               </div>
                             </div>
-                            <div className="col-span-4 flex items-center gap-1.5">
-                              <span className="font-bold">Paid</span>
-                              <div className="flex-1 border border-slate-300 px-1.5 py-0.5 text-center font-mono font-bold">
+                            <div className="sm:col-span-4 print:col-span-4 flex items-center gap-1.5 min-w-0">
+                              <span className="font-bold w-14 sm:w-auto print:w-auto shrink-0">Paid</span>
+                              <div className="flex-1 min-w-0 border border-slate-300 px-1.5 py-0.5 text-center font-mono font-bold">
                                 {ord.paidAmount}
                               </div>
                               <Link
@@ -1134,7 +1151,7 @@ export default function WorklistsClient({
                               </Link>
                             </div>
                             {ord.insuranceNumber && (
-                              <div className="col-span-12 flex items-center gap-1.5">
+                              <div className="sm:col-span-12 print:col-span-12 flex items-center gap-1.5 min-w-0">
                                 <span className="font-bold shrink-0">Ins. No.</span>
                                 <div className="border border-slate-300 px-2.5 py-0.5 font-mono font-bold">
                                   {ord.insuranceNumber}
@@ -1143,14 +1160,14 @@ export default function WorklistsClient({
                             )}
                           </>
                         ) : (
-                          <div className="col-span-7 flex items-center gap-1.5">
+                          <div className="sm:col-span-7 print:col-span-7 flex flex-wrap items-center gap-1.5 min-w-0">
                             <span className="font-bold shrink-0 font-arabic">الرقم التأميني</span>
-                            <div className="flex-1 border border-slate-300 px-2 py-0.5 text-center font-mono font-bold">
+                            <div className="flex-1 min-w-[60px] border border-slate-300 px-2 py-0.5 text-center font-mono font-bold">
                               {ord.insuranceNumber || '—'}
                             </div>
                             <Link
                               href={`/worklists/order/${ord.orderId}`}
-                              className="no-print ds-btn-secondary px-2.5 py-0.5 rounded-pill text-[10px] font-bold inline-flex items-center gap-1 shrink-0"
+                              className="no-print ds-btn-secondary px-2.5 py-1 rounded-pill text-[10px] font-bold inline-flex items-center gap-1 shrink-0"
                               title="طباعة أمر شغل وظرف المريض"
                             >
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -1160,7 +1177,7 @@ export default function WorklistsClient({
                         )}
                       </div>
 
-                      <div className="w-[120px] shrink-0 flex flex-col items-center">
+                      <div className="hidden sm:flex print:flex w-[120px] shrink-0 flex-col items-center">
                         <div
                           className="w-full h-[26px] overflow-hidden"
                           dangerouslySetInnerHTML={{ __html: ord.barcodeSvg }}

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Microscope } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 export default function LoginPage() {
@@ -43,8 +43,12 @@ export default function LoginPage() {
 
           <div className="relative z-10 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-[16px] bg-white/15 backdrop-blur-sm text-white flex items-center justify-center border border-white/20 shrink-0">
-                <Microscope className="w-6 h-6" strokeWidth={2} />
+              <div className="w-12 h-12 rounded-[16px] overflow-hidden ring-2 ring-white/25 shadow-lg shrink-0 bg-[#1B42CC]">
+                <img
+                  src="/labwise-logo.png"
+                  alt="LabWise LIS"
+                  className="w-full h-full object-cover block"
+                />
               </div>
               <span className="font-vora-display text-3xl text-white keep-white tracking-tight">
                 LabWise.

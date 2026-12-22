@@ -350,11 +350,11 @@ export function ReportCategoryRows({
             <tr key={cat.id} className="block sm:table-row print:table-row">
               <td className="block sm:table-cell print:table-cell p-0 pb-3 align-top" dir="ltr">
                 <div className="space-y-2">
-                  <div className="grid grid-cols-12 items-baseline border-b border-slate-300 pb-1">
-                    <div className="col-span-8 font-bold underline text-[15px] sm:text-base print:text-[14.5px] text-slate-900">
+                  <div className="grid grid-cols-12 gap-x-2 items-baseline border-b border-slate-300 pb-1">
+                    <div className="col-span-7 sm:col-span-8 print:col-span-8 font-bold underline text-[13.5px] sm:text-base print:text-[14.5px] text-slate-900 leading-snug">
                       {showSectionHeaders ? 'Blood Picture:' : ''}
                     </div>
-                    <div className="col-span-4 font-bold underline text-[15px] sm:text-base print:text-[14.5px] text-slate-900">
+                    <div className="col-span-5 sm:col-span-4 print:col-span-4 font-bold underline text-[12.5px] sm:text-base print:text-[14.5px] text-slate-900 leading-snug text-right sm:text-left print:text-left">
                       Reference Range :
                     </div>
                   </div>
@@ -368,8 +368,8 @@ export function ReportCategoryRows({
                   </table>
 
                   {hasAnyDiff && (
-                    <div className="pt-1.5">
-                      <table className="w-full border-y border-slate-500 border-collapse text-[13px] print:text-[12px]">
+                    <div className="pt-1.5 overflow-x-auto print:overflow-visible">
+                      <table className="w-full min-w-[420px] sm:min-w-0 border-y border-slate-500 border-collapse text-[12.5px] sm:text-[13px] print:text-[12px]">
                         <thead>
                           <tr className="border-b border-slate-400 text-slate-900 italic font-bold">
                             <th className="py-1.5 pl-8 text-left w-[30%]">Test</th>
@@ -465,8 +465,8 @@ export function ReportCategoryRows({
           <tr key={cat.id} className="report-category-outer-row block sm:table-row print:table-row">
             <td className="block sm:table-cell print:table-cell p-0 pb-3 print:pb-2 align-top" dir="ltr">
               <div className="report-category-block space-y-1">
-                <div className="grid grid-cols-12 items-baseline border-b border-slate-300 pb-1">
-                  <div className="col-span-8 font-bold underline text-[15px] sm:text-base print:text-[14.5px] text-slate-900">
+                <div className="grid grid-cols-12 gap-x-2 items-baseline border-b border-slate-300 pb-1">
+                  <div className="col-span-7 sm:col-span-8 print:col-span-8 font-bold underline text-[13.5px] sm:text-base print:text-[14.5px] text-slate-900 leading-snug">
                     {sectionHeading}
                     {showArabicInReport && cat.nameAr ? (
                       <span className="text-xs font-arabic text-slate-500 no-underline mr-2 ml-2">
@@ -474,7 +474,7 @@ export function ReportCategoryRows({
                       </span>
                     ) : null}
                   </div>
-                  <div className="col-span-4 font-bold underline text-[15px] sm:text-base print:text-[14.5px] text-slate-900">
+                  <div className="col-span-5 sm:col-span-4 print:col-span-4 font-bold underline text-[12.5px] sm:text-base print:text-[14.5px] text-slate-900 leading-snug text-right sm:text-left print:text-left">
                     Reference Range :
                   </div>
                 </div>

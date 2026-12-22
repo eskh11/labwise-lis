@@ -162,16 +162,16 @@ export default function CodeMappingPanel({
   return (
     <div className="space-y-5">
       {/* Device selector & Save button */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
-          <label className="text-xs font-bold text-slate-700">Configured Analyzer:</label>
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 sm:flex-wrap min-w-0 w-full sm:w-auto">
+          <label className="text-xs font-bold text-slate-700 shrink-0">Configured Analyzer:</label>
           <select
             value={activeDevice?.id || ''}
             onChange={(e) => {
               setMapDraft(null);
               onSelectDevice(e.target.value);
             }}
-            className="px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg"
+            className="w-full sm:w-auto max-w-full min-w-0 min-h-[40px] sm:min-h-[34px] px-3 py-1.5 text-base sm:text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg truncate"
           >
             {devices.map((d) => (
               <option key={d.id} value={d.id}>
@@ -188,7 +188,7 @@ export default function CodeMappingPanel({
           type="button"
           onClick={() => persistMappings()}
           disabled={saving || !activeDevice}
-          className="px-4 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-60"
+          className="w-full sm:w-auto min-h-[40px] sm:min-h-[34px] px-4 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60 shrink-0 cursor-pointer"
         >
           <Check className="w-3.5 h-3.5" />
           <span>{saving ? 'Saving...' : 'Save Code Mapping'}</span>

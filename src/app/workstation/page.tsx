@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
@@ -187,12 +187,17 @@ export default function WorkstationQueuePage() {
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [activeOrderDetail, setActiveOrderDetail] = useState<any | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const activeOrderIdRef = useRef<string | null>(null);
+  const selectionRequestSeqRef = useRef(0);
+  const failedPreferredOrderIdRef = useRef<string | null>(null);
 
   const selectOrderForSplit = async (
     orderId: string,
     syncDateFromOrder = false,
     silent = false
   ) => {
+    const reqId = ++selectionRequestSeqRef.current;
+    activeOrderIdRef.current = orderId;
     setActiveOrderId(orderId);
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(WORKSTATION_ORDER_KEY, orderId);
@@ -209,8 +214,32 @@ export default function WorkstationQueuePage() {
     }
     try {
       const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+      if (reqId !== selectionRequestSeqRef.current) return;
+      if (res.status === 404) {
+        failedPreferredOrderIdRef.current = orderId;
+        activeOrderIdRef.current = null;
+        setActiveOrderId(null);
+        setActiveOrderDetail(null);
+        if (typeof window !== 'undefined') {
+          if (sessionStorage.getItem(WORKSTATION_ORDER_KEY) === orderId) {
+            sessionStorage.removeItem(WORKSTATION_ORDER_KEY);
+          }
+          try {
+            const nextUrl = new URL(window.location.href);
+            if (nextUrl.searchParams.get('orderId') === orderId) {
+              nextUrl.searchParams.delete('orderId');
+              window.history.replaceState(window.history.state, '', nextUrl.toString());
+            }
+          } catch {
+            // ignore URL sync error
+          }
+        }
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
+        if (reqId !== selectionRequestSeqRef.current) return;
+        failedPreferredOrderIdRef.current = null;
         setActiveOrderDetail(data);
         if (syncDateFromOrder && data?.createdAt) {
           const orderDay = new Date(data.createdAt).toLocaleDateString('en-CA');
@@ -226,7 +255,7 @@ export default function WorkstationQueuePage() {
     } catch (err) {
       console.error('Failed to load order detail:', err);
     } finally {
-      if (!silent) {
+      if (!silent && reqId === selectionRequestSeqRef.current) {
         setLoadingDetail(false);
       }
     }
@@ -250,6 +279,7 @@ export default function WorkstationQueuePage() {
     if (paramOrderId) {
       void selectOrderForSplit(paramOrderId, !paramDate);
     } else if (savedOrderId) {
+      activeOrderIdRef.current = savedOrderId;
       setActiveOrderId(savedOrderId);
     }
     setDateReady(true);
@@ -267,16 +297,22 @@ export default function WorkstationQueuePage() {
         : null;
     const preferredId =
       urlOrderId ||
+      activeOrderIdRef.current ||
       activeOrderId ||
       (typeof window !== 'undefined' ? sessionStorage.getItem(WORKSTATION_ORDER_KEY) : null);
 
-    if (preferredId && withTests.some((o) => o.id === preferredId)) {
-      if ((!activeOrderDetail || activeOrderDetail.id !== preferredId) && !loadingDetail) {
-        void selectOrderForSplit(preferredId);
+    if (preferredId && preferredId !== failedPreferredOrderIdRef.current) {
+      if (withTests.some((o) => o.id === preferredId)) {
+        if ((!activeOrderDetail || activeOrderDetail.id !== preferredId) && !loadingDetail) {
+          void selectOrderForSplit(preferredId);
+        }
+      } else if (activeOrderDetail?.id === preferredId) {
+        // Preserve explicitly loaded/selected patient order without jumping back to queue #1
+        return;
+      } else if (!loadingDetail) {
+        // Preferred order may belong to a different date; load it directly instead of jumping to queue #1
+        void selectOrderForSplit(preferredId, true);
       }
-    } else if (preferredId && activeOrderDetail?.id === preferredId) {
-      // Preserve explicitly loaded/selected patient order without jumping back to queue #1
-      return;
     } else if (!urlOrderId && !loadingDetail && !activeOrderDetail) {
       void selectOrderForSplit(withTests[0].id);
     }
@@ -324,7 +360,7 @@ export default function WorkstationQueuePage() {
     void loadSettings();
   }, [dateReady, selectedDate, showAllDates]);
 
-  // Global Keyboard Shortcuts (Escape to dismiss, Ctrl+Alt+Del for Developer Delete)
+  // Global Keyboard Shortcuts (Escape to dismiss, Ctrl+Alt+X / Alt+Delete for Developer Delete)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // 1. Escape key: Close any active modal or deselect (unless already handled by ResultEntryForm)
@@ -341,13 +377,13 @@ export default function WorkstationQueuePage() {
         return;
       }
 
-      // 2. Secret Developer Shortcut: Ctrl + Alt + Delete (or Ctrl + Alt + Backspace or Ctrl + Shift + Delete)
-      const isDeleteKey = e.key === 'Delete' || e.key === 'Backspace' || e.code === 'Delete';
-      const isDeveloperCombo =
-        (e.ctrlKey && e.altKey && isDeleteKey) ||
-        (e.ctrlKey && e.shiftKey && isDeleteKey);
+      // 2. Secret Developer Shortcut (no Windows/browser/Alt+Shift language-switch conflict; AR/EN layout safe):
+      //    Ctrl + Alt + X  OR  Alt + Delete
+      const isConflictFreeDeleteCombo =
+        (e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && (e.code === 'KeyX' || e.key.toLowerCase() === 'x')) ||
+        (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.code === 'Delete' || e.key === 'Delete'));
 
-      if (isDeveloperCombo) {
+      if (isConflictFreeDeleteCombo) {
         if (isAdmin && selectedOrderIds.length > 0) {
           e.preventDefault();
           setShowDeveloperDeleteModal(true);
@@ -387,9 +423,21 @@ export default function WorkstationQueuePage() {
 
   const handleRefreshToToday = () => {
     const today = getTodayString();
+    selectionRequestSeqRef.current += 1;
+    activeOrderIdRef.current = null;
+    failedPreferredOrderIdRef.current = null;
+    setActiveOrderId(null);
+    setActiveOrderDetail(null);
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(WORKSTATION_DATE_KEY, today);
       sessionStorage.removeItem(WORKSTATION_ORDER_KEY);
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.delete('orderId');
+        window.history.replaceState(window.history.state, '', nextUrl.toString());
+      } catch {
+        // ignore URL sync error
+      }
     }
     setShowAllDates(false);
     setStatusFilter('all');
@@ -915,7 +963,7 @@ export default function WorkstationQueuePage() {
                     type="button"
                     onClick={handleRefreshToToday}
                     title="تحديث والعودة إلى تاريخ اليوم"
-                    className="w-8 h-8 shrink-0 rounded-full bg-[#2953E8] hover:bg-[#1F43C3] text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-9 h-9 sm:w-8 sm:h-8 shrink-0 rounded-full bg-[#2953E8] hover:bg-[#1F43C3] text-white inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <RefreshCw className="w-4 h-4" />
                   </button>
@@ -930,7 +978,7 @@ export default function WorkstationQueuePage() {
                         key={chip.key}
                         type="button"
                         onClick={() => setSidebarChipFilter(chip.key as 'all' | 'pending' | 'printed')}
-                        className={`h-7 px-1.5 rounded-full transition truncate cursor-pointer ${
+                        className={`h-9 sm:h-7 px-1.5 rounded-full transition truncate cursor-pointer ${
                           sidebarChipFilter === chip.key
                             ? 'bg-white text-[#2953E8] shadow-vora-sm'
                             : 'text-[#656565] hover:text-[#0F0F0F]'
@@ -947,7 +995,7 @@ export default function WorkstationQueuePage() {
                     type="button"
                     onClick={() => changeDateByDays(-1)}
                     title="اليوم السابق"
-                    className="h-8 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                    className="h-9 sm:h-8 px-2.5 sm:px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                     <span>السابق</span>
@@ -961,14 +1009,14 @@ export default function WorkstationQueuePage() {
                         updateSelectedDate(e.target.value);
                       }
                     }}
-                    className="flex-1 min-w-0 h-8 px-2 bg-white text-slate-900 border border-slate-300 rounded-lg text-xs font-mono font-bold text-center focus:outline-none focus:border-blue-500"
+                    className="flex-1 min-w-0 h-9 sm:h-8 px-2 bg-white text-slate-900 border border-slate-300 rounded-lg text-base sm:text-xs font-mono font-bold text-center focus:outline-none focus:border-blue-500"
                   />
 
                   <button
                     type="button"
                     onClick={() => changeDateByDays(1)}
                     title="اليوم التالي"
-                    className="h-8 px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                    className="h-9 sm:h-8 px-2.5 sm:px-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
                   >
                     <span>التالي</span>
                     <ChevronLeft className="w-3.5 h-3.5" />
@@ -990,16 +1038,18 @@ export default function WorkstationQueuePage() {
                   embedded={true}
                   fillHeight={true}
                   defaultViewMode={defaultEntryView}
-                  onSavedCallback={() => {
+                  onSavedCallback={(savedOrderId) => {
+                    const targetOrderId = savedOrderId || activeOrderIdRef.current || activeOrderDetail?.id;
                     void loadOrders(selectedDate, showAllDates, true);
-                    if (activeOrderDetail?.id) {
-                      void selectOrderForSplit(activeOrderDetail.id, false, true);
+                    if (targetOrderId) {
+                      void selectOrderForSplit(targetOrderId, false, true);
                     }
                   }}
                 />
               ) : (
-                <div className="glass-panel rounded-2xl border-2 border-slate-300 p-12 text-center text-sm text-slate-600 font-bold flex-1 flex items-center justify-center">
-                  اختر مريضاً من القائمة على اليمين لعرض تحاليله وإدخال النتائج
+                <div className="glass-panel rounded-2xl border-2 border-slate-300 p-8 sm:p-12 text-center text-sm text-slate-600 font-bold flex-1 flex items-center justify-center">
+                  <span className="lg:hidden">اختر مريضاً من القائمة بالأعلى لعرض تحاليله وإدخال النتائج</span>
+                  <span className="hidden lg:inline">اختر مريضاً من القائمة على اليمين لعرض تحاليله وإدخال النتائج</span>
                 </div>
               )}
             </section>

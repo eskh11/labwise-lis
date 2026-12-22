@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { verifyLicense } from '@/lib/license';
 import {
   AuthSession,
   SESSION_COOKIE_NAME,
@@ -52,6 +53,8 @@ export async function buildSessionCookie(session: AuthSession, request: Request)
  */
 export async function getSessionFromCookies(): Promise<AuthSession | null> {
   try {
+    if (!verifyLicense().valid) return null;
+
     const cookieStore = cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!token) return null;
@@ -96,6 +99,22 @@ export async function getSessionFromCookies(): Promise<AuthSession | null> {
 export async function requireAuthenticatedSession(): Promise<
   { session: AuthSession; errorResponse: null } | { session: null; errorResponse: NextResponse }
 > {
+  const license = verifyLicense();
+  if (!license.valid) {
+    return {
+      session: null,
+      errorResponse: NextResponse.json(
+        {
+          error: license.message,
+          code: 'LICENSE_INVALID',
+          reason: license.reason,
+          machineId: license.machineId,
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
   const session = await getSessionFromCookies();
   if (!session) {
     return {
@@ -148,6 +167,10 @@ export async function requireAuthenticatedPage(options?: {
   pdfOrderId?: string;
   pdfToken?: string | null;
 }): Promise<AuthSession | null> {
+  if (!verifyLicense().valid) {
+    redirect('/license-required');
+  }
+
   if (options?.pdfOrderId && options?.pdfToken) {
     const validPdf = await verifyInternalPdfTokenEdge(options.pdfToken, options.pdfOrderId);
     if (validPdf) {

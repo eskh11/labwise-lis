@@ -109,13 +109,13 @@ export default function PreparePcPanel({
 
       {/* Detected Network Adapters */}
       <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-sky-900">
-            <Network className="w-4 h-4 text-sky-700" />
-            <span>Detected Network Adapters (كروت الشبكة المكتشفة)</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-sky-900 min-w-0">
+            <Network className="w-4 h-4 text-sky-700 shrink-0" />
+            <span>Detected Network Adapters <bdi dir="rtl" className="font-arabic">(كروت الشبكة المكتشفة)</bdi></span>
           </div>
           {report?.primaryLanIp && (
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <span className="self-start sm:self-auto text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
               Primary Lab IP: {report.primaryLanIp}
             </span>
           )}
@@ -130,7 +130,7 @@ export default function PreparePcPanel({
             report?.adapters.map((adapter, idx) => (
               <div
                 key={`${adapter.name}-${adapter.ip}-${idx}`}
-                className={`bg-white rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
+                className={`bg-white rounded-xl border px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 transition-colors ${
                   adapter.isPrimaryLan
                     ? 'border-blue-500 ring-1 ring-blue-500/20'
                     : adapter.kind === 'virtual'
@@ -147,7 +147,7 @@ export default function PreparePcPanel({
                       </span>
                       {adapter.isPrimaryLan && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                          Primary LAN (استخدم هذا مع الأجهزة)
+                          Primary LAN <bdi dir="rtl" className="font-arabic">(للأجهزة)</bdi>
                         </span>
                       )}
                       {adapter.kind === 'tailscale' && (
@@ -185,7 +185,7 @@ export default function PreparePcPanel({
                 <button
                   type="button"
                   onClick={() => handleCopy(adapter.ip)}
-                  className="shrink-0 text-xs font-semibold text-slate-600 hover:text-sky-700 bg-slate-50 hover:bg-sky-50 border border-slate-200 rounded-md px-2.5 py-1.5 flex items-center gap-1.5 transition-colors"
+                  className="self-start sm:self-auto shrink-0 min-h-[36px] sm:min-h-[30px] text-xs font-semibold text-slate-600 hover:text-sky-700 bg-slate-50 hover:bg-sky-50 border border-slate-200 rounded-md px-3 py-1.5 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {copiedIp === adapter.ip ? (
                     <>
@@ -216,22 +216,25 @@ export default function PreparePcPanel({
       </div>
 
       {/* Checklist Card 1: LAN cable vs Wi-Fi */}
-      <div className="ds-card p-3.5 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+      <div className="ds-card p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
             <Network className="w-4 h-4" />
           </div>
-          <div>
-            <div className="text-xs sm:text-sm font-bold text-slate-900">
-              Use a LAN cable, not Wi-Fi · يفضّل كابل شبكة LAN بدلاً من الواي فاي
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+              Use a LAN cable, not Wi-Fi
+              <span className="block sm:inline sm:ms-1.5 text-slate-600 font-arabic font-semibold text-xs">
+                <bdi dir="rtl">يفضّل كابل شبكة LAN بدلاً من الواي فاي</bdi>
+              </span>
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
               Wi-Fi can drop briefly and cause missed analyzer packets. A direct LAN cable (PC → Switch → Analyzer) is recommended.
             </p>
           </div>
         </div>
         <span
-          className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+          className={`self-start sm:self-auto shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
             report?.hasWiredEthernet
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : 'bg-slate-100 text-slate-800 border-slate-300'

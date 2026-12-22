@@ -28,6 +28,7 @@ import RealLabUrineForm from './components/RealLabUrineForm';
 import RealLabStoolForm from './components/RealLabStoolForm';
 import RealLabCbcForm from './components/RealLabCbcForm';
 import AddOrderTestsModal from '@/components/AddOrderTestsModal';
+import ReferenceRangeModal from '@/components/ReferenceRangeModal';
 import CombinedReportModal, { type CombinedReportCategoryGroup } from '@/components/CombinedReportModal';
 import WheelSelect from '@/components/ui/WheelSelect';
 import QualitativeComboInput, {
@@ -135,7 +136,7 @@ export default function ResultEntryForm({
   embedded?: boolean;
   fillHeight?: boolean;
   defaultViewMode?: 'summary' | 'expanded';
-  onSavedCallback?: () => void;
+  onSavedCallback?: (savedOrderId?: string) => void;
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<any>(initialOrder);
@@ -336,6 +337,8 @@ export default function ResultEntryForm({
 
   // Modify tests modal state (Add / Delete)
   const [showModifyModal, setShowModifyModal] = useState(false);
+  // In-place Reference Range editor modal (double-click any normal range)
+  const [editingRefTest, setEditingRefTest] = useState<any | null>(null);
 
   // Load lab settings (Arabic vs English, Workstation default entry view, PT Control & ISI defaults)
   useEffect(() => {
@@ -400,6 +403,12 @@ export default function ResultEntryForm({
   useEffect(() => {
     const handleGlobalKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (editingRefTest) {
+          e.preventDefault();
+          e.stopPropagation();
+          setEditingRefTest(null);
+          return;
+        }
         if (showModifyModal || showPatientModal || showCombinedModal) {
           e.preventDefault();
           e.stopPropagation();
@@ -417,7 +426,7 @@ export default function ResultEntryForm({
     };
     window.addEventListener('keydown', handleGlobalKey, { capture: true });
     return () => window.removeEventListener('keydown', handleGlobalKey, { capture: true });
-  }, [showModifyModal, showPatientModal, showCombinedModal, focusedCategoryId]);
+  }, [editingRefTest, showModifyModal, showPatientModal, showCombinedModal, focusedCategoryId]);
 
   // Jump to next active visible result input on Enter key; on last active field inside Profile Drill-Down, auto-save & return to same patient's Overview
   const handleKeyDownEnter = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -468,7 +477,10 @@ export default function ResultEntryForm({
       }
       return merged;
     });
-    router.refresh();
+    onSavedCallback?.(order.id);
+    if (!embedded) {
+      router.refresh();
+    }
   };
 
   // Evaluate normal/high/low/critical flag based on age + gender reference range
@@ -708,11 +720,13 @@ export default function ResultEntryForm({
         });
       }
       window.dispatchEvent(new CustomEvent('labwise-alerts-updated'));
-      if (onSavedCallback) onSavedCallback();
       if (returnToOverview) {
         exitFocusedProfile();
       }
-      router.refresh();
+      if (onSavedCallback) onSavedCallback(order.id);
+      if (!embedded) {
+        router.refresh();
+      }
     } catch (err: any) {
       setSaveMessage({ type: 'error', text: 'Failed to save: ' + (err?.message || 'Error') });
     } finally {
@@ -879,17 +893,99 @@ export default function ResultEntryForm({
   };
 
   useEffect(() => {
-    if (!focusedTestId) return;
+    if (!focusedCategoryId && viewMode !== 'expanded') return;
     const t = setTimeout(() => {
-      const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(focusedTestId) : focusedTestId;
-      const el = document.querySelector<HTMLElement>(
-        `#profile-row-${escaped} input:not([type="checkbox"]), #profile-row-${escaped} select, #profile-row-${escaped} textarea`
-      );
-      el?.focus();
-      if (el instanceof HTMLInputElement) el.select();
-    }, 80);
+      const pickVisibleInput = (container: Element | null) => {
+        if (!container) return null;
+        const candidates = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            'input.result-entry-input, select.result-entry-input, textarea.result-entry-input, input:not([type="checkbox"]), select, textarea'
+          )
+        );
+        return candidates.find((el) => !el.hasAttribute('disabled') && el.offsetParent !== null) || null;
+      };
+
+      let targetEl: HTMLElement | null = null;
+      if (focusedTestId) {
+        const escaped =
+          typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(focusedTestId) : focusedTestId;
+        targetEl =
+          pickVisibleInput(document.getElementById(`profile-row-${escaped}`)) ||
+          pickVisibleInput(document.getElementById(`mobile-profile-row-${escaped}`));
+      }
+      if (!targetEl && focusedCategoryId) {
+        const firstVisible = Array.from(
+          document.querySelectorAll<HTMLElement>('.result-entry-input')
+        ).find((el) => !el.hasAttribute('disabled') && el.offsetParent !== null && !el.closest('[data-entry-active="0"]'));
+        targetEl = firstVisible || null;
+      }
+      if (targetEl) {
+        targetEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        targetEl.focus({ preventScroll: true });
+        if (targetEl instanceof HTMLInputElement && targetEl.type === 'text') {
+          targetEl.select();
+        }
+      }
+    }, 90);
     return () => clearTimeout(t);
-  }, [focusedCategoryId, focusedTestId]);
+  }, [focusedCategoryId, focusedTestId, cbcViewMode, urineViewMode, stoolViewMode, viewMode]);
+
+  const handleReferenceRangeSaved = (updatedTest: any) => {
+    if (!updatedTest?.id) return;
+    setOrder((prev: any) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        orderTests: (prev.orderTests || []).map((ot: any) => {
+          const nextTestDef =
+            ot.testDefinition?.id === updatedTest.id
+              ? {
+                  ...ot.testDefinition,
+                  unit: updatedTest.unit,
+                  defaultValues: updatedTest.defaultValues,
+                  referenceRanges: updatedTest.referenceRanges,
+                }
+              : ot.testDefinition;
+          const nextCatTests = ot.category?.tests
+            ? ot.category.tests.map((ct: any) =>
+                ct.id === updatedTest.id
+                  ? {
+                      ...ct,
+                      unit: updatedTest.unit,
+                      defaultValues: updatedTest.defaultValues,
+                      referenceRanges: updatedTest.referenceRanges,
+                    }
+                  : ct
+              )
+            : ot.category?.tests;
+          return {
+            ...ot,
+            testDefinition: nextTestDef,
+            category: ot.category ? { ...ot.category, tests: nextCatTests } : ot.category,
+          };
+        }),
+      };
+    });
+
+    // Re-evaluate live flag immediately for this test if a value is entered
+    setResults((prev) => {
+      const current = prev[updatedTest.id];
+      if (!current || !hasEnteredResultValue(current.value)) return prev;
+      return {
+        ...prev,
+        [updatedTest.id]: {
+          ...current,
+          flag: calculateFlag(updatedTest, current.value),
+        },
+      };
+    });
+
+    setSaveMessage({
+      type: 'success',
+      text: `تم تحديث المدى الطبيعي لتحليل ${updatedTest.nameAr || updatedTest.name} بنجاح`,
+    });
+    onSavedCallback?.(order.id);
+  };
 
   const dailyDisplayNumber = React.useMemo(() => {
     const parts = String(order.orderNumber || '').split('-');
@@ -1195,8 +1291,10 @@ export default function ResultEntryForm({
         type: 'success',
         text: nextVerified ? 'تم تأكيد مراجعة النتيجة بنجاح' : 'تم إلغاء حالة المراجعة',
       });
-      onSavedCallback?.();
-      router.refresh();
+      onSavedCallback?.(order.id);
+      if (!embedded) {
+        router.refresh();
+      }
     } catch (err: any) {
       setSaveMessage({
         type: 'error',
@@ -1381,8 +1479,10 @@ export default function ResultEntryForm({
         setOrder((prev: any) => ({ ...prev, patient: { ...prev.patient, ...updated } }));
         setShowPatientModal(false);
         setSaveMessage({ type: 'success', text: 'تم تحديث بيانات المريض بنجاح' });
-        onSavedCallback?.();
-        router.refresh();
+        onSavedCallback?.(order.id);
+        if (!embedded) {
+          router.refresh();
+        }
       }
     } finally {
       setSavingPatient(false);
@@ -1409,8 +1509,13 @@ export default function ResultEntryForm({
           : 'space-y-3'
       }
     >
-      {/* Compact Vora-Aligned Patient Header Strip */}
-      <div className="bg-white rounded-[20px] border border-[#F0F0F0] px-4 py-2.5 shadow-vora-card shrink-0 space-y-2" dir="rtl">
+      {/* Compact Vora-Aligned Patient Header Strip (hidden on phones when page header already shows patient info) */}
+      <div
+        className={`${
+          embedded ? 'block' : 'hidden md:block'
+        } bg-white rounded-[20px] border border-[#F0F0F0] px-4 py-2.5 shadow-vora-card shrink-0 space-y-2`}
+        dir="rtl"
+      >
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {!embedded && (
             <Link
@@ -1533,7 +1638,99 @@ export default function ResultEntryForm({
           }
         >
           <div className="flex-1 min-h-[240px] rounded-[20px] border border-[#F0F0F0] bg-white shadow-vora-card overflow-hidden flex flex-col">
-            <div className="flex-1 min-h-0 overflow-auto bg-white">
+            {/* Mobile Overview Cards (md:hidden) — no horizontal scroll required to read results & open profiles */}
+            <div className="md:hidden divide-y divide-[#F0F0F0] bg-white">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-[#FEFEFE] border-b border-[#F0F0F0] text-[11px] font-semibold text-[#858585]">
+                <span>Test &amp; Result (اضغط للفتح)</span>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={
+                      (allOrderedTestIds.length > 0 || hasCultureGroup) &&
+                      allOrderedTestIds.every((id) => printSelectedIds.has(id)) &&
+                      (!hasCultureGroup || culturePrintSelected)
+                    }
+                    onChange={toggleAllPrintSelection}
+                    className="h-4 w-4 rounded border-[#EAEAEA] text-[#2953E8] accent-[#2953E8] cursor-pointer"
+                  />
+                  <span>Print</span>
+                </label>
+              </div>
+              {overviewRows.length === 0 ? (
+                <div className="py-12 px-4 text-center text-sm text-[#858585] font-semibold">
+                  لا توجد تحاليل مسجلة في هذا الطلب بعد
+                </div>
+              ) : (
+                overviewRows.map((row) => {
+                  const isPrintChecked = row.isCulture
+                    ? isCulturePrintSelected
+                    : row.testIds.some((id) => printSelectedIds.has(id));
+                  const isSelectedRow = selectedOverviewKey === row.key;
+                  const resultColor =
+                    row.statusFlag === 'critical' || row.statusFlag === 'high'
+                      ? 'text-[#FF4C41] font-bold'
+                      : row.statusFlag === 'low'
+                      ? 'text-[#2953E8] font-bold'
+                      : row.isFinished
+                      ? 'text-[#0F0F0F] font-semibold'
+                      : 'text-[#AAAAAA] font-medium';
+
+                  return (
+                    <div
+                      key={`mob-${row.key}`}
+                      onClick={() => {
+                        setSelectedOverviewKey(row.key);
+                        openOverviewRowProfile(row);
+                      }}
+                      className={`p-3.5 flex items-start justify-between gap-3 cursor-pointer active:bg-[#EEF2FF] transition-colors ${
+                        isSelectedRow ? 'bg-[#EEF2FF]/70 border-l-4 border-l-[#2953E8]' : 'bg-white'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className={`font-semibold text-sm leading-snug ${isSelectedRow ? 'text-[#2953E8]' : 'text-[#0F0F0F]'}`}>
+                          {row.label}
+                        </div>
+                        {row.subLabel && (
+                          <div className="text-xs font-arabic text-[#858585] font-medium">
+                            {row.subLabel}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <span className={`font-mono text-sm ${resultColor}`}>
+                            {row.resultText}
+                          </span>
+                          {row.statusFlag === 'critical' ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFEBEB] text-[#FF4C41]">CRIT</span>
+                          ) : row.statusFlag === 'high' ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFEBEB] text-[#FF4C41]">High</span>
+                          ) : row.statusFlag === 'low' ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#EEF2FF] text-[#2953E8]">Low</span>
+                          ) : row.isVerified ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E2FFE7] text-[#379941]">Verified</span>
+                          ) : row.isFinished ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F4F4] text-[#404040]">Entered</span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <label
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-10 h-10 shrink-0 rounded-xl bg-[#F8F9FC] flex items-center justify-center cursor-pointer"
+                        title="تضمين في الطباعة"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isPrintChecked}
+                          onChange={() => togglePrintRowSelection(row)}
+                          className="h-4 w-4 rounded border-[#EAEAEA] text-[#2953E8] accent-[#2953E8] cursor-pointer"
+                        />
+                      </label>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block flex-1 min-h-0 overflow-auto bg-white">
               <table className="w-full min-w-[660px] text-left text-sm border-collapse" dir="ltr">
                 <thead className="sticky top-0 z-10 bg-[#FEFEFE] border-b border-[#F0F0F0] text-[#858585] text-[11px] font-semibold uppercase tracking-wider select-none">
                   <tr className="hover:bg-transparent">
@@ -1925,6 +2122,7 @@ export default function ResultEntryForm({
                 results={results}
                 onValueChange={(t, val) => handleValueChange(t, val)}
                 onKeyDownEnter={handleKeyDownEnter}
+                onEditReferenceRange={setEditingRefTest}
               />
             ) : cat.code === 'URINE' && urineViewMode === 'reallab' ? (
               <RealLabUrineForm
@@ -1990,7 +2188,7 @@ export default function ResultEntryForm({
                 return (
                   <div
                     key={test.id}
-                    id={`profile-row-${test.id}`}
+                    id={`mobile-profile-row-${test.id}`}
                     data-entry-active={isRowActive ? '1' : '0'}
                     className={`rounded-2xl p-3.5 border space-y-2.5 shadow-2xs transition ${
                       isCritical
@@ -2060,11 +2258,24 @@ export default function ResultEntryForm({
 
                     {renderResultInput(test, resData, isCritical, options, cat.code, true)}
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                      <span className="font-mono bg-white/80 px-2 py-0.5 rounded border border-slate-200 whitespace-pre-line text-left">
-                        Ref: {range ? range.displayText : test.defaultValues || '—'}
-                      </span>
-                      {test.unit && <span className="font-mono font-semibold">{test.unit}</span>}
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#656565]">
+                      <button
+                        type="button"
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          setEditingRefTest(test);
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingRefTest(test);
+                        }}
+                        title="اضغط لتعديل المدى الطبيعي (Reference Range)"
+                        className="group inline-flex items-center gap-1.5 font-mono bg-[#F6F8FC] hover:bg-[#EEF2FF] text-[#334155] hover:text-[#2953E8] px-2.5 py-1 rounded-xl border border-[#E6EAF5] hover:border-[#2953E8]/40 whitespace-pre-line text-left transition-colors cursor-pointer"
+                      >
+                        <span>Ref: {range ? range.displayText : test.defaultValues || '—'}</span>
+                        <Pencil className="w-2.5 h-2.5 opacity-60 group-hover:opacity-100 shrink-0" />
+                      </button>
+                      {test.unit && <span className="font-mono font-semibold text-[#858585]">{test.unit}</span>}
                     </div>
                   </div>
                 );
@@ -2076,11 +2287,11 @@ export default function ResultEntryForm({
               <table className="w-full min-w-[680px] text-left text-sm border-collapse">
                 <thead className="bg-slate-200/80 text-slate-900 text-xs font-extrabold uppercase tracking-wider border-b-2 border-slate-300 select-none">
                   <tr className="divide-x divide-slate-300 hover:bg-transparent">
-                    <th className="py-2.5 px-4 w-[32%]">Test Name / التحليل</th>
-                    <th className="py-2.5 px-4 w-[30%] text-center">Result Value / النتيجة</th>
-                    <th className="py-2.5 px-4 w-20 text-center">Unit</th>
-                    <th className="py-2.5 px-4 w-1/5 text-center">Reference Range (المدى الطبيعي)</th>
-                    <th className="py-2.5 px-4 w-28 text-center">Flag</th>
+                    <th className="py-2.5 px-4 w-[28%]">Test Name / التحليل</th>
+                    <th className="py-2.5 px-4 w-[26%] text-center">Result Value / النتيجة</th>
+                    <th className="py-2.5 px-3 w-[10%] text-center">Unit</th>
+                    <th className="py-2.5 px-3 w-[25%] min-w-[175px] text-center">Reference Range (المدى الطبيعي)</th>
+                    <th className="py-2.5 px-3 w-[11%] text-center">Flag</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-300">
@@ -2110,7 +2321,6 @@ export default function ResultEntryForm({
                       !isExtraProfileTest ||
                       enabledExtraTestIds.has(test.id) ||
                       hasEnteredResultValue(resData.value);
-                    const isClickedFocus = focusedTestId === test.id;
                     const isGlucoseRow =
                       cat.code === 'GLUCOSE' && ['FBG', 'PPBG', 'RBS'].includes(codeUpper);
                     const glueKey = codeUpper as 'FBG' | 'PPBG' | 'RBS';
@@ -2129,14 +2339,12 @@ export default function ResultEntryForm({
                             setEnabledExtraTestIds((prev) => new Set(prev).add(test.id));
                           }
                         }}
-                        className={`transition divide-x divide-slate-200/90 ${
+                        className={`transition divide-x divide-[#F0F0F0] ${
                           isCritical
-                            ? 'bg-red-50/90 border-r-4 border-r-red-600'
-                            : isClickedFocus
-                            ? 'bg-blue-50/90 ring-2 ring-inset ring-blue-400'
+                            ? 'bg-[#FFEBEB]/65 border-r-4 border-r-[#FF4C41]'
                             : !isRowActive
-                            ? 'bg-slate-100/80 opacity-80 hover:opacity-100 hover:bg-slate-100'
-                            : 'odd:bg-white even:bg-slate-50/70 hover:bg-blue-50/40'
+                            ? 'bg-[#F8F9FC] opacity-75 hover:opacity-100'
+                            : 'bg-white hover:bg-[#F8F9FC]'
                         }`}
                       >
                         {/* Test Name + Requested Profile Activation Checkbox */}
@@ -2192,15 +2400,27 @@ export default function ResultEntryForm({
                           {test.unit || '—'}
                         </td>
 
-                        {/* Reference Range */}
-                        <td className="py-3 px-4 text-center text-xs text-slate-600 align-middle">
-                          {range ? (
-                            <span className="inline-block font-mono bg-slate-100 px-2.5 py-1 rounded border border-slate-300 whitespace-pre-line text-left">
-                              {range.displayText}
-                            </span>
-                          ) : (
-                            test.defaultValues || '—'
-                          )}
+                        {/* Reference Range (Double-click to edit inline like RealLab) */}
+                        <td
+                          className="py-2.5 px-2.5 text-center text-xs align-middle"
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            setEditingRefTest(test);
+                          }}
+                        >
+                          <button
+                            type="button"
+                            dir="ltr"
+                            onDoubleClick={(e) => {
+                              e.stopPropagation();
+                              setEditingRefTest(test);
+                            }}
+                            title="دبل كليك لتعديل المدى الطبيعي (Reference Range)"
+                            className="group relative inline-flex items-center justify-center font-mono text-[11px] leading-snug bg-[#F6F8FC] hover:bg-[#EEF2FF] text-[#334155] hover:text-[#2953E8] px-3 py-1.5 rounded-xl border border-[#E6EAF5] hover:border-[#2953E8]/40 whitespace-pre-line text-center transition-colors cursor-pointer select-none max-w-full"
+                          >
+                            <span>{range ? range.displayText : test.defaultValues || '—'}</span>
+                            <Pencil className="w-2.5 h-2.5 ml-1.5 hidden group-hover:inline-block shrink-0" />
+                          </button>
                         </td>
 
                         {/* Flag Badge with Critical Indicator */}
@@ -2384,6 +2604,16 @@ export default function ResultEntryForm({
       )}
 
       {/* Modal: Quick Edit Patient Demographics (بيانات المريض) */}
+      <ReferenceRangeModal
+        test={editingRefTest}
+        patientGender={order.patient?.gender}
+        patientAgeYears={order.patient?.ageYears}
+        patientAgeValue={order.patient?.ageValue}
+        patientAgeUnit={order.patient?.ageUnit}
+        onClose={() => setEditingRefTest(null)}
+        onSaved={handleReferenceRangeSaved}
+      />
+
       {showPatientModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl">
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">

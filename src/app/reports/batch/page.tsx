@@ -27,19 +27,19 @@ export default async function BatchReportPage({
 
   if (orderIds.length === 0) {
     return (
-      <div className="text-center py-24 space-y-4">
+      <div dir="rtl" className="text-center py-20 sm:py-24 px-4 space-y-4 font-arabic">
         <div className="inline-flex w-16 h-16 rounded-2xl bg-slate-100 text-slate-500 items-center justify-center mx-auto">
           <FileText className="w-8 h-8" strokeWidth={1.8} />
         </div>
         <h2 className="text-xl font-bold text-slate-800">لم يتم تحديد أي حالات للطباعة الجماعية</h2>
-        <p className="text-xs text-slate-500">
-          يرجى تحديد حالة واحدة أو أكثر من صفحة الورك ستيشن ثم الضغط على &quot;طباعة التقارير المحددة&quot;.
+        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md mx-auto">
+          يرجى تحديد حالة واحدة أو أكثر من صفحة الورك ستيشن ثم الضغط على &laquo;طباعة التقارير المحددة&raquo;.
         </p>
         <Link
           href="/workstation"
-          className="inline-block px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-lg shadow transition"
+          className="inline-flex items-center justify-center min-h-[42px] px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm rounded-full shadow transition"
         >
-          الذهاب للورك ستيشن →
+          ← الذهاب للورك ستيشن
         </Link>
       </div>
     );

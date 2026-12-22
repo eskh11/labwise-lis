@@ -763,49 +763,50 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             href="/patients"
             className="min-h-[38px] text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 transition"
           >
-            ← سجل المرضى (Patients)
+            ← سجل المرضى <bdi dir="ltr">(Patients)</bdi>
           </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <motion.button
             type="button"
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
             onClick={() => setShowEditModal(true)}
-            className="ds-btn-secondary min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="ds-btn-secondary min-h-[42px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span>تعديل المريض / نقل لقسم</span>
+            <span>تعديل المريض</span>
           </motion.button>
           <motion.button
             type="button"
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
             onClick={() => setShowFollowUpCardModal(true)}
-            className="ds-btn-blue-soft min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="ds-btn-blue-soft min-h-[42px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <QrCode className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span>كارت المتابعة (Lab ID)</span>
+            <span>كارت المتابعة</span>
           </motion.button>
           <motion.button
             type="button"
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
             onClick={() => window.print()}
-            className="min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
+            className="min-h-[42px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-            <span>Print Cumulative Record</span>
+            <span>طباعة السجل</span>
           </motion.button>
           <motion.div
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
+            className="w-full sm:w-auto"
           >
             <Link
               href={`/orders/new?patientId=${patient.id}`}
-              className="ds-btn-primary min-h-[42px] sm:min-h-[36px] inline-flex items-center px-4 py-2 sm:py-1.5 text-xs font-bold rounded-lg whitespace-nowrap"
+              className="ds-btn-primary w-full sm:w-auto min-h-[42px] sm:min-h-[36px] inline-flex items-center justify-center px-3.5 sm:px-4 py-2 sm:py-1.5 text-xs font-bold rounded-lg whitespace-nowrap"
             >
-              + New Order for Patient
+              + New Order
             </Link>
           </motion.div>
         </div>
@@ -865,46 +866,46 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
         </div>
 
         {/* Additional Details & Notes */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-slate-600 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-xs text-slate-600 pt-1">
           <div>
-            <span className="text-slate-400 block">Department / القسم:</span>
-            <span className="font-semibold text-blue-700">{patient.department || '—'}</span>
+            <span className="text-slate-400 block">Department <bdi dir="rtl" className="font-arabic">/ القسم</bdi></span>
+            <span className="font-semibold text-blue-700 font-arabic"><bdi dir="rtl">{patient.department || '—'}</bdi></span>
           </div>
           <div>
-            <span className="text-slate-400 block">Insurance No / التأمين:</span>
+            <span className="text-slate-400 block">Insurance No <bdi dir="rtl" className="font-arabic">/ التأمين</bdi></span>
             <span className="font-mono text-blue-700 font-semibold">{patient.insuranceNumber || '—'}</span>
           </div>
           <div>
-            <span className="text-slate-400 block">National ID / الرقم القومي:</span>
+            <span className="text-slate-400 block">National ID <bdi dir="rtl" className="font-arabic">/ الرقم القومي</bdi></span>
             <span className="font-mono">{patient.nationalId || '—'}</span>
           </div>
           <div>
-            <span className="text-slate-400 block">Clinical Notes:</span>
+            <span className="text-slate-400 block">Clinical Notes</span>
             <span className="italic text-slate-700">{patient.notes || 'No general allergies or chronic conditions noted.'}</span>
           </div>
         </div>
       </div>
 
       {/* Patient Stats KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
-          <div className="text-xs font-medium text-[#858585]">Total Visits (الزيارات)</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
+          <div className="text-xs font-medium text-[#858585]">Total Visits <bdi dir="rtl" className="font-arabic text-[#9B9B9B]">(الزيارات)</bdi></div>
           <div className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#0F0F0F]">{totalOrders}</div>
           <div className="text-xs text-[#9B9B9B] mt-1">Orders Processed</div>
         </div>
-        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
-          <div className="text-xs font-medium text-[#2953E8]">Total Invoiced (المطلوب)</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#0F0F0F]">{totalSpent} EGP</div>
+        <div className="bg-white p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
+          <div className="text-xs font-medium text-[#2953E8]">Total Invoiced <bdi dir="rtl" className="font-arabic opacity-80">(المطلوب)</bdi></div>
+          <div className="mt-1.5 text-xl sm:text-3xl font-semibold text-[#0F0F0F]">{totalSpent} EGP</div>
           <div className="text-xs text-[#9B9B9B] mt-1">Total lab revenue</div>
         </div>
-        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
-          <div className="text-xs font-medium text-[#379941]">Paid (المسدد)</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#379941]">{totalPaid} EGP</div>
+        <div className="bg-white p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
+          <div className="text-xs font-medium text-[#379941]">Paid <bdi dir="rtl" className="font-arabic opacity-80">(المسدد)</bdi></div>
+          <div className="mt-1.5 text-xl sm:text-3xl font-semibold text-[#379941]">{totalPaid} EGP</div>
           <div className="text-xs text-[#379941] mt-1">Cashier settled</div>
         </div>
-        <div className="bg-white p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
-          <div className="text-xs font-medium text-[#858585]">Pending Balance (المتبقي)</div>
-          <div className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#0F0F0F]">{balance} EGP</div>
+        <div className="bg-white p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card">
+          <div className="text-xs font-medium text-[#858585]">Pending <bdi dir="rtl" className="font-arabic text-[#9B9B9B]">(المتبقي)</bdi></div>
+          <div className="mt-1.5 text-xl sm:text-3xl font-semibold text-[#0F0F0F]">{balance} EGP</div>
           <div className="text-xs text-[#9B9B9B] mt-1">{balance === 0 ? 'Fully settled' : 'Unpaid balance'}</div>
         </div>
       </div>
@@ -1332,22 +1333,22 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
                   {/* Progression Curve Card (when selected item / CBC indicator has numeric data) */}
                   {(trendPoints.length > 0 || panelChartCandidates.length > 0) && (
                     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div>
-                          <h3 className="font-bold text-sm sm:text-base text-slate-900">
-                            منحنى تطور النتيجة: {chartSelectedMeta?.name || activeItem?.title}
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 min-w-0">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
+                            منحنى تطور النتيجة: <bdi dir="ltr">{chartSelectedMeta?.name || activeItem?.title}</bdi>
                           </h3>
                           <p className="text-xs text-slate-400">
                             الرسم الزمني من اليسار (الأقدم) إلى اليمين (الأحدث)
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                           {activeItem?.kind === 'panel' && panelChartCandidates.length > 0 && (
                             <select
                               value={chartTargetTestCode}
                               onChange={(e) => setSelectedPanelChartCode(e.target.value)}
-                              className="px-2.5 py-1 text-xs font-bold border border-slate-300 rounded-lg bg-white text-slate-900"
+                              className="max-w-full min-w-0 min-h-[38px] sm:min-h-[32px] px-2.5 py-1 text-base sm:text-xs font-bold border border-slate-300 rounded-lg bg-white text-slate-900"
                             >
                               {panelChartCandidates.map((pt) => (
                                 <option key={pt.id} value={pt.code}>

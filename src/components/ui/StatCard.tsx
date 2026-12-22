@@ -31,12 +31,12 @@ export const StatCard: React.FC<StatCardProps> = ({
   return (
     <Card
       hoverable={Boolean(onClick)}
-      className={cn("p-5 sm:p-6 flex flex-col justify-between group h-full rounded-[20px]", className)}
+      className={cn("p-4 sm:p-6 flex flex-col justify-between group h-full rounded-[20px]", className)}
       onClick={onClick}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-3xl sm:text-[38px] leading-none font-semibold tracking-tight text-[#0F0F0F] mb-2">
+          <div className="text-2xl sm:text-[38px] leading-none font-semibold tracking-tight text-[#0F0F0F] mb-1.5 sm:mb-2">
             {value}
           </div>
           <div className="text-xs sm:text-[13px] font-medium text-[#404040] leading-snug">
@@ -45,7 +45,7 @@ export const StatCard: React.FC<StatCardProps> = ({
           {trend && (
             <span
               className={cn(
-                "mt-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap",
+                "mt-2 sm:mt-2.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap",
                 trend.isUp
                   ? "bg-[#E2FFE7] text-[#379941]"
                   : "bg-[#FFEBEB] text-[#FF4C41]"
@@ -57,7 +57,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         </div>
         {icon && (
           <div
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
+            className="w-10 h-10 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
             style={{ backgroundColor: iconBgColor, color: iconColor }}
           >
             {icon}

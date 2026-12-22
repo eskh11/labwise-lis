@@ -245,6 +245,24 @@ body {
   scrollbar-width: none;
 }
 
+/* Prevent iOS Safari auto-zoom on form field focus and improve mobile scroll cues */
+@media screen and (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Ensure touch buttons & links remain clean inside compact mobile layouts */
+  html.light body {
+    overflow-x: hidden;
+  }
+}
+
+.mobile-scroll-cue {
+  -webkit-overflow-scrolling: touch;
+}
+
 @keyframes appleShimmer {
   0% {
     background-position: 200% 0;

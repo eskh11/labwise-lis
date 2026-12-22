@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Badge } from '@/components/ui';
 import { springSmooth } from '@/components/ui/Motion';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
+import GlobalSearchModal from '@/components/GlobalSearchModal';
 
 interface HeaderProps {
   isMobileMenuOpen?: boolean;
@@ -46,21 +47,21 @@ function HeaderClock() {
   );
 }
 
-function getVoraPageTitle(pathname: string | null): string {
-  if (!pathname || pathname === '/') return 'Dashboard';
-  if (pathname.startsWith('/workstation')) return 'Workstation';
-  if (pathname.startsWith('/patients')) return 'Patients';
-  if (pathname.startsWith('/orders/new')) return 'Order Test';
-  if (pathname.startsWith('/worklists')) return 'Worklists & Logs';
-  if (pathname.startsWith('/culture')) return 'Microbiology & Culture';
-  if (pathname.startsWith('/analyzers')) return 'Analyzer Hub';
-  if (pathname.startsWith('/qc')) return 'Quality Control';
-  if (pathname.startsWith('/billing')) return 'Billing & Cashier';
-  if (pathname.startsWith('/inventory')) return 'Reagents & Stock';
-  if (pathname.startsWith('/analytics')) return 'Lab Analytics';
-  if (pathname.startsWith('/settings')) return 'Settings & Catalog';
-  if (pathname.startsWith('/reports')) return 'Medical Reports';
-  return 'LabWise LIS';
+function getVoraPageTitle(pathname: string | null): { full: string; short: string } {
+  if (!pathname || pathname === '/') return { full: 'Dashboard', short: 'Dashboard' };
+  if (pathname.startsWith('/workstation')) return { full: 'Workstation', short: 'Workstation' };
+  if (pathname.startsWith('/patients')) return { full: 'Patients', short: 'Patients' };
+  if (pathname.startsWith('/orders/new')) return { full: 'Order Test', short: 'Order Test' };
+  if (pathname.startsWith('/worklists')) return { full: 'Worklists & Logs', short: 'Worklists' };
+  if (pathname.startsWith('/culture')) return { full: 'Microbiology & Culture', short: 'Culture Lab' };
+  if (pathname.startsWith('/analyzers')) return { full: 'Analyzer Hub', short: 'Analyzers' };
+  if (pathname.startsWith('/qc')) return { full: 'Quality Control', short: 'QC' };
+  if (pathname.startsWith('/billing')) return { full: 'Billing & Cashier', short: 'Billing' };
+  if (pathname.startsWith('/inventory')) return { full: 'Reagents & Stock', short: 'Inventory' };
+  if (pathname.startsWith('/analytics')) return { full: 'Lab Analytics', short: 'Analytics' };
+  if (pathname.startsWith('/settings')) return { full: 'Settings & Catalog', short: 'Settings' };
+  if (pathname.startsWith('/reports')) return { full: 'Medical Reports', short: 'Reports' };
+  return { full: 'LabWise LIS', short: 'LabWise' };
 }
 
 export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }: HeaderProps) {
@@ -77,10 +78,11 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
 
   return (
     <motion.header
+      dir="ltr"
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={springSmooth}
-      className="bg-white border-b border-[#EEEEEE] px-4 sm:px-7 py-3 sm:py-3.5 no-print z-30 flex-shrink-0"
+      className="bg-white border-b border-[#EEEEEE] px-3.5 sm:px-7 py-2.5 sm:py-3.5 no-print z-30 flex-shrink-0"
     >
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         {/* Left Side: Mobile Menu Button, Desktop Sidebar Toggle & Page Title */}
@@ -123,7 +125,8 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
 
           <div className="flex items-center gap-3 min-w-0">
             <h1 className="font-semibold text-base sm:text-xl text-[#000000] tracking-tight truncate">
-              {pageTitle}
+              <span className="sm:hidden">{pageTitle.short}</span>
+              <span className="hidden sm:inline">{pageTitle.full}</span>
             </h1>
             <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] text-[#2953E8] text-[11px] font-semibold whitespace-nowrap shrink-0">
               <Microscope className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
@@ -142,16 +145,16 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
             <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#5A5A5A] pointer-events-none" strokeWidth={2} />
             <input
               type="text"
-              placeholder="Search patients, MRN, barcode..."
-              className="w-full h-11 pl-11 pr-14 text-[13px] rounded-[31px] bg-white border border-[#F1F1F1] text-[#0F0F0F] placeholder-[#AAAAAA] focus:outline-none focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] transition-colors cursor-pointer"
+              dir="rtl"
+              placeholder="بحث سريع..."
+              className="w-full h-11 pl-10 pr-16 text-right text-[13px] rounded-[31px] bg-white border border-[#F1F1F1] text-[#0F0F0F] placeholder-[#AAAAAA] focus:outline-none focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] transition-colors cursor-pointer"
               readOnly
               onClick={() => {
-                const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true });
-                window.dispatchEvent(event);
+                window.dispatchEvent(new CustomEvent('labwise:open-global-search'));
               }}
             />
-            <kbd className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold bg-[#F4F4F4] text-[#9B9B9B] px-2 py-0.5 rounded-lg">
-              ⌘K
+            <kbd className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold bg-[#F4F4F4] text-[#7A7A7A] border border-[#E6E6E6] px-2 py-0.5 rounded-lg font-mono pointer-events-none">
+              Ctrl+/
             </kbd>
           </motion.div>
         </div>
@@ -162,21 +165,22 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
             type="button"
             aria-label="Global Search"
             onClick={() => {
-              const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true });
-              window.dispatchEvent(event);
+              window.dispatchEvent(new CustomEvent('labwise:open-global-search'));
             }}
             className="hidden md:flex xl:hidden w-10 h-10 rounded-full items-center justify-center bg-[#F8F8F8] hover:bg-[#EEF2FF] border border-[#F1F1F1] text-[#67636D] cursor-pointer shrink-0"
-            title="Search (⌘K)"
+            title="بحث سريع (Ctrl+/)"
           >
             <Search className="w-4 h-4" strokeWidth={2} />
           </button>
 
-          {/* Phone & Tablet Camera Scanner (hidden on desktop) */}
-          <MobileCameraTrigger
-            label="مسح"
-            className="!px-2.5 sm:!px-3 !min-h-[42px] sm:!min-h-[40px] text-xs"
-            title="مسح باركود العينة أو QR التقرير"
-          />
+          {/* Tablet Camera Scanner (phones already have prominent Scan button in MobileBottomNav) */}
+          <div className="hidden md:block">
+            <MobileCameraTrigger
+              label="مسح"
+              className="!px-3 !min-h-[40px] text-xs"
+              title="مسح باركود العينة أو QR التقرير"
+            />
+          </div>
 
           {/* Live System Time */}
           <HeaderClock />
@@ -228,6 +232,7 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
           </div>
         </div>
       </div>
+      <GlobalSearchModal />
     </motion.header>
   );
 }

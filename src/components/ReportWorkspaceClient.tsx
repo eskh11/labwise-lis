@@ -18,6 +18,7 @@ import {
   Tag,
 } from 'lucide-react';
 import ReportPrintClient from '@/app/reports/[orderId]/ReportPrintClient';
+import ReportPrintStatusButton from '@/components/ReportPrintStatusButton';
 import WhatsAppShareModal from '@/components/WhatsAppShareModal';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
 import MicroscopyImageStudioModal from '@/components/MicroscopyImageStudioModal';
@@ -75,12 +76,14 @@ export default function ReportWorkspaceClient({
   );
   const [studioOpen, setStudioOpen] = useState(false);
   const [imageStudioOpen, setImageStudioOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [splitSheetsMode, setSplitSheetsMode] = useState(false);
   const [selectedSplitCatIds, setSelectedSplitCatIds] = useState<string[]>(() =>
     categories.map((g) => g.category.id)
   );
   const [savingConfig, setSavingConfig] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [livePrintState, setLivePrintState] = useState<any>(printState);
 
   const appearance = useMemo(
     () => resolveReportAppearance(settingsMap, config),
@@ -229,24 +232,45 @@ export default function ReportWorkspaceClient({
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto pb-20 md:pb-16">
-      {/* Top Action Bar (Hidden on Print) */}
-      <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass space-y-3">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Top Action Bar (Hidden on Print) — Balanced 2-Row Layout */}
+      <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass space-y-2.5">
+        {/* Row 1: Identity & Status (left) + Primary Delivery Actions (right) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <SmartBackButton
               fallbackHref={`/workstation?orderId=${order.id}`}
               explicitFrom={fromSource}
               cultureOrderId={order.id}
               patientId={order.patientId}
-              className="min-h-[38px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs transition inline-flex items-center whitespace-nowrap"
+              className="min-h-[36px] px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold rounded-pill shadow-2xs transition inline-flex items-center whitespace-nowrap shrink-0"
             >
               {fromSource === 'culture' ? '← العودة لقسم المزارع' : '← رجوع'}
             </SmartBackButton>
-            <span className="text-xs text-slate-500 font-mono">Order: {order.orderNumber}</span>
+            <span className="min-h-[32px] px-3 py-1 rounded-pill bg-slate-100 border border-slate-200/80 text-xs text-slate-700 font-mono font-bold inline-flex items-center whitespace-nowrap shrink-0">
+              {order.orderNumber}
+            </span>
+            <ReportPrintStatusButton
+              orderId={order.id}
+              isPrinted={Boolean(livePrintState?.isPrinted)}
+              reportPrintedAt={livePrintState?.reportPrintedAt ?? null}
+              reportPrintCount={livePrintState?.reportPrintCount ?? 0}
+              unprintedCount={livePrintState?.unprintedCount ?? 0}
+              totalEnteredCount={livePrintState?.totalEnteredCount ?? 0}
+              onStatusChanged={(updatedOrder) => {
+                setLivePrintState({
+                  isPrinted: Boolean(updatedOrder.isPrinted),
+                  reportPrintedAt: updatedOrder.reportPrintedAt,
+                  reportPrintCount: updatedOrder.reportPrintCount ?? 0,
+                  totalEnteredCount: updatedOrder.totalEnteredCount ?? 0,
+                  printedResultsCount: updatedOrder.printedResultsCount ?? 0,
+                  unprintedCount: updatedOrder.unprintedCount ?? 0,
+                });
+              }}
+            />
             {blankMode && (
               <Link
                 href={`/reports/${order.id}`}
-                className="px-2.5 py-1 rounded-pill bg-slate-100 text-slate-900 border border-slate-300 text-[11px] font-bold hover:bg-slate-200 transition"
+                className="px-2.5 py-1 rounded-pill bg-slate-100 text-slate-900 border border-slate-300 text-[11px] font-bold hover:bg-slate-200 transition whitespace-nowrap"
               >
                 وضع التقرير الفارغ — عرض النتائج
               </Link>
@@ -254,48 +278,14 @@ export default function ReportWorkspaceClient({
             {isSelectivePrint && (
               <Link
                 href={`/reports/${order.id}`}
-                className="px-2.5 py-1 rounded-pill bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-bold hover:bg-sky-200 transition"
+                className="px-2.5 py-1 rounded-pill bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-bold hover:bg-sky-200 transition whitespace-nowrap"
               >
                 طباعة فحوصات محددة — عرض المجمع
               </Link>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setStudioOpen((v) => !v)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-pill text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
-                studioOpen
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white hover:bg-slate-50 hover:border-blue-400 text-slate-800 border-slate-300'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>تخصيص التقرير (Studio)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setImageStudioOpen(true)}
-              className="ds-btn-blue-soft min-h-[38px] px-3.5 py-1.5 text-xs font-bold rounded-pill inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>
-                الصور المجهرية ({order.microscopyImages?.length || 0})
-              </span>
-            </button>
-
-            {hasCulture && (
-              <Link
-                href={`/culture?orderId=${order.id}`}
-                className="ds-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs font-bold rounded-pill inline-flex items-center gap-1.5"
-              >
-                <FlaskConical className="w-3.5 h-3.5 text-blue-600" />
-                <span>تعديل المزرعة</span>
-              </Link>
-            )}
-
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <WhatsAppShareModal
               patientName={order.patient.name}
               patientNameAr={order.patient.nameAr}
@@ -312,23 +302,76 @@ export default function ReportWorkspaceClient({
               orderId={order.id}
               orderNumber={order.orderNumber}
               patientName={order.patient.name}
-              initialPrintState={printState}
+              initialPrintState={livePrintState}
               paperSize={appearance.paperSize}
+              hideBackButton
+              hideStatusButton
+              onPrintStateChange={setLivePrintState}
             />
+          </div>
+        </div>
+
+        {/* Row 2: Secondary Report Tools Strip (collapsible on mobile) */}
+        <div className="pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center gap-2" dir="rtl">
+          <button
+            type="button"
+            onClick={() => setMobileToolsOpen((v) => !v)}
+            className={`md:hidden min-h-[38px] px-3.5 py-1.5 rounded-pill text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
+              mobileToolsOpen
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-slate-50 text-slate-700 border-slate-200'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{mobileToolsOpen ? 'إخفاء الأدوات' : 'أدوات التقرير'}</span>
+          </button>
+
+          <div className={`${mobileToolsOpen ? 'flex' : 'hidden'} md:flex flex-wrap items-center gap-2 w-full md:w-auto`}>
+            <button
+              type="button"
+              onClick={() => setStudioOpen((v) => !v)}
+              className={`min-h-[38px] md:min-h-[34px] px-3.5 py-1.5 rounded-pill text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer whitespace-nowrap ${
+                studioOpen
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white hover:bg-slate-50 hover:border-blue-400 text-slate-800 border-slate-300'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>تخصيص التقرير <bdi dir="ltr">(Studio)</bdi></span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setImageStudioOpen(true)}
+              className="ds-btn-blue-soft min-h-[38px] md:min-h-[34px] px-3.5 py-1.5 text-xs font-bold rounded-pill inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>الصور المجهرية ({order.microscopyImages?.length || 0})</span>
+            </button>
+
+            {hasCulture && (
+              <Link
+                href={`/culture?orderId=${order.id}`}
+                className="ds-btn-secondary min-h-[38px] md:min-h-[34px] px-3.5 py-1.5 text-xs font-bold rounded-pill inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <FlaskConical className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>تعديل المزرعة</span>
+              </Link>
+            )}
 
             <Link
               href={`/barcode/${order.id}`}
-              className="min-h-[38px] px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-pill transition inline-flex items-center gap-1"
+              className="min-h-[38px] md:min-h-[34px] px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-pill transition inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Tag className="w-3.5 h-3.5" />
+              <Tag className="w-3.5 h-3.5 shrink-0" />
               <span>Barcode</span>
             </Link>
 
             <Link
               href={`/worklists/order/${order.id}`}
-              className="ds-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-pill inline-flex items-center gap-1"
+              className="ds-btn-secondary min-h-[38px] md:min-h-[34px] px-3.5 py-1.5 text-xs font-bold rounded-pill inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <ClipboardList className="w-3.5 h-3.5 text-blue-600" />
+              <ClipboardList className="w-3.5 h-3.5 text-blue-600 shrink-0" />
               <span>أمر شغل / ظرف</span>
             </Link>
           </div>
@@ -336,7 +379,7 @@ export default function ReportWorkspaceClient({
 
         {/* Report Customization Studio Panel (RealLab Features Controls) */}
         {studioOpen && (
-          <div className="pt-3 border-t border-slate-200 space-y-4">
+          <div dir="rtl" className="pt-3 border-t border-slate-200 space-y-4">
             {savedNotice && (
               <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
                 {savedNotice}
@@ -348,7 +391,7 @@ export default function ReportWorkspaceClient({
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                 <div className="font-extrabold text-slate-900">1. الورق والترويسة والتظليل</div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 mb-1">حجم الورقة</label>
                     <select
@@ -356,7 +399,7 @@ export default function ReportWorkspaceClient({
                       onChange={(e) =>
                         updateAppearanceOverride('paperSize', e.target.value as ReportPaperSize)
                       }
-                      className="w-full px-2 py-1.5 border rounded-lg bg-white text-xs font-bold"
+                      className="w-full min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 border rounded-lg bg-white text-base sm:text-xs font-bold"
                     >
                       <option value="A4">A4 Portrait</option>
                       <option value="A5">A5 Portrait</option>
@@ -370,7 +413,7 @@ export default function ReportWorkspaceClient({
                       onChange={(e) =>
                         updateAppearanceOverride('highlightStyle', e.target.value as HighlightStyle)
                       }
-                      className="w-full px-2 py-1.5 border rounded-lg bg-white text-xs font-bold"
+                      className="w-full min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 border rounded-lg bg-white text-base sm:text-xs font-bold"
                     >
                       <option value="gray">تظليل رمادي (Gray)</option>
                       <option value="yellow">تظليل أصفر (Yellow)</option>
@@ -379,7 +422,7 @@ export default function ReportWorkspaceClient({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 mb-1">تباعد السطور</label>
                     <select
@@ -387,7 +430,7 @@ export default function ReportWorkspaceClient({
                       onChange={(e) =>
                         updateAppearanceOverride('lineSpacing', e.target.value as LineSpacingMode)
                       }
-                      className="w-full px-2 py-1.5 border rounded-lg bg-white text-xs font-bold"
+                      className="w-full min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 border rounded-lg bg-white text-base sm:text-xs font-bold"
                     >
                       <option value="compact">مضغوط</option>
                       <option value="normal">عادي (RealLab)</option>

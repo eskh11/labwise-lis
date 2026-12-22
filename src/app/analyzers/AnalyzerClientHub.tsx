@@ -121,8 +121,8 @@ export default function AnalyzerClientHub({
   return (
     <div className="space-y-4">
       {/* Step Navigation Bar matching the 6-step LIS workflow (Vora Design System) */}
-      <div className="rounded-[20px] bg-white border border-[#F0F0F0] p-2.5 shadow-vora-card flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="rounded-[20px] bg-white border border-[#F0F0F0] p-2.5 shadow-vora-card flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-0.5 sm:pb-0">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -131,7 +131,7 @@ export default function AnalyzerClientHub({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#2953E8] text-white shadow-brand-blue'
                     : 'text-[#656565] hover:bg-[#F8F9FC] hover:text-[#2953E8]'
