@@ -15,13 +15,13 @@ export function enforceA4ReportPrintCss(paperSize: ReportPaperSize = 'A4'): void
   }
 
   const pageSizeCss = paperSize === 'A5' ? 'A5 portrait' : paperSize === 'B5' ? 'B5 portrait' : 'A4 portrait';
-  const pageMargin = paperSize === 'A5' ? '8mm 8mm' : '12mm 14mm';
+  const pagePadding = paperSize === 'A5' ? '8mm 9mm' : '10mm 12mm';
 
   styleTag.textContent = `
     @media print {
       @page {
         size: ${pageSizeCss};
-        margin: ${pageMargin};
+        margin: 0;
       }
       * {
         -webkit-print-color-adjust: exact !important;
@@ -52,7 +52,7 @@ export function enforceA4ReportPrintCss(paperSize: ReportPaperSize = 'A4'): void
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
-        padding: 0 2mm !important;
+        padding: ${pagePadding} !important;
         background: #ffffff !important;
         border: none !important;
         box-shadow: none !important;

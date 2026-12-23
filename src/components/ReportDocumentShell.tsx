@@ -7,7 +7,7 @@ import {
 import ReportVerificationFooter from '@/components/ReportVerificationFooter';
 import ReportHistoryTable, { type HistoryOrderRecord } from '@/components/ReportHistoryTable';
 import ReportMicroscopyImageSection from '@/components/ReportMicroscopyImageSection';
-import type { ReportCategoryGroup } from '@/lib/reportHelpers';
+import { getRealLabDepartmentHeader, type ReportCategoryGroup } from '@/lib/reportHelpers';
 import {
   parseOrderReportConfig,
   resolveEffectiveHiddenTestCodes,
@@ -59,6 +59,12 @@ export default function ReportDocumentShell({
     : order;
   const allCurrentTests = categories.flatMap((g) => g.tests || []);
   const microscopyReports = blankMode ? [] : order.microscopyImages || [];
+  const isMicrobiologyReport =
+    getRealLabDepartmentHeader(categories) === 'MICROBIOLOGY REPORT' ||
+    (categories.length === 0 && (effectiveOrder.cultureResults || []).length > 0);
+  const showFooterNotice =
+    settingsMap['report_show_footer_notice'] !== 'false' &&
+    (!isMicrobiologyReport || settingsMap['report_show_footer_notice_in_microbiology'] === 'true');
 
   return (
     <div className={wrapperClassName}>
@@ -78,30 +84,6 @@ export default function ReportDocumentShell({
             </td>
           </tr>
         </thead>
-
-        {/* Compact patient identifier repeated at bottom of every printed page */}
-        <tfoot className="report-repeating-footer hidden print:table-footer-group">
-          <tr>
-            <td className="p-0 pt-1.5 align-bottom">
-              <div className="border-t border-slate-200 pt-1 flex flex-wrap justify-between items-center gap-2 text-[9px] text-slate-500">
-                <span className="font-bold text-slate-800 font-arabic min-w-0 truncate">
-                  {patientArabic || patientEnglish}
-                  {patientArabic && patientEnglish ? (
-                    <span className="font-sans font-normal text-slate-500 mr-1 ml-1">
-                      ({patientEnglish})
-                    </span>
-                  ) : null}
-                </span>
-                <span className="font-mono whitespace-nowrap">
-                  ID: {order.patient.patientCode} • Order: {order.orderNumber}
-                </span>
-                <span className="font-arabic">
-                  {settingsMap['lab_name_ar'] || 'معمل مستشفي العبور للتحاليل الطبية'}
-                </span>
-              </div>
-            </td>
-          </tr>
-        </tfoot>
 
         <tbody data-pdf-body="true" className="block sm:table-row-group print:table-row-group">
           <ReportCategoryRows
@@ -169,6 +151,7 @@ export default function ReportDocumentShell({
                   showDoctorSignature={appearance.showDoctorSignature}
                   signatureThanks={appearance.signatureThanks}
                   preprintedPaper={appearance.preprintedPaper}
+                  showFooterNotice={showFooterNotice}
                 />
               </div>
             </td>

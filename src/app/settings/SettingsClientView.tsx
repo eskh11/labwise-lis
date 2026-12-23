@@ -91,6 +91,8 @@ export default function SettingsClientView({
     report_show_department: settingsMap['report_show_department'] !== undefined ? settingsMap['report_show_department'] : 'true',
     report_show_insurance: settingsMap['report_show_insurance'] !== undefined ? settingsMap['report_show_insurance'] : 'true',
     report_show_doctor_signature: settingsMap['report_show_doctor_signature'] !== undefined ? settingsMap['report_show_doctor_signature'] : 'true',
+    report_show_footer_notice: settingsMap['report_show_footer_notice'] !== undefined ? settingsMap['report_show_footer_notice'] : 'true',
+    report_show_footer_notice_in_microbiology: settingsMap['report_show_footer_notice_in_microbiology'] !== undefined ? settingsMap['report_show_footer_notice_in_microbiology'] : 'false',
     report_signature_thanks: settingsMap['report_signature_thanks'] ?? 'Thanks',
     report_show_paired_urine_glucose: settingsMap['report_show_paired_urine_glucose'] !== undefined ? settingsMap['report_show_paired_urine_glucose'] : 'true',
     report_semen_template: settingsMap['report_semen_template'] || 'auto',
@@ -1088,6 +1090,8 @@ export default function SettingsClientView({
                   ['report_preprinted_paper', 'الطباعة على ورق مطبوع مسبقاً (إخفاء الترويسة العلوية والسفلية)'],
                   ['report_header_swapped', 'تبديل جهة بيانات المريض والباركود (يسار ↔ يمين)'],
                   ['report_show_doctor_signature', 'إظهار توقيع مدير المعمل / الاستشاري'],
+                  ['report_show_footer_notice', 'إظهار ملاحظة تذييل التقرير (Laboratory Notice)'],
+                  ['report_show_footer_notice_in_microbiology', 'إظهار ملاحظة التذييل في تقارير الميكروبيولوجي والمزارع'],
                 ].map(([key, label]) => (
                   <label key={key} className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
                     <input

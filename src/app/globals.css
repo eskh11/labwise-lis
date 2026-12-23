@@ -309,7 +309,7 @@ body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm 14mm;
+    margin: 0;
   }
 
   html, body, html.light, html.light body, .light-mode-canvas {
@@ -363,7 +363,7 @@ body {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 0 2mm !important;
+    padding: 10mm 12mm !important;
     background: #ffffff !important;
     box-shadow: none !important;
     border: none !important;

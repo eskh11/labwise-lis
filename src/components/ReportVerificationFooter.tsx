@@ -11,6 +11,7 @@ interface ReportVerificationFooterProps {
   showDoctorSignature?: boolean;
   signatureThanks?: string;
   preprintedPaper?: boolean;
+  showFooterNotice?: boolean;
 }
 
 export default function ReportVerificationFooter({
@@ -23,6 +24,7 @@ export default function ReportVerificationFooter({
   showDoctorSignature = true,
   signatureThanks = 'Thanks',
   preprintedPaper = false,
+  showFooterNotice = true,
 }: ReportVerificationFooterProps) {
   const directorDisplay = labDirector || 'Dr. Consultant Pathologist';
 
@@ -61,22 +63,28 @@ export default function ReportVerificationFooter({
   }
 
   return (
-    <div className="pt-4 space-y-2">
-      {/* Upper signature & QR row */}
+    <div className="pt-4">
+      {/* Upper signature & QR row (ends cleanly at Doctor's signature / Thanks) */}
       <div
         className={`grid grid-cols-1 ${
           showQrCode
             ? 'sm:grid-cols-3 print:grid-cols-3 items-center'
-            : 'sm:grid-cols-2 print:grid-cols-2 items-end'
+            : showFooterNotice
+            ? 'sm:grid-cols-2 print:grid-cols-2 items-end'
+            : 'sm:grid-cols-1 print:grid-cols-1 items-end'
         } gap-4 text-xs`}
       >
-        <div className="space-y-0.5 text-left">
-          <div className="text-[10px] text-slate-500 font-semibold">Laboratory Notice:</div>
-          <p className="text-[10px] text-slate-400 leading-snug">
-            {footerNotes ||
-              'All tests performed with automated calibrated analyzers. Clinical correlation is recommended.'}
-          </p>
-        </div>
+        {showFooterNotice ? (
+          <div className="space-y-0.5 text-left">
+            <div className="text-[10px] text-slate-500 font-semibold">Laboratory Notice:</div>
+            <p className="text-[10px] text-slate-400 leading-snug">
+              {footerNotes ||
+                'All tests performed with automated calibrated analyzers. Clinical correlation is recommended.'}
+            </p>
+          </div>
+        ) : showQrCode ? (
+          <div />
+        ) : null}
 
         {showQrCode && (
           <div className="flex justify-center">
@@ -96,12 +104,6 @@ export default function ReportVerificationFooter({
         )}
 
         {signatureBlock}
-      </div>
-
-      {/* RealLab Crisp Double-Line Bottom Contact Strip */}
-      <div className="border-t-2 border-slate-800 pt-1 text-[10px] text-slate-600 flex flex-wrap justify-between items-center gap-2">
-        <span className="font-mono">{orderNumber}</span>
-        <span>{footerNotes ? footerNotes.slice(0, 70) : 'El-Obour Clinical Laboratory'}</span>
       </div>
     </div>
   );
