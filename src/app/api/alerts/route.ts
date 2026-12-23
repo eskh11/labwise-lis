@@ -64,7 +64,7 @@ export async function GET() {
       orderNumber: r.order?.orderNumber || '—',
       patientName: r.order?.patient?.nameAr || r.order?.patient?.name || 'مريض',
       patientCode: r.order?.patient?.patientCode || '',
-      testName: r.testDefinition?.nameAr || r.testDefinition?.name || 'فحص مخبري',
+      testName: r.testDefinition?.name || r.testDefinition?.nameAr || 'Lab Test',
       value: r.resultValue || (r.numericValue !== null ? String(r.numericValue) : '—'),
       unit: r.testDefinition?.unit || '',
       flag: r.flag || 'critical',

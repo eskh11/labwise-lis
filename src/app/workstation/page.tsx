@@ -178,6 +178,7 @@ export default function WorkstationQueuePage() {
   const [showDeveloperDeleteModal, setShowDeveloperDeleteModal] = useState(false);
   const [developerPin, setDeveloperPin] = useState('');
   const [deletingOrders, setDeletingOrders] = useState(false);
+  const [revealDeleteOrderId, setRevealDeleteOrderId] = useState<string | null>(null);
 
   // Edit Tests (Add / Remove Tests) to Existing Order Modal State
   const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
@@ -199,6 +200,7 @@ export default function WorkstationQueuePage() {
     const reqId = ++selectionRequestSeqRef.current;
     activeOrderIdRef.current = orderId;
     setActiveOrderId(orderId);
+    setRevealDeleteOrderId((prev) => (prev && prev !== orderId ? null : prev));
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(WORKSTATION_ORDER_KEY, orderId);
       try {
@@ -360,15 +362,17 @@ export default function WorkstationQueuePage() {
     void loadSettings();
   }, [dateReady, selectedDate, showAllDates]);
 
-  // Global Keyboard Shortcuts (Escape to dismiss, Ctrl+Alt+X / Alt+Delete for Developer Delete)
+  // Global Keyboard Shortcuts (Escape to dismiss, Ctrl+Shift+Q to reveal delete icon on active patient)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Escape key: Close any active modal or deselect (unless already handled by ResultEntryForm)
+      // 1. Escape key: Close any active modal, hide delete icon, or deselect
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
         if (showDeveloperDeleteModal) {
           setShowDeveloperDeleteModal(false);
           setDeveloperPin('');
+        } else if (revealDeleteOrderId) {
+          setRevealDeleteOrderId(null);
         } else if (orderToEdit) {
           setOrderToEdit(null);
         } else if (selectedOrderIds.length > 0) {
@@ -377,23 +381,26 @@ export default function WorkstationQueuePage() {
         return;
       }
 
-      // 2. Secret Developer Shortcut (no Windows/browser/Alt+Shift language-switch conflict; AR/EN layout safe):
-      //    Ctrl + Alt + X  OR  Alt + Delete
-      const isConflictFreeDeleteCombo =
-        (e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && (e.code === 'KeyX' || e.key.toLowerCase() === 'x')) ||
-        (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.code === 'Delete' || e.key === 'Delete'));
+      // 2. Delete Icon Toggle Shortcut: Ctrl + Shift + Q (AR/EN layout safe via e.code)
+      const isDeleteRevealCombo =
+        e.ctrlKey &&
+        e.shiftKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        (e.code === 'KeyQ' || e.key.toLowerCase() === 'q');
 
-      if (isConflictFreeDeleteCombo) {
-        if (isAdmin && selectedOrderIds.length > 0) {
+      if (isDeleteRevealCombo) {
+        const targetOrderId = activeOrderId || selectedOrderIds[0] || null;
+        if (isAdmin && targetOrderId) {
           e.preventDefault();
-          setShowDeveloperDeleteModal(true);
+          setRevealDeleteOrderId((prev) => (prev === targetOrderId ? null : targetOrderId));
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAdmin, showDeveloperDeleteModal, orderToEdit, selectedOrderIds]);
+  }, [isAdmin, showDeveloperDeleteModal, revealDeleteOrderId, orderToEdit, selectedOrderIds, activeOrderId]);
 
   const updateSelectedDate = (nextDate: string) => {
     setShowAllDates(false);
@@ -467,6 +474,7 @@ export default function WorkstationQueuePage() {
         }
       }
       setSelectedOrderIds(failedIds);
+      setRevealDeleteOrderId(null);
       if (failedIds.length === 0) {
         setShowDeveloperDeleteModal(false);
         setDeveloperPin('');
@@ -945,11 +953,36 @@ export default function WorkstationQueuePage() {
                           </div>
                         </div>
 
-                        <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-                          isActive ? 'bg-[#2953E8] text-white' : 'bg-[#F4F4F4] text-[#656565]'
-                        }`}>
-                          {ord.orderTests.length}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isActive && revealDeleteOrderId === ord.id && isAdmin && (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              title="حذف هذا المريض"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedOrderIds([ord.id]);
+                                setShowDeveloperDeleteModal(true);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setSelectedOrderIds([ord.id]);
+                                  setShowDeveloperDeleteModal(true);
+                                }
+                              }}
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={2.2} />
+                            </span>
+                          )}
+                          <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                            isActive ? 'bg-[#2953E8] text-white' : 'bg-[#F4F4F4] text-[#656565]'
+                          }`}>
+                            {ord.orderTests.length}
+                          </span>
+                        </div>
                       </button>
                     );
                   })

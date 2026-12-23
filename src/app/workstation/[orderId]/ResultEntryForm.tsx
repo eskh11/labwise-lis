@@ -1524,9 +1524,9 @@ export default function ResultEntryForm({
         } bg-white rounded-[20px] border border-[#F0F0F0] px-4 py-2.5 shadow-vora-card shrink-0`}
         dir="rtl"
       >
-        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2.5 gap-x-0 text-xs">
-          {/* Right side: Back link + Patient Name & Department (shrinks to content so center fills the gap) */}
-          <div className="flex items-center gap-2 shrink-0 max-w-[340px] min-w-[180px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-3 text-xs">
+          {/* Right side: Back link + Patient Name & Department (takes equal share with left side so center is dead-center) */}
+          <div className="flex items-center gap-2 min-w-0 w-full justify-self-start">
             {!embedded && (
               <Link
                 href={`/workstation?orderId=${order.id}`}
@@ -1536,7 +1536,7 @@ export default function ResultEntryForm({
                 <span>قائمة المرضى</span>
               </Link>
             )}
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 flex-1 max-w-[420px] space-y-1.5">
               <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1.5">
                 <span className="font-semibold text-[#858585] shrink-0">الاسم:</span>
                 <span className="font-bold text-sm text-[#0F0F0F] font-arabic truncate">
@@ -1552,12 +1552,12 @@ export default function ResultEntryForm({
             </div>
           </div>
 
-          {/* Center: Full-width Completion Progress Widget (centered with 30px clearance on both sides) */}
-          <div className="flex-1 min-w-[180px] mx-0 lg:mx-[30px] rounded-2xl border border-[#E6E8EE] bg-[#F8FAFC] px-4 py-2 flex flex-col justify-center gap-1.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
+          {/* Center: Mathematically centered Completion Progress Widget */}
+          <div className="justify-self-center w-full max-w-[300px] lg:w-[270px] xl:w-[310px] rounded-2xl border border-[#E6E8EE] bg-[#F8FAFC] px-4 py-2.5 flex flex-col justify-center gap-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs leading-none">
               <span className="font-semibold text-[#64748B]">اكتمال التحاليل</span>
               <span
-                className={`font-mono font-extrabold text-xs ${
+                className={`font-mono font-extrabold text-sm ${
                   isAllTestsComplete
                     ? 'text-[#16A34A]'
                     : completedOverviewTests > 0
@@ -1580,7 +1580,7 @@ export default function ResultEntryForm({
                 style={{ width: `${completionPct}%` }}
               />
             </div>
-            <div className="text-center text-[11px] font-semibold text-[#475569] leading-none">
+            <div className="text-center text-xs font-semibold text-[#475569] leading-none">
               <span className="font-mono font-bold text-[#0F172A]">{completedOverviewTests}</span>
               {' '}من{' '}
               <span className="font-mono font-bold text-[#0F172A]">{totalOverviewTests}</span>
@@ -1589,7 +1589,7 @@ export default function ResultEntryForm({
           </div>
 
           {/* Left side: Age/Gender, Lab ID, Patient Code, Insurance & Order Code */}
-          <div className="shrink-0 space-y-1.5">
+          <div className="justify-self-end space-y-1.5">
             <div className="flex flex-wrap items-center justify-end gap-2">
               <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1.5 shrink-0">
                 <span className="font-semibold text-[#858585]">العمر / النوع:</span>
