@@ -1552,12 +1552,18 @@ export default function ResultEntryForm({
             </div>
           </div>
 
-          {/* Center: Mathematically centered Completion Progress Widget */}
-          <div className="justify-self-center w-full max-w-[300px] lg:w-[270px] xl:w-[310px] rounded-2xl border border-[#E6E8EE] bg-[#F8FAFC] px-4 py-2.5 flex flex-col justify-center gap-1.5">
-            <div className="flex items-center justify-between gap-2 text-xs leading-none">
-              <span className="font-semibold text-[#64748B]">اكتمال التحاليل</span>
+          {/* Center: Sleek, wide, low-profile Completion Progress Widget */}
+          <div className="justify-self-center w-full max-w-[360px] lg:w-[320px] xl:w-[370px] rounded-2xl border border-[#E6E8EE] bg-[#F8FAFC] px-4 py-2 flex flex-col justify-center gap-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
+              <span className="font-semibold text-[#64748B] shrink-0">اكتمال التحاليل</span>
+              <span className="font-semibold text-[#475569] whitespace-nowrap">
+                <span className="font-mono font-bold text-[#0F172A]">{completedOverviewTests}</span>
+                {' '}من{' '}
+                <span className="font-mono font-bold text-[#0F172A]">{totalOverviewTests}</span>
+                {isAllTestsComplete ? ' • مكتمل' : ' تحليل'}
+              </span>
               <span
-                className={`font-mono font-extrabold text-sm ${
+                className={`font-mono font-extrabold text-xs shrink-0 ${
                   isAllTestsComplete
                     ? 'text-[#16A34A]'
                     : completedOverviewTests > 0
@@ -1568,7 +1574,7 @@ export default function ResultEntryForm({
                 {completionPct}%
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-[#E2E8F0] overflow-hidden" dir="ltr">
+            <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden" dir="ltr">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   isAllTestsComplete
@@ -1579,12 +1585,6 @@ export default function ResultEntryForm({
                 }`}
                 style={{ width: `${completionPct}%` }}
               />
-            </div>
-            <div className="text-center text-xs font-semibold text-[#475569] leading-none">
-              <span className="font-mono font-bold text-[#0F172A]">{completedOverviewTests}</span>
-              {' '}من{' '}
-              <span className="font-mono font-bold text-[#0F172A]">{totalOverviewTests}</span>
-              {isAllTestsComplete ? ' • مكتمل' : ' تحليل'}
             </div>
           </div>
 
@@ -1760,7 +1760,7 @@ export default function ResultEntryForm({
                           ) : row.isVerified ? (
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E2FFE7] text-[#379941]">Verified</span>
                           ) : row.isFinished ? (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F4F4] text-[#404040]">Entered</span>
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F4F4] text-[#404040]">Normal</span>
                           ) : null}
                         </div>
                       </div>
@@ -1907,7 +1907,7 @@ export default function ResultEntryForm({
                               </span>
                             ) : row.isFinished ? (
                               <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white text-[#404040] border border-[#E2E5EC]">
-                                Entered
+                                Normal
                               </span>
                             ) : null}
                           </td>
