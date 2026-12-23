@@ -1501,6 +1501,14 @@ export default function ResultEntryForm({
     }
   };
 
+  const totalOverviewTests = overviewRows.length;
+  const completedOverviewTests = overviewRows.filter((r) => r.isFinished).length;
+  const completionPct =
+    totalOverviewTests > 0
+      ? Math.round((completedOverviewTests / totalOverviewTests) * 100)
+      : 0;
+  const isAllTestsComplete = totalOverviewTests > 0 && completedOverviewTests === totalOverviewTests;
+
   return (
     <div
       className={
@@ -1513,61 +1521,105 @@ export default function ResultEntryForm({
       <div
         className={`${
           embedded ? 'block' : 'hidden md:block'
-        } bg-white rounded-[20px] border border-[#F0F0F0] px-4 py-2.5 shadow-vora-card shrink-0 space-y-2`}
+        } bg-white rounded-[20px] border border-[#F0F0F0] px-4 py-2.5 shadow-vora-card shrink-0`}
         dir="rtl"
       >
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {!embedded && (
-            <Link
-              href={`/workstation?orderId=${order.id}`}
-              className="px-3 py-1 rounded-full bg-[#F4F4F4] hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors"
-            >
-              <ArrowRight className="w-3 h-3" />
-              <span>قائمة المرضى</span>
-            </Link>
-          )}
-
-          <div className="flex items-center gap-1.5 flex-1 min-w-[200px] bg-[#F8F9FC] rounded-full px-3.5 py-1.5">
-            <span className="font-semibold text-[#858585] shrink-0">الاسم:</span>
-            <span className="font-bold text-sm text-[#0F0F0F] font-arabic truncate">
-              {order.patient?.nameAr || order.patient?.name}
-            </span>
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-2.5 gap-x-0 text-xs">
+          {/* Right side: Back link + Patient Name & Department (shrinks to content so center fills the gap) */}
+          <div className="flex items-center gap-2 shrink-0 max-w-[340px] min-w-[180px]">
+            {!embedded && (
+              <Link
+                href={`/workstation?orderId=${order.id}`}
+                className="px-3 py-1 rounded-full bg-[#F4F4F4] hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors"
+              >
+                <ArrowRight className="w-3 h-3" />
+                <span>قائمة المرضى</span>
+              </Link>
+            )}
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1.5">
+                <span className="font-semibold text-[#858585] shrink-0">الاسم:</span>
+                <span className="font-bold text-sm text-[#0F0F0F] font-arabic truncate">
+                  {order.patient?.nameAr || order.patient?.name}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1">
+                <span className="font-semibold text-[#858585] shrink-0">القسم:</span>
+                <span className="font-semibold text-[#404040] truncate">
+                  {order.patient?.department || order.referralDoctor?.name || 'عيادة العبور'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1.5 shrink-0">
-            <span className="font-semibold text-[#858585]">العمر / النوع:</span>
-            <span className="font-semibold text-[#0F0F0F] font-mono" dir="ltr">
-              {getPatientAgeDisplayEn(order.patient)} • {order.patient?.gender === 'female' ? 'Female' : 'Male'}
-            </span>
+          {/* Center: Full-width Completion Progress Widget (centered with 30px clearance on both sides) */}
+          <div className="flex-1 min-w-[180px] mx-0 lg:mx-[30px] rounded-2xl border border-[#E6E8EE] bg-[#F8FAFC] px-4 py-2 flex flex-col justify-center gap-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
+              <span className="font-semibold text-[#64748B]">اكتمال التحاليل</span>
+              <span
+                className={`font-mono font-extrabold text-xs ${
+                  isAllTestsComplete
+                    ? 'text-[#16A34A]'
+                    : completedOverviewTests > 0
+                    ? 'text-[#2953E8]'
+                    : 'text-[#64748B]'
+                }`}
+              >
+                {completionPct}%
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-[#E2E8F0] overflow-hidden" dir="ltr">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  isAllTestsComplete
+                    ? 'bg-[#22C55E]'
+                    : completedOverviewTests > 0
+                    ? 'bg-[#2953E8]'
+                    : 'bg-[#94A3B8]'
+                }`}
+                style={{ width: `${completionPct}%` }}
+              />
+            </div>
+            <div className="text-center text-[11px] font-semibold text-[#475569] leading-none">
+              <span className="font-mono font-bold text-[#0F172A]">{completedOverviewTests}</span>
+              {' '}من{' '}
+              <span className="font-mono font-bold text-[#0F172A]">{totalOverviewTests}</span>
+              {isAllTestsComplete ? ' • مكتمل' : ' تحليل'}
+            </div>
           </div>
 
-          <span className="font-mono font-bold text-xs px-3 py-1.5 rounded-full bg-[#2953E8] text-white shrink-0">
-            Lab ID: {dailyDisplayNumber}
-          </span>
+          {/* Left side: Age/Gender, Lab ID, Patient Code, Insurance & Order Code */}
+          <div className="shrink-0 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1.5 shrink-0">
+                <span className="font-semibold text-[#858585]">العمر / النوع:</span>
+                <span className="font-semibold text-[#0F0F0F] font-mono" dir="ltr">
+                  {getPatientAgeDisplayEn(order.patient)} • {order.patient?.gender === 'female' ? 'Female' : 'Male'}
+                </span>
+              </div>
 
-          <span className="font-mono font-semibold text-xs px-3 py-1.5 rounded-full bg-[#EEF2FF] text-[#2953E8] shrink-0">
-            {order.patient?.patientCode}
-          </span>
-        </div>
+              <span className="font-mono font-bold text-xs px-3 py-1.5 rounded-full bg-[#2953E8] text-white shrink-0">
+                Lab ID: {dailyDisplayNumber}
+              </span>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5 flex-1 min-w-[160px] bg-[#F8F9FC] rounded-full px-3.5 py-1">
-            <span className="font-semibold text-[#858585] shrink-0">القسم:</span>
-            <span className="font-semibold text-[#404040] truncate">
-              {order.patient?.department || order.referralDoctor?.name || 'عيادة العبور'}
-            </span>
-          </div>
+              <span className="font-mono font-semibold text-xs px-3 py-1.5 rounded-full bg-[#EEF2FF] text-[#2953E8] shrink-0">
+                {order.patient?.patientCode}
+              </span>
+            </div>
 
-          <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1 shrink-0">
-            <span className="font-semibold text-[#858585]">الرقم التأميني:</span>
-            <span className="font-mono font-semibold text-[#0F0F0F]">
-              {order.patient?.insuranceNumber || '—'}
-            </span>
-          </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex items-center gap-1.5 bg-[#F8F9FC] rounded-full px-3.5 py-1 shrink-0">
+                <span className="font-semibold text-[#858585]">الرقم التأميني:</span>
+                <span className="font-mono font-semibold text-[#0F0F0F]">
+                  {order.patient?.insuranceNumber || '—'}
+                </span>
+              </div>
 
-          <div className="flex items-center gap-1.5 bg-[#EEF2FF] rounded-full px-3.5 py-1 shrink-0">
-            <span className="font-semibold text-[#2953E8]">الكود:</span>
-            <span className="font-mono font-semibold text-[#2953E8]">{order.orderNumber}</span>
+              <div className="flex items-center gap-1.5 bg-[#EEF2FF] rounded-full px-3.5 py-1 shrink-0">
+                <span className="font-semibold text-[#2953E8]">الكود:</span>
+                <span className="font-mono font-semibold text-[#2953E8]">{order.orderNumber}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1732,12 +1784,18 @@ export default function ResultEntryForm({
 
             <div className="hidden md:block flex-1 min-h-0 overflow-auto bg-white">
               <table className="w-full min-w-[660px] text-left text-sm border-collapse" dir="ltr">
-                <thead className="sticky top-0 z-10 bg-[#FEFEFE] border-b border-[#F0F0F0] text-[#858585] text-[11px] font-semibold uppercase tracking-wider select-none">
+                <thead className="sticky top-0 z-10 border-b border-[#E2E5EC] text-[#6B7280] text-[11px] font-semibold uppercase tracking-wider select-none">
                   <tr className="hover:bg-transparent">
-                    <th className="py-3.5 px-5 w-[46%]">Test Abbreviation</th>
-                    <th className="py-3.5 px-4 w-[30%] text-center">Result</th>
-                    <th className="py-3.5 px-3 w-[14%] text-center">Status</th>
-                    <th className="py-3.5 px-3 w-[10%] text-center">
+                    <th className="py-3.5 px-5 w-[42%] bg-[#F8F9FC] border-r border-[#E2E5EC]">
+                      Test Abbreviation
+                    </th>
+                    <th className="py-3.5 px-4 w-[32%] text-center bg-[#EDF2FF] text-[#3B5BDB] border-r border-[#E2E5EC]">
+                      Result
+                    </th>
+                    <th className="py-3.5 px-3 w-[15%] text-center bg-[#F1F3F7] text-[#4B5563] border-r border-[#E2E5EC]">
+                      Status
+                    </th>
+                    <th className="py-3.5 px-3 w-[11%] text-center bg-[#EBF6EE] text-[#2F6F44]">
                       <label className="inline-flex items-center justify-center gap-1.5 cursor-pointer" title="تحديد / إلغاء تحديد جميع الفحوصات للطباعة">
                         <input
                           type="checkbox"
@@ -1747,14 +1805,14 @@ export default function ResultEntryForm({
                             (!hasCultureGroup || culturePrintSelected)
                           }
                           onChange={toggleAllPrintSelection}
-                          className="h-3.5 w-3.5 rounded border-[#EAEAEA] text-[#2953E8] accent-[#2953E8] cursor-pointer"
+                          className="h-3.5 w-3.5 rounded border-[#CBD5E1] text-[#2953E8] accent-[#2953E8] cursor-pointer"
                         />
                         <span>Print</span>
                       </label>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0F0F0]">
+                <tbody className="divide-y divide-[#E6E8EE]">
                   {overviewRows.length === 0 ? (
                     <tr className="bg-white">
                       <td colSpan={4} className="py-16 text-center text-sm text-[#858585] font-semibold">
@@ -1790,14 +1848,18 @@ export default function ResultEntryForm({
                               openOverviewRowProfile(row);
                             }
                           }}
-                          className={`transition-all duration-150 cursor-pointer select-none focus:outline-none ${
+                          className={`group transition-colors duration-150 cursor-pointer select-none focus:outline-none ${
                             isSelectedRow
                               ? 'bg-[#EEF2FF] text-[#0F0F0F] border-l-4 border-l-[#2953E8]'
-                              : 'bg-white hover:bg-[#F8F9FC] text-[#0F0F0F]'
+                              : 'bg-white text-[#0F0F0F]'
                           }`}
                           title="اضغط للتحديد أو دبل كليك لفتح نافذة إدخال النتائج"
                         >
-                          <td className="py-3.5 px-5">
+                          <td
+                            className={`py-3.5 px-5 border-r border-[#E6E8EE] transition-colors ${
+                              isSelectedRow ? 'bg-[#EEF2FF]' : 'bg-white group-hover:bg-[#F5F7FB]'
+                            }`}
+                          >
                             <div className="min-w-0">
                               <div
                                 className={`font-semibold text-[15px] leading-snug tracking-tight truncate ${
@@ -1814,11 +1876,19 @@ export default function ResultEntryForm({
                             </div>
                           </td>
 
-                          <td className={`py-3.5 px-4 text-center font-mono text-[15px] ${resultColor}`}>
+                          <td
+                            className={`py-3.5 px-4 text-center font-mono text-[15px] border-r border-[#E6E8EE] transition-colors ${resultColor} ${
+                              isSelectedRow ? 'bg-[#E5ECFF]' : 'bg-[#F5F8FF] group-hover:bg-[#EBF1FF]'
+                            }`}
+                          >
                             {row.resultText}
                           </td>
 
-                          <td className="py-3.5 px-3 text-center">
+                          <td
+                            className={`py-3.5 px-3 text-center border-r border-[#E6E8EE] transition-colors ${
+                              isSelectedRow ? 'bg-[#E8ECF7]' : 'bg-[#F7F8FA] group-hover:bg-[#EEF0F5]'
+                            }`}
+                          >
                             {row.statusFlag === 'critical' ? (
                               <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-[#FFEBEB] text-[#FF4C41]">
                                 CRIT
@@ -1836,7 +1906,7 @@ export default function ResultEntryForm({
                                 Verified
                               </span>
                             ) : row.isFinished ? (
-                              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#F4F4F4] text-[#404040]">
+                              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white text-[#404040] border border-[#E2E5EC]">
                                 Entered
                               </span>
                             ) : null}
@@ -1844,7 +1914,9 @@ export default function ResultEntryForm({
 
                           {/* Print Toggle */}
                           <td
-                            className="py-3.5 px-3 text-center"
+                            className={`py-3.5 px-3 text-center transition-colors ${
+                              isSelectedRow ? 'bg-[#E4F0EA]' : 'bg-[#F3FAF5] group-hover:bg-[#E9F5ED]'
+                            }`}
                             onClick={(e) => e.stopPropagation()}
                             onDoubleClick={(e) => e.stopPropagation()}
                           >
@@ -1854,7 +1926,7 @@ export default function ResultEntryForm({
                                 checked={isPrintChecked}
                                 onChange={() => togglePrintRowSelection(row)}
                                 title="تضمين في الطباعة"
-                                className="h-4 w-4 rounded border-[#EAEAEA] text-[#2953E8] accent-[#2953E8] cursor-pointer"
+                                className="h-4 w-4 rounded border-[#CBD5E1] text-[#2953E8] accent-[#2953E8] cursor-pointer"
                               />
                               {row.isPrintedInDb && (
                                 <span
