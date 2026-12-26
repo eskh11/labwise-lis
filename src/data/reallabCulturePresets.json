@@ -9,15 +9,17 @@
         "Mid stream urine"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -35,27 +37,10 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Mid stream urine",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
-        {
-          "label": "Reaction",
-          "refRange": "4.5 - 6.5 pH",
-          "options": [
-            "Acidic / pH 4.5",
-            "Acidic / pH 5",
-            "Acidic / pH 5.5",
-            "Acidic / pH 6",
-            "Acidic / pH 6.5",
-            "Neutral / pH 7",
-            "Alkaline / pH 7.5",
-            "Alkaline / pH 8",
-            "Alkaline / pH 8.5",
-            "Alkaline / pH 9",
-            "Alkaline / pH 9.5"
-          ]
-        },
         {
           "label": "Pus Cells",
           "refRange": "0 - 5 / HPF",
@@ -64,59 +49,6 @@
         {
           "label": "R.B.Cs",
           "refRange": "0 - 3 / HPF",
-          "options": []
-        },
-        {
-          "label": "Epithelial Cells",
-          "refRange": "Few / HPF",
-          "options": [
-            "Absent",
-            "Few",
-            "+",
-            "++",
-            "+++",
-            "++++"
-          ]
-        },
-        {
-          "label": "Crystal",
-          "refRange": "Absent",
-          "options": []
-        },
-        {
-          "label": "Fungi",
-          "refRange": "Absent",
-          "options": [
-            "Absent",
-            "Yeast",
-            "Candida"
-          ]
-        },
-        {
-          "label": "Bacteria",
-          "refRange": "Absent",
-          "options": [
-            "Absent",
-            "Cocci",
-            "Bacilli",
-            "Cocci and Bacilli"
-          ]
-        },
-        {
-          "label": "Others",
-          "refRange": "Absent",
-          "options": [
-            "Absent"
-          ]
-        },
-        {
-          "label": "Gram stain film",
-          "refRange": "",
-          "options": []
-        },
-        {
-          "label": "ZN film",
-          "refRange": "",
           "options": []
         }
       ]
@@ -129,15 +61,17 @@
         "Stool sample"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -153,7 +87,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Stool sample",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -255,15 +189,17 @@
         "Bile seretion"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -279,7 +215,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Blood sample",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -380,15 +316,17 @@
         "Semen sample"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -404,7 +342,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Semen sample",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -506,15 +444,17 @@
         "Right Eye Swab"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -530,7 +470,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Left Eye Swab",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -632,15 +572,17 @@
         "Right Ear Discharge"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -656,7 +598,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Left Ear Discharge",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -755,15 +697,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -779,7 +723,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -878,15 +822,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -902,7 +848,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1003,15 +949,17 @@
         "Throat Swab"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1027,7 +975,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Throat Swab",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1126,15 +1074,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1150,7 +1100,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1249,15 +1199,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1273,7 +1225,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1372,15 +1324,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1396,7 +1350,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1495,15 +1449,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1519,7 +1475,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1618,15 +1574,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1642,7 +1600,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1741,15 +1699,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1765,7 +1725,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1864,15 +1824,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -1888,7 +1850,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -1987,15 +1949,17 @@
       "microTitle": "Microscopic Examination:",
       "samples": [],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -2011,7 +1975,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [
@@ -2106,15 +2070,17 @@
         "Urethral discharge"
       ],
       "organisms": [
-        "Gram Positive Cocci",
-        "Gram Negative bacilli",
-        "Gram Negative Dilococci",
-        "Staphylococcus Spp.",
-        "Proteus Spp.",
-        "Staphylococcus epidermidis",
-        "Ps. aeruginosa",
-        "Staphylococcus aureus",
-        "Streptocci Spp.",
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
         "No Organism"
       ],
       "conditions": [
@@ -2130,7 +2096,7 @@
         "Less than 10,000 Bacterial/mL"
       ],
       "defaultSample": "Urethral swab",
-      "defaultOrganism": "Gram Negative bacilli",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "Aerobic / Anaerobic",
       "defaultColony": "More than 10,000 Bacterial/mL",
       "microItems": [

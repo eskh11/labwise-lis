@@ -136,6 +136,11 @@ function isUrineCultureCode(code?: string | null): boolean {
   return String(code || '').trim() === '100';
 }
 
+function isUrineExamAllowedItem(label?: string | null): boolean {
+  const norm = String(label || '').toLowerCase().replace(/[^a-z]/g, '');
+  return norm === 'puscells' || norm === 'pus' || norm === 'rbcs' || norm === 'rbc';
+}
+
 function hasCultureRequest(o: any): boolean {
   return Boolean(
     o?.orderTests?.some(
@@ -561,17 +566,32 @@ export default function CultureClient({
     showOnReport: boolean;
     items: PairedMicroItem[];
   } => {
+    const isUrine = isUrineCultureCode(code);
     if (saved?.pairedMicroJson) {
       try {
         const parsed = JSON.parse(saved.pairedMicroJson);
-        if (parsed && Array.isArray(parsed.items)) return parsed;
+        if (parsed && Array.isArray(parsed.items)) {
+          if (isUrine) {
+            const filtered = parsed.items.filter((it: PairedMicroItem) =>
+              isUrineExamAllowedItem(it?.label)
+            );
+            if (filtered.length > 0) {
+              return { ...parsed, items: filtered };
+            }
+          } else {
+            return parsed;
+          }
+        }
       } catch {}
     }
     const meta = culturesMeta.find((c) => c.code === code) || culturesMeta[0];
+    const sourceItems = isUrine
+      ? (meta?.microItems || []).filter((mi) => isUrineExamAllowedItem(mi.label))
+      : (meta?.microItems || []).slice(0, 8);
     return {
       header: meta?.microTitle || 'Microscopic Examination:',
       showOnReport: code === '100' || code === '101',
-      items: (meta?.microItems || []).slice(0, 8).map((mi) => ({
+      items: sourceItems.map((mi) => ({
         label: mi.label,
         value: mi.label === 'Reaction' ? 'Acidic / pH 6' : mi.label.includes('Cells') ? 'Absent' : 'Absent',
         refRange: mi.refRange || '',
@@ -594,7 +614,10 @@ export default function CultureClient({
     return {
       cultureCode: code,
       specimenType: saved?.specimenType || meta?.defaultSample || 'Mid stream urine',
-      organismA: saved?.organism || meta?.defaultOrganism || 'Gram Negative bacilli',
+      organismA:
+        saved?.organism ||
+        meta?.defaultOrganism ||
+        'Gram Negative bacilli (E. coli)',
       organismB: saved?.organismB || '',
       organismC: saved?.organismC || '',
       cultureCondition:
@@ -1121,7 +1144,12 @@ export default function CultureClient({
         cultureCondition,
         colonyCount: isUrineCultureCode(cultureCode) ? colonyCount : '',
         sensitivitiesJson: sensitivities,
-        pairedMicroJson: pairedMicro,
+        pairedMicroJson: isUrineCultureCode(cultureCode)
+          ? {
+              ...pairedMicro,
+              items: (pairedMicro.items || []).filter((it) => isUrineExamAllowedItem(it.label)),
+            }
+          : pairedMicro,
         reportOptionsJson: { showCommercialNames },
         comment,
       };

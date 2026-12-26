@@ -787,6 +787,18 @@ export function ReportCultureRows({
             ? 'bg-slate-200/95 font-bold text-slate-950 px-2 py-0.5 rounded-[2px]'
             : 'font-bold text-slate-950';
 
+        const isUrineCulture =
+          String(c.cultureCode || '') === '100' ||
+          String(c.cultureName || '').toLowerCase().includes('urine') ||
+          (!c.cultureCode && String(c.specimenType || '').toLowerCase().includes('urine'));
+
+        const visiblePairedMicroItems = (pairedMicro?.items || []).filter((it) => {
+          if (!it.value?.trim()) return false;
+          if (!isUrineCulture) return true;
+          const norm = String(it.label || '').toLowerCase().replace(/[^a-z]/g, '');
+          return norm === 'puscells' || norm === 'pus' || norm === 'rbcs' || norm === 'rbc';
+        });
+
         return (
           <tr key={c.id} className="block sm:table-row print:table-row">
             <td className="block sm:table-cell print:table-cell p-0 pb-4 pt-1 align-top" dir="ltr">
@@ -799,8 +811,8 @@ export function ReportCultureRows({
                   Culture and Sensitivity:
                 </div>
 
-                {/* Paired Microscopic Examination (Image 11 Top Table) */}
-                {pairedMicro?.showOnReport && pairedMicro.items && pairedMicro.items.length > 0 && (
+                {/* Paired Microscopic Examination (Image 11 Top Table; Urine Culture restricted to Pus Cells & R.B.Cs) */}
+                {pairedMicro?.showOnReport && visiblePairedMicroItems.length > 0 && (
                   <div className="space-y-1">
                     <div className="grid grid-cols-12 items-baseline text-[13.5px] font-bold underline text-slate-900">
                       <div className="col-span-8">{pairedMicro.header || 'Microscopic Examination:'}</div>
@@ -808,9 +820,7 @@ export function ReportCultureRows({
                     </div>
                     <table className="w-full text-[13px] print:text-[12px] border-collapse">
                       <tbody>
-                        {pairedMicro.items
-                          .filter((it) => it.value?.trim())
-                          .map((it, idx) => (
+                        {visiblePairedMicroItems.map((it, idx) => (
                             <tr key={idx}>
                               <td className="py-0.5 pl-6 w-[35%] font-semibold text-slate-900">
                                 <span className="mr-1.5 text-[10px]">▲</span>
@@ -862,9 +872,7 @@ export function ReportCultureRows({
                         <span className="col-span-8 font-semibold">: {c.cultureCondition}</span>
                       </div>
                     )}
-                    {(String(c.cultureCode || '') === '100' ||
-                      String(c.cultureName || '').toLowerCase().includes('urine') ||
-                      (!c.cultureCode && String(c.specimenType || '').toLowerCase().includes('urine'))) &&
+                    {isUrineCulture &&
                       c.colonyCount?.trim() && (
                         <div className="grid grid-cols-12">
                           <span className="col-span-4 font-semibold">▲ Colony Count</span>
