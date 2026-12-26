@@ -836,26 +836,30 @@ export default function ReportWorkspaceClient({
                 />
               </div>
             ))}
-          {hasCulture && (order.cultureResults?.length || 0) > 0 && (
-            <div className="print-report-item break-after-page">
-              <ReportDocumentShell
-                order={order}
-                categories={[]}
-                settingsMap={settingsMap}
-                showCriticalInReport={showCriticalInReport}
-                showQrCodeInReport={showQrCodeInReport}
-                showArabicInReport={showArabicInReport}
-                wrapperClassName="print-page bg-white p-5 sm:p-8 md:p-10 rounded-2xl border border-slate-200 shadow-xl text-slate-900"
-                skipEmptyTests={!blankMode}
-                blankMode={blankMode}
-                showOrderStatus={false}
-                bannerStyle="underline"
-                footerVariant="consultant-line"
-                historyOrders={historyOrders}
-                overrideOrderConfig={{ ...config, customReportComment: undefined }}
-              />
-            </div>
-          )}
+          {hasCulture &&
+            (order.cultureResults || []).map((culture: any, cIdx: number) => (
+              <div
+                key={culture.id || `culture-sheet-${cIdx}`}
+                className="print-report-item break-after-page"
+              >
+                <ReportDocumentShell
+                  order={{ ...order, cultureResults: [culture] }}
+                  categories={[]}
+                  settingsMap={settingsMap}
+                  showCriticalInReport={showCriticalInReport}
+                  showQrCodeInReport={showQrCodeInReport}
+                  showArabicInReport={showArabicInReport}
+                  wrapperClassName="print-page bg-white p-5 sm:p-8 md:p-10 rounded-2xl border border-slate-200 shadow-xl text-slate-900"
+                  skipEmptyTests={!blankMode}
+                  blankMode={blankMode}
+                  showOrderStatus={false}
+                  bannerStyle="underline"
+                  footerVariant="consultant-line"
+                  historyOrders={historyOrders}
+                  overrideOrderConfig={{ ...config, customReportComment: undefined }}
+                />
+              </div>
+            ))}
         </div>
       ) : (
         <div className="space-y-6">

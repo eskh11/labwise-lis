@@ -8,18 +8,37 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const orderId = searchParams.get('orderId');
+    const cultureResultId = searchParams.get('id') || searchParams.get('cultureResultId');
+    const cultureCode = searchParams.get('cultureCode');
+    const returnAll = searchParams.get('all') === '1';
 
     if (orderId) {
-      const culture = await prisma.cultureResult.findFirst({
-        where: { orderId },
-        include: {
-          order: {
-            include: {
-              patient: true,
-              testResults: { include: { testDefinition: true } },
-            },
+      const include = {
+        order: {
+          include: {
+            patient: true,
+            testResults: { include: { testDefinition: true } },
           },
         },
+      } as const;
+
+      if (returnAll) {
+        const cultures = await prisma.cultureResult.findMany({
+          where: { orderId },
+          orderBy: { createdAt: 'asc' },
+          include,
+        });
+        return NextResponse.json(cultures);
+      }
+
+      const where: { orderId: string; id?: string; cultureCode?: string } = { orderId };
+      if (cultureResultId) where.id = cultureResultId;
+      else if (cultureCode) where.cultureCode = cultureCode;
+
+      const culture = await prisma.cultureResult.findFirst({
+        where,
+        orderBy: { createdAt: 'asc' },
+        include,
       });
       return NextResponse.json(culture);
     }
@@ -49,6 +68,9 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const {
+      id,
+      cultureResultId,
+      createNew,
       orderId,
       cultureCode,
       cultureName,
@@ -71,9 +93,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const existing = await prisma.cultureResult.findFirst({
-      where: { orderId },
-    });
+    const targetId = String(cultureResultId || id || '').trim();
+    const trimmedCode = cultureCode ? String(cultureCode).trim() : '';
+
+    let existing = null;
+    if (targetId) {
+      existing = await prisma.cultureResult.findFirst({
+        where: { id: targetId, orderId },
+      });
+      if (!existing) {
+        return NextResponse.json(
+          { error: 'Culture result record not found for this order' },
+          { status: 404 }
+        );
+      }
+    } else if (!createNew) {
+      if (trimmedCode) {
+        existing = await prisma.cultureResult.findFirst({
+          where: { orderId, cultureCode: trimmedCode },
+          orderBy: { createdAt: 'asc' },
+        });
+      } else {
+        existing = await prisma.cultureResult.findFirst({
+          where: { orderId },
+          orderBy: { createdAt: 'asc' },
+        });
+      }
+    }
 
     const serializeJson = (val: unknown, fallback: string) => {
       if (val === undefined || val === null) return fallback;
@@ -81,7 +127,7 @@ export async function POST(request: Request) {
     };
 
     const dataPayload = {
-      cultureCode: cultureCode ? String(cultureCode) : null,
+      cultureCode: trimmedCode || null,
       cultureName: cultureName ? String(cultureName) : null,
       specimenType: String(specimenType),
       organism: String(organism || 'No growth'),
@@ -111,30 +157,89 @@ export async function POST(request: Request) {
     }
 
     // Update CULTURE OrderTest status and order status without downgrading verified/delivered orders
-    const currentOrder = await prisma.order.findUnique({
-      where: { id: orderId },
-      select: { status: true },
-    });
+    const [currentOrder, cultureCat, savedCultures] = await Promise.all([
+      prisma.order.findUnique({
+        where: { id: orderId },
+        select: { status: true },
+      }),
+      prisma.testCategory.findUnique({
+        where: { code: 'CULTURE' },
+        select: { id: true },
+      }),
+      prisma.cultureResult.findMany({
+        where: { orderId },
+        select: { id: true, cultureCode: true },
+      }),
+    ]);
 
-    const cultureCat = await prisma.testCategory.findUnique({
-      where: { code: 'CULTURE' },
-      select: { id: true },
-    });
+    let allOrderedCulturesCompleted = true;
+
     if (cultureCat) {
-      await prisma.orderTest.updateMany({
-        where: { orderId, categoryId: cultureCat.id, status: { not: 'verified' } },
-        data: { status: 'completed' },
+      const cultureOrderTests = await prisma.orderTest.findMany({
+        where: { orderId, categoryId: cultureCat.id },
+        include: { testDefinition: { select: { code: true } } },
+        orderBy: { createdAt: 'asc' },
       });
+      const namedTests = cultureOrderTests.filter((ot) =>
+        /^CULT_1\d{2}$/i.test(String(ot.testDefinition?.code || ''))
+      );
+
+      if (namedTests.length > 1) {
+        // Count saved results per cultureCode so duplicate ordered codes (e.g. 2x CULT_106) are tracked 1-to-1
+        const savedCountByCode = new Map<string, number>();
+        for (const sc of savedCultures) {
+          const code = String(sc.cultureCode || '').trim();
+          if (code) savedCountByCode.set(code, (savedCountByCode.get(code) || 0) + 1);
+        }
+
+        const matchedIds: string[] = [];
+        for (const ot of namedTests) {
+          const code = String(ot.testDefinition?.code || '').replace(/^CULT_/i, '');
+          const remaining = savedCountByCode.get(code) || 0;
+          if (remaining > 0) {
+            savedCountByCode.set(code, remaining - 1);
+            if (ot.status !== 'verified') matchedIds.push(ot.id);
+          } else {
+            allOrderedCulturesCompleted = false;
+          }
+        }
+
+        if (matchedIds.length > 0) {
+          await prisma.orderTest.updateMany({
+            where: { id: { in: matchedIds }, status: { not: 'verified' } },
+            data: { status: 'completed' },
+          });
+        }
+
+        if (allOrderedCulturesCompleted) {
+          await prisma.orderTest.updateMany({
+            where: { orderId, categoryId: cultureCat.id, status: { not: 'verified' } },
+            data: { status: 'completed' },
+          });
+        }
+      } else {
+        await prisma.orderTest.updateMany({
+          where: { orderId, categoryId: cultureCat.id, status: { not: 'verified' } },
+          data: { status: 'completed' },
+        });
+      }
     }
 
     if (currentOrder && !['verified', 'delivered'].includes(currentOrder.status)) {
-      await prisma.order.update({
-        where: { id: orderId },
-        data: {
-          status: 'completed',
-          completedAt: new Date(),
-        },
-      });
+      if (allOrderedCulturesCompleted) {
+        await prisma.order.update({
+          where: { id: orderId },
+          data: {
+            status: 'completed',
+            completedAt: new Date(),
+          },
+        });
+      } else if (currentOrder.status === 'registered') {
+        await prisma.order.update({
+          where: { id: orderId },
+          data: { status: 'in_progress' },
+        });
+      }
     }
 
     return NextResponse.json(result, { status: 201 });

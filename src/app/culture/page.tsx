@@ -29,7 +29,9 @@ export default async function CulturePage({
         },
       },
     },
-    cultureResults: true,
+    cultureResults: {
+      orderBy: { createdAt: 'asc' },
+    },
   } as const;
 
   const [ordersRaw, specificOrder, cultureCategory, masterAntibiotics, cultureAntibiotics] =

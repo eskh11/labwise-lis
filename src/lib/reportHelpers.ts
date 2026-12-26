@@ -149,6 +149,7 @@ export interface SeparateReportSheet {
   categories: ReportCategoryGroup[];
   includeCulture: boolean;
   standaloneCode: 'CBC' | 'URINE' | 'STOOL' | 'CULTURE' | 'COMBINED';
+  cultureResultId?: string;
 }
 
 export function buildSeparateReportSheets(params: {
@@ -247,7 +248,26 @@ export function buildSeparateReportSheets(params: {
     }
   }
 
-  if (hasCulture || (blankMode && hasOrderedCultureCategory)) {
+  if (hasCulture) {
+    if (order.cultureResults.length > 1) {
+      for (const c of order.cultureResults) {
+        sheets.push({
+          key: `standalone-CULTURE-${c.id}`,
+          categories: [],
+          includeCulture: true,
+          standaloneCode: 'CULTURE',
+          cultureResultId: c.id,
+        });
+      }
+    } else {
+      sheets.push({
+        key: 'standalone-CULTURE',
+        categories: [],
+        includeCulture: true,
+        standaloneCode: 'CULTURE',
+      });
+    }
+  } else if (blankMode && hasOrderedCultureCategory) {
     sheets.push({
       key: 'standalone-CULTURE',
       categories: [],
@@ -264,8 +284,14 @@ export function scopeOrderForSeparateSheet(
   sheet: SeparateReportSheet,
   totalSheets: number
 ) {
+  const scopedCultures = sheet.includeCulture
+    ? sheet.cultureResultId
+      ? (order.cultureResults || []).filter((c: any) => c.id === sheet.cultureResultId)
+      : order.cultureResults || []
+    : [];
+
   if (totalSheets <= 1) {
-    return sheet.includeCulture ? order : { ...order, cultureResults: [] };
+    return sheet.includeCulture ? { ...order, cultureResults: scopedCultures } : { ...order, cultureResults: [] };
   }
 
   const images = Array.isArray(order?.microscopyImages) ? order.microscopyImages : [];
@@ -279,7 +305,7 @@ export function scopeOrderForSeparateSheet(
 
   return {
     ...order,
-    cultureResults: sheet.includeCulture ? order.cultureResults || [] : [],
+    cultureResults: scopedCultures,
     microscopyImages: scopedImages,
   };
 }

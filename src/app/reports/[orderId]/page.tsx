@@ -55,7 +55,9 @@ export default async function OrderReportPage({
           testDefinition: true,
         },
       },
-      cultureResults: true,
+      cultureResults: {
+        orderBy: { createdAt: 'asc' },
+      },
       microscopyImages: {
         orderBy: { createdAt: 'asc' },
       },

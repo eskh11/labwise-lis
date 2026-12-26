@@ -1033,23 +1033,65 @@ export default function ResultEntryForm({
       const enteredTestIds = entered.map((t: any) => String(t.id));
       const uCode = String(cat.code || '').toUpperCase();
       const isCulture = uCode === 'CULTURE';
-      const hasCultureEntered = isCulture && Boolean(order.cultureResults?.length);
-      const firstNamedCulture = isCulture
-        ? panelTests.find((t: any) => /^CULT_1\d{2}$/i.test(String(t.code || '')))
-        : null;
+      const namedCultureTests = isCulture
+        ? panelTests.filter((t: any) => /^CULT_1\d{2}$/i.test(String(t.code || '')))
+        : [];
+      const savedCultureList = isCulture && Array.isArray(order.cultureResults) ? order.cultureResults : [];
+      const hasCultureEntered = isCulture && savedCultureList.length > 0;
+
+      // Match ordered CULT_1xx tests 1-to-1 with saved cultureResults
+      let missingCultureCode: string | undefined;
+      let matchedCultureCount = savedCultureList.length;
+      if (isCulture && namedCultureTests.length > 1) {
+        const availByCode = new Map<string, number>();
+        for (const sc of savedCultureList) {
+          const c = String(sc?.cultureCode || '').trim();
+          if (c) availByCode.set(c, (availByCode.get(c) || 0) + 1);
+        }
+        matchedCultureCount = 0;
+        for (const t of namedCultureTests) {
+          const c = String(t.code || '').replace(/^CULT_/i, '');
+          const rem = availByCode.get(c) || 0;
+          if (rem > 0) {
+            availByCode.set(c, rem - 1);
+            matchedCultureCount += 1;
+          } else if (!missingCultureCode) {
+            missingCultureCode = c;
+          }
+        }
+      }
+
+      const allCulturesEntered = isCulture
+        ? namedCultureTests.length > 1
+          ? matchedCultureCount >= namedCultureTests.length
+          : hasCultureEntered
+        : false;
+      const firstNamedCulture = namedCultureTests[0] || null;
       const detectedCultureCode = isCulture
-        ? order.cultureResults?.[0]?.cultureCode ||
+        ? missingCultureCode ||
+          savedCultureList[0]?.cultureCode ||
           (firstNamedCulture ? String(firstNamedCulture.code).replace(/^CULT_/i, '') : undefined)
         : undefined;
 
       let preview = customPreview || '';
       if (!preview) {
         if (isCulture) {
-          preview = hasCultureEntered
-            ? order.cultureResults
-                .map((c: any) => `${c.organism || 'Growth'}${c.specimenType ? ` (${c.specimenType})` : ''}`)
-                .join(' • ')
-            : '—';
+          if (namedCultureTests.length > 1 && !allCulturesEntered) {
+            const savedText = hasCultureEntered
+              ? savedCultureList
+                  .map((c: any) => `${c.organism || 'Growth'}${c.specimenType ? ` (${c.specimenType})` : ''}`)
+                  .join(' • ')
+              : '';
+            preview = savedText
+              ? `${matchedCultureCount}/${namedCultureTests.length} • ${savedText}`
+              : `0/${namedCultureTests.length} cultures`;
+          } else {
+            preview = hasCultureEntered
+              ? savedCultureList
+                  .map((c: any) => `${c.organism || 'Growth'}${c.specimenType ? ` (${c.specimenType})` : ''}`)
+                  .join(' • ')
+              : '—';
+          }
         } else if (uCode === 'CBC') {
           const picked = ['HGB', 'WBC', 'PLT']
             .map((c) => {
@@ -1088,9 +1130,9 @@ export default function ResultEntryForm({
         }
       }
 
-      const isFinished = isCulture ? hasCultureEntered : enteredTestIds.length > 0;
+      const isFinished = isCulture ? allCulturesEntered : enteredTestIds.length > 0;
       const isVerified = isCulture
-        ? hasCultureEntered && verifiedCulture
+        ? allCulturesEntered && verifiedCulture
         : enteredTestIds.length > 0 && enteredTestIds.every((id) => verifiedTestIds.has(id));
       const isPrintedInDb =
         entered.length > 0 && entered.every((t: any) => isTestResultPrinted(t.id, results[t.id]?.value || ''));

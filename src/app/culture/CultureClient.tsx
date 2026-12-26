@@ -155,6 +155,253 @@ function computeInitialColonyCount(code: string, saved: any, meta: any): string 
   return meta?.defaultColony || 'More than 10,000 Bacterial/mL';
 }
 
+interface CultureSlot {
+  key: string;
+  orderTestId?: string;
+  cultureResultId?: string;
+  cultureCode: string;
+  label: string;
+  isSaved: boolean;
+  isOrdered: boolean;
+  isExtraDraft?: boolean;
+  savedRecord?: any;
+}
+
+interface CultureFormSnapshot {
+  cultureCode: string;
+  specimenType: string;
+  organismA: string;
+  organismB: string;
+  organismC: string;
+  cultureCondition: string;
+  colonyCount: string;
+  comment: string;
+  showCommercialNames: boolean;
+  pairedMicro: {
+    header: string;
+    showOnReport: boolean;
+    items: PairedMicroItem[];
+  };
+  sensitivities: SensitivityEntry[];
+}
+
+function guessCodeFromSpecimen(specimen?: string | null): string | null {
+  const spec = String(specimen || '').toLowerCase();
+  if (!spec) return null;
+  if (spec.includes('stool')) return '101';
+  if (spec.includes('blood')) return '102';
+  if (spec.includes('semen')) return '103';
+  if (spec.includes('eye')) return '104';
+  if (spec.includes('ear')) return '105';
+  if (spec.includes('pus') || spec.includes('wound')) return '106';
+  if (spec.includes('nasal')) return '107';
+  if (spec.includes('throat')) return '108';
+  if (spec.includes('sputum')) return '109';
+  if (spec.includes('prostat')) return '110';
+  if (spec.includes('vaginal')) return '111';
+  if (spec.includes('conjunt') || spec.includes('conjunct')) return '112';
+  if (spec.includes('gum')) return '113';
+  if (spec.includes('synovial')) return '114';
+  if (spec.includes('breast')) return '115';
+  if (spec.includes('cervical')) return '116';
+  if (spec.includes('urethral')) return '117';
+  if (spec.includes('urine')) return '100';
+  return null;
+}
+
+function getCultureDisplayName(
+  code: string,
+  culturesMeta: CulturePresetMeta[],
+  fallback?: string | null
+): string {
+  const matched = culturesMeta.find((c) => c.code === code);
+  if (matched?.name) return matched.name;
+  if (fallback && String(fallback).trim()) return String(fallback).trim();
+  return `Culture ${code}`;
+}
+
+function parseSavedSensitivities(raw?: string | null): SensitivityEntry[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.map((item: any) => ({
+        symbol: item.symbol || '',
+        antibiotic: item.antibiotic || '',
+        organismSlot: (item.organismSlot as OrganismSlot) || 'A',
+        sensitivityLevel: legacyResultToLevel(item.result, item.sensitivityLevel),
+        result: item.result || 'Highly Sensitive',
+        zoneMm: String(item.zoneMm || item.mic || ''),
+        inhibitionThreshold: item.inhibitionThreshold || '> 18 mm',
+        commercialNames: Array.isArray(item.commercialNames) ? item.commercialNames : [],
+        allowPregnant: item.allowPregnant !== false,
+        allowChildren: item.allowChildren !== false,
+      }));
+    }
+  } catch {}
+  return [];
+}
+
+function buildOrderCultureSlots(
+  ord: any,
+  culturesMeta: CulturePresetMeta[],
+  extraDrafts: Array<{ key: string; cultureCode: string }> = [],
+  preferredInitialCode?: string | null
+): CultureSlot[] {
+  if (!ord) return [];
+
+  const namedTests = (ord.orderTests || [])
+    .filter((ot: any) => /^CULT_1\d{2}$/i.test(String(ot.testDefinition?.code || '')))
+    .slice()
+    .sort((a: any, b: any) => {
+      const sa = a.testDefinition?.sortOrder ?? 999;
+      const sb = b.testDefinition?.sortOrder ?? 999;
+      if (sa !== sb) return sa - sb;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+
+  const savedList = Array.isArray(ord.cultureResults)
+    ? ord.cultureResults
+        .slice()
+        .sort((a: any, b: any) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    : [];
+
+  const usedSavedIds = new Set<string>();
+  const matchedByOrderTestId = new Map<string, any>();
+
+  // Pass 1: exact cultureCode match (1-to-1 so duplicate ordered codes pair properly)
+  for (const ot of namedTests) {
+    const code = String(ot.testDefinition.code).replace(/^CULT_/i, '');
+    const hit = savedList.find(
+      (s: any) => !usedSavedIds.has(s.id) && String(s.cultureCode || '').trim() === code
+    );
+    if (hit) {
+      usedSavedIds.add(hit.id);
+      matchedByOrderTestId.set(ot.id, hit);
+    }
+  }
+
+  // Pass 2: match legacy saved records missing cultureCode
+  for (const ot of namedTests) {
+    if (matchedByOrderTestId.has(ot.id)) continue;
+    const hit = savedList.find(
+      (s: any) => !usedSavedIds.has(s.id) && !String(s.cultureCode || '').trim()
+    );
+    if (hit) {
+      usedSavedIds.add(hit.id);
+      matchedByOrderTestId.set(ot.id, hit);
+    }
+  }
+
+  // Pass 3: single ordered test + single remaining saved record (user changed type on a 1-culture order)
+  const unmatchedNamed = namedTests.filter((ot: any) => !matchedByOrderTestId.has(ot.id));
+  const unmatchedSaved = savedList.filter((s: any) => !usedSavedIds.has(s.id));
+  if (namedTests.length === 1 && unmatchedNamed.length === 1 && unmatchedSaved.length === 1) {
+    usedSavedIds.add(unmatchedSaved[0].id);
+    matchedByOrderTestId.set(unmatchedNamed[0].id, unmatchedSaved[0]);
+  }
+
+  const slots: CultureSlot[] = namedTests.map((ot: any) => {
+    const codeFromTest = String(ot.testDefinition.code).replace(/^CULT_/i, '');
+    const saved = matchedByOrderTestId.get(ot.id) || null;
+    const effectiveCode = saved?.cultureCode ? String(saved.cultureCode) : codeFromTest;
+    return {
+      key: `ordered-${ot.id}`,
+      orderTestId: ot.id,
+      cultureResultId: saved?.id,
+      cultureCode: effectiveCode,
+      label: getCultureDisplayName(effectiveCode, culturesMeta, saved?.cultureName || ot.testDefinition?.name),
+      isSaved: Boolean(saved),
+      isOrdered: true,
+      savedRecord: saved || undefined,
+    };
+  });
+
+  // Remaining saved CultureResult records not tied to a named OrderTest
+  for (const s of savedList) {
+    if (usedSavedIds.has(s.id)) continue;
+    const effectiveCode =
+      (s.cultureCode && String(s.cultureCode).trim()) ||
+      guessCodeFromSpecimen(s.specimenType) ||
+      '100';
+    slots.push({
+      key: `saved-${s.id}`,
+      cultureResultId: s.id,
+      cultureCode: effectiveCode,
+      label: getCultureDisplayName(effectiveCode, culturesMeta, s.cultureName || s.specimenType),
+      isSaved: true,
+      isOrdered: false,
+      savedRecord: s,
+    });
+  }
+
+  // Generic CULTURE order with no named CULT_1xx test and no saved results yet
+  if (slots.length === 0) {
+    const hasStoolTest = ord?.orderTests?.some((ot: any) => ot.category?.code === 'STOOL');
+    const fallbackCode =
+      (preferredInitialCode && String(preferredInitialCode).trim()) ||
+      (hasStoolTest ? '101' : '100');
+    slots.push({
+      key: 'default-0',
+      cultureCode: fallbackCode,
+      label: getCultureDisplayName(fallbackCode, culturesMeta),
+      isSaved: false,
+      isOrdered: true,
+    });
+  }
+
+  for (const draft of extraDrafts) {
+    slots.push({
+      key: draft.key,
+      cultureCode: draft.cultureCode,
+      label: getCultureDisplayName(draft.cultureCode, culturesMeta),
+      isSaved: false,
+      isOrdered: false,
+      isExtraDraft: true,
+    });
+  }
+
+  return slots;
+}
+
+function getSlotDisplayLabels(slots: CultureSlot[]): Record<string, string> {
+  const counts = new Map<string, number>();
+  for (const slot of slots) {
+    const base = slot.label.trim().toLowerCase();
+    counts.set(base, (counts.get(base) || 0) + 1);
+  }
+  const seen = new Map<string, number>();
+  const out: Record<string, string> = {};
+  for (const slot of slots) {
+    const base = slot.label.trim().toLowerCase();
+    if ((counts.get(base) || 0) > 1) {
+      const idx = (seen.get(base) || 0) + 1;
+      seen.set(base, idx);
+      const spec = slot.savedRecord?.specimenType ? String(slot.savedRecord.specimenType).trim() : '';
+      out[slot.key] = spec ? `${slot.label} (${spec})` : `${slot.label} #${idx}`;
+    } else {
+      out[slot.key] = slot.label;
+    }
+  }
+  return out;
+}
+
+function serializeCultureSnapshot(snap: CultureFormSnapshot): string {
+  return JSON.stringify({
+    cultureCode: snap.cultureCode,
+    specimenType: snap.specimenType,
+    organismA: snap.organismA,
+    organismB: snap.organismB,
+    organismC: snap.organismC,
+    cultureCondition: snap.cultureCondition,
+    colonyCount: snap.colonyCount,
+    comment: snap.comment,
+    showCommercialNames: snap.showCommercialNames,
+    pairedMicro: snap.pairedMicro,
+    sensitivities: snap.sensitivities,
+  });
+}
+
 function WheelComboField({
   value,
   options,
@@ -303,32 +550,11 @@ export default function CultureClient({
   const [isPregnantPatient, setIsPregnantPatient] = useState(false);
   const isChildPatient = isPatientChild(selectedOrder?.patient, 14);
 
-  // Culture Form State (RealLab frmCulture)
-  const initCultureRecord = (ord: any) => ord?.cultureResults?.[0] || null;
-
-  const guessCultureCode = (ord: any, saved: any): string => {
-    if (saved?.cultureCode) return String(saved.cultureCode);
-    if (initialCultureCode && ord?.id === initialOrderId) return String(initialCultureCode);
-    const namedCultureTest = ord?.orderTests?.find(
-      (ot: any) => /^CULT_1\d{2}$/i.test(String(ot.testDefinition?.code || ''))
-    );
-    if (namedCultureTest) {
-      return String(namedCultureTest.testDefinition.code).replace(/^CULT_/i, '');
-    }
-    const spec = String(saved?.specimenType || '').toLowerCase();
-    if (spec.includes('stool')) return '101';
-    if (spec.includes('blood')) return '102';
-    if (spec.includes('semen')) return '103';
-    if (spec.includes('eye')) return '104';
-    if (spec.includes('ear')) return '105';
-    if (spec.includes('pus') || spec.includes('wound')) return '106';
-    if (spec.includes('nasal')) return '107';
-    if (spec.includes('throat')) return '108';
-    if (spec.includes('sputum')) return '109';
-    const hasStoolTest = ord?.orderTests?.some((ot: any) => ot.category?.code === 'STOOL');
-    if (hasStoolTest) return '101';
-    return '100';
-  };
+  // Multi-culture slots & draft preservation (so switching between cultures never loses unsaved edits)
+  const [extraDraftsByOrderId, setExtraDraftsByOrderId] = useState<
+    Record<string, Array<{ key: string; cultureCode: string }>>
+  >({});
+  const [draftsBySlotKey, setDraftsBySlotKey] = useState<Record<string, CultureFormSnapshot>>({});
 
   const buildPairedMicroDefaults = (code: string, saved?: any): {
     header: string;
@@ -354,56 +580,78 @@ export default function CultureClient({
     };
   };
 
-  const initialSaved = initCultureRecord(defaultOrder);
-  const initialCode = guessCultureCode(defaultOrder, initialSaved);
-  const initialMeta = culturesMeta.find((c) => c.code === initialCode) || culturesMeta[0];
-
-  const [cultureCode, setCultureCode] = useState(initialCode);
-  const [specimenType, setSpecimenType] = useState(
-    initialSaved?.specimenType || initialMeta?.defaultSample || 'Mid stream urine'
-  );
-  const [organismA, setOrganismA] = useState(
-    initialSaved?.organism || initialMeta?.defaultOrganism || 'Gram Negative bacilli'
-  );
-  const [organismB, setOrganismB] = useState(initialSaved?.organismB || '');
-  const [organismC, setOrganismC] = useState(initialSaved?.organismC || '');
-  const [cultureCondition, setCultureCondition] = useState(
-    initialSaved?.cultureCondition || initialMeta?.defaultCondition || 'On nutrient agar for 48 hours aerobically'
-  );
-  const [colonyCount, setColonyCount] = useState(
-    computeInitialColonyCount(initialCode, initialSaved, initialMeta)
-  );
-  const [comment, setComment] = useState(initialSaved?.comment || '');
-  const [showCommercialNames, setShowCommercialNames] = useState<boolean>(() => {
+  const buildSnapshotForSlot = (slot?: CultureSlot | null): CultureFormSnapshot => {
+    const saved = slot?.savedRecord || null;
+    const code = slot?.cultureCode || '100';
+    const meta = culturesMeta.find((c) => c.code === code) || culturesMeta[0];
+    let showBrands = true;
     try {
-      const opts = initialSaved?.reportOptionsJson ? JSON.parse(initialSaved.reportOptionsJson) : {};
-      return opts.showCommercialNames !== false;
+      const opts = saved?.reportOptionsJson ? JSON.parse(saved.reportOptionsJson) : {};
+      showBrands = opts.showCommercialNames !== false;
     } catch {
-      return true;
+      showBrands = true;
     }
-  });
-  const [pairedMicro, setPairedMicro] = useState(() => buildPairedMicroDefaults(initialCode, initialSaved));
-  const [sensitivities, setSensitivities] = useState<SensitivityEntry[]>(() => {
-    if (!initialSaved?.sensitivitiesJson) return [];
-    try {
-      const parsed = JSON.parse(initialSaved.sensitivitiesJson);
-      if (Array.isArray(parsed)) {
-        return parsed.map((item: any) => ({
-          symbol: item.symbol || '',
-          antibiotic: item.antibiotic || '',
-          organismSlot: (item.organismSlot as OrganismSlot) || 'A',
-          sensitivityLevel: legacyResultToLevel(item.result, item.sensitivityLevel),
-          result: item.result || 'Highly Sensitive',
-          zoneMm: String(item.zoneMm || item.mic || ''),
-          inhibitionThreshold: item.inhibitionThreshold || '> 18 mm',
-          commercialNames: Array.isArray(item.commercialNames) ? item.commercialNames : [],
-          allowPregnant: item.allowPregnant !== false,
-          allowChildren: item.allowChildren !== false,
-        }));
-      }
-    } catch {}
-    return [];
-  });
+    return {
+      cultureCode: code,
+      specimenType: saved?.specimenType || meta?.defaultSample || 'Mid stream urine',
+      organismA: saved?.organism || meta?.defaultOrganism || 'Gram Negative bacilli',
+      organismB: saved?.organismB || '',
+      organismC: saved?.organismC || '',
+      cultureCondition:
+        saved?.cultureCondition || meta?.defaultCondition || 'On nutrient agar for 48 hours aerobically',
+      colonyCount: computeInitialColonyCount(code, saved, meta),
+      comment: saved?.comment || '',
+      showCommercialNames: showBrands,
+      pairedMicro: buildPairedMicroDefaults(code, saved),
+      sensitivities: parseSavedSensitivities(saved?.sensitivitiesJson),
+    };
+  };
+
+  const pickPreferredSlot = (slots: CultureSlot[], explicitCode?: string | null): CultureSlot | null => {
+    if (slots.length === 0) return null;
+    if (explicitCode) {
+      const clean = String(explicitCode).trim();
+      const unsavedMatch = slots.find((s) => s.cultureCode === clean && !s.isSaved);
+      if (unsavedMatch) return unsavedMatch;
+      const anyMatch = slots.find((s) => s.cultureCode === clean);
+      if (anyMatch) return anyMatch;
+    }
+    const firstUnsaved = slots.find((s) => !s.isSaved);
+    return firstUnsaved || slots[0];
+  };
+
+  const initialSlots = buildOrderCultureSlots(
+    defaultOrder,
+    culturesMeta,
+    [],
+    defaultOrder?.id === initialOrderId ? initialCultureCode : null
+  );
+  const initialSlot = pickPreferredSlot(
+    initialSlots,
+    defaultOrder?.id === initialOrderId ? initialCultureCode : null
+  );
+  const initialSnapshot = buildSnapshotForSlot(initialSlot);
+
+  const [activeSlotKey, setActiveSlotKey] = useState<string>(initialSlot?.key || 'default-0');
+  const [activeCultureResultId, setActiveCultureResultId] = useState<string | null>(
+    initialSlot?.cultureResultId || null
+  );
+
+  const [cultureCode, setCultureCode] = useState(initialSnapshot.cultureCode);
+  const [specimenType, setSpecimenType] = useState(initialSnapshot.specimenType);
+  const [organismA, setOrganismA] = useState(initialSnapshot.organismA);
+  const [organismB, setOrganismB] = useState(initialSnapshot.organismB);
+  const [organismC, setOrganismC] = useState(initialSnapshot.organismC);
+  const [cultureCondition, setCultureCondition] = useState(initialSnapshot.cultureCondition);
+  const [colonyCount, setColonyCount] = useState(initialSnapshot.colonyCount);
+  const [comment, setComment] = useState(initialSnapshot.comment);
+  const [showCommercialNames, setShowCommercialNames] = useState<boolean>(
+    initialSnapshot.showCommercialNames
+  );
+  const [pairedMicro, setPairedMicro] = useState(initialSnapshot.pairedMicro);
+  const [sensitivities, setSensitivities] = useState<SensitivityEntry[]>(
+    initialSnapshot.sensitivities
+  );
 
   // RealLab Active Tool Controls (frmCulture)
   const [activeOrgSlot, setActiveOrgSlot] = useState<OrganismSlot>('A');
@@ -416,10 +664,97 @@ export default function CultureClient({
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const selectedOrderSlots = useMemo(
+    () =>
+      buildOrderCultureSlots(
+        selectedOrder,
+        culturesMeta,
+        selectedOrder ? extraDraftsByOrderId[selectedOrder.id] || [] : [],
+        selectedOrder?.id === initialOrderId ? initialCultureCode : null
+      ),
+    [selectedOrder, culturesMeta, extraDraftsByOrderId, initialOrderId, initialCultureCode]
+  );
+
+  const selectedOrderSlotLabels = useMemo(
+    () => getSlotDisplayLabels(selectedOrderSlots),
+    [selectedOrderSlots]
+  );
+
+  const activeSlot = useMemo(
+    () => selectedOrderSlots.find((s) => s.key === activeSlotKey) || selectedOrderSlots[0] || null,
+    [selectedOrderSlots, activeSlotKey]
+  );
+
+  const currentSnapshot = useMemo<CultureFormSnapshot>(
+    () => ({
+      cultureCode,
+      specimenType,
+      organismA,
+      organismB,
+      organismC,
+      cultureCondition,
+      colonyCount,
+      comment,
+      showCommercialNames,
+      pairedMicro,
+      sensitivities,
+    }),
+    [
+      cultureCode,
+      specimenType,
+      organismA,
+      organismB,
+      organismC,
+      cultureCondition,
+      colonyCount,
+      comment,
+      showCommercialNames,
+      pairedMicro,
+      sensitivities,
+    ]
+  );
+
+  const isActiveSlotDirty = useMemo(() => {
+    if (!selectedOrder || !activeSlot) return false;
+    const baseSnap = buildSnapshotForSlot(activeSlot);
+    return serializeCultureSnapshot(currentSnapshot) !== serializeCultureSnapshot(baseSnap);
+  }, [selectedOrder, activeSlot, currentSnapshot, culturesMeta]);
+
   const activeCultureMeta = useMemo(
     () => culturesMeta.find((c) => c.code === cultureCode) || culturesMeta[0],
     [culturesMeta, cultureCode]
   );
+
+  const applySnapshotToForm = (snap: CultureFormSnapshot) => {
+    setCultureCode(snap.cultureCode);
+    setSpecimenType(snap.specimenType);
+    setOrganismA(snap.organismA);
+    setOrganismB(snap.organismB);
+    setOrganismC(snap.organismC);
+    setCultureCondition(snap.cultureCondition);
+    setColonyCount(snap.colonyCount);
+    setComment(snap.comment);
+    setShowCommercialNames(snap.showCommercialNames);
+    setPairedMicro(snap.pairedMicro);
+    setSensitivities(snap.sensitivities);
+    setActiveOrgSlot('A');
+  };
+
+  const stashCurrentDraftIfDirty = () => {
+    if (!selectedOrder || !activeSlot) return;
+    const fullKey = `${selectedOrder.id}::${activeSlot.key}`;
+    const baseSerialized = serializeCultureSnapshot(buildSnapshotForSlot(activeSlot));
+    const currentSerialized = serializeCultureSnapshot(currentSnapshot);
+    setDraftsBySlotKey((prev) => {
+      if (currentSerialized === baseSerialized) {
+        if (!(fullKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[fullKey];
+        return next;
+      }
+      return { ...prev, [fullKey]: currentSnapshot };
+    });
+  };
 
   const refreshAntibioticsData = async () => {
     const res = await fetch('/api/antibiotics');
@@ -430,58 +765,99 @@ export default function CultureClient({
     }
   };
 
+  const switchToCultureSlot = (targetSlot: CultureSlot) => {
+    if (!selectedOrder || targetSlot.key === activeSlot?.key) return;
+    stashCurrentDraftIfDirty();
+    setSaveMessage(null);
+    const fullKey = `${selectedOrder.id}::${targetSlot.key}`;
+    const draft = draftsBySlotKey[fullKey];
+    setActiveSlotKey(targetSlot.key);
+    setActiveCultureResultId(targetSlot.cultureResultId || null);
+    applySnapshotToForm(draft || buildSnapshotForSlot(targetSlot));
+  };
+
+  const handleAddExtraCulture = () => {
+    if (!selectedOrder) return;
+    stashCurrentDraftIfDirty();
+    setSaveMessage(null);
+    const usedCodes = new Set(selectedOrderSlots.map((s) => s.cultureCode));
+    const suggested =
+      culturesMeta.find((c) => !usedCodes.has(c.code))?.code ||
+      (usedCodes.has('100') ? '102' : '100');
+    const newKey = `draft-${Date.now()}`;
+    const newDraft = { key: newKey, cultureCode: suggested };
+    setExtraDraftsByOrderId((prev) => ({
+      ...prev,
+      [selectedOrder.id]: [...(prev[selectedOrder.id] || []), newDraft],
+    }));
+    const newSlot: CultureSlot = {
+      key: newKey,
+      cultureCode: suggested,
+      label: getCultureDisplayName(suggested, culturesMeta),
+      isSaved: false,
+      isOrdered: false,
+      isExtraDraft: true,
+    };
+    setActiveSlotKey(newKey);
+    setActiveCultureResultId(null);
+    applySnapshotToForm(buildSnapshotForSlot(newSlot));
+  };
+
+  const handleRemoveExtraDraft = (draftKey: string) => {
+    if (!selectedOrder) return;
+    const remainingDrafts = (extraDraftsByOrderId[selectedOrder.id] || []).filter(
+      (d) => d.key !== draftKey
+    );
+    setExtraDraftsByOrderId((prev) => ({
+      ...prev,
+      [selectedOrder.id]: remainingDrafts,
+    }));
+    const fullKey = `${selectedOrder.id}::${draftKey}`;
+    setDraftsBySlotKey((prev) => {
+      if (!(fullKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[fullKey];
+      return next;
+    });
+    if (activeSlot?.key === draftKey) {
+      const remainingSlots = buildOrderCultureSlots(selectedOrder, culturesMeta, remainingDrafts);
+      const nextSlot = remainingSlots[0];
+      if (nextSlot) {
+        const nextDraft = draftsBySlotKey[`${selectedOrder.id}::${nextSlot.key}`];
+        setActiveSlotKey(nextSlot.key);
+        setActiveCultureResultId(nextSlot.cultureResultId || null);
+        applySnapshotToForm(nextDraft || buildSnapshotForSlot(nextSlot));
+      }
+    }
+  };
+
   const loadOrderIntoForm = (ord: any, explicitCode?: string) => {
+    if (selectedOrder && ord.id !== selectedOrder.id) {
+      stashCurrentDraftIfDirty();
+    }
     setSelectedOrderId(ord.id);
     setSaveMessage(null);
-    const saved = ord?.cultureResults?.[0] || null;
-    const code = explicitCode || guessCultureCode(ord, saved);
-    const meta = culturesMeta.find((c) => c.code === code) || culturesMeta[0];
-    setCultureCode(code);
-    setSpecimenType(saved?.specimenType || meta?.defaultSample || 'Mid stream urine');
-    setOrganismA(saved?.organism || meta?.defaultOrganism || 'Gram Negative bacilli');
-    setOrganismB(saved?.organismB || '');
-    setOrganismC(saved?.organismC || '');
-    setCultureCondition(
-      saved?.cultureCondition || meta?.defaultCondition || 'On nutrient agar for 48 hours aerobically'
-    );
-    setColonyCount(computeInitialColonyCount(code, saved, meta));
-    setComment(saved?.comment || '');
-    try {
-      const opts = saved?.reportOptionsJson ? JSON.parse(saved.reportOptionsJson) : {};
-      setShowCommercialNames(opts.showCommercialNames !== false);
-    } catch {
-      setShowCommercialNames(true);
-    }
-    setPairedMicro(buildPairedMicroDefaults(code, saved));
-    if (saved?.sensitivitiesJson) {
-      try {
-        const parsed = JSON.parse(saved.sensitivitiesJson);
-        setSensitivities(
-          Array.isArray(parsed)
-            ? parsed.map((item: any) => ({
-                symbol: item.symbol || '',
-                antibiotic: item.antibiotic || '',
-                organismSlot: (item.organismSlot as OrganismSlot) || 'A',
-                sensitivityLevel: legacyResultToLevel(item.result, item.sensitivityLevel),
-                result: item.result || 'Highly Sensitive',
-                zoneMm: String(item.zoneMm || item.mic || ''),
-                inhibitionThreshold: item.inhibitionThreshold || '> 18 mm',
-                commercialNames: Array.isArray(item.commercialNames) ? item.commercialNames : [],
-                allowPregnant: item.allowPregnant !== false,
-                allowChildren: item.allowChildren !== false,
-              }))
-            : []
-        );
-      } catch {
-        setSensitivities([]);
-      }
-    } else {
-      setSensitivities([]);
+    const ordDrafts = extraDraftsByOrderId[ord.id] || [];
+    const slots = buildOrderCultureSlots(ord, culturesMeta, ordDrafts, explicitCode);
+    const chosenSlot = pickPreferredSlot(slots, explicitCode);
+    if (chosenSlot) {
+      const draft = draftsBySlotKey[`${ord.id}::${chosenSlot.key}`];
+      setActiveSlotKey(chosenSlot.key);
+      setActiveCultureResultId(chosenSlot.cultureResultId || null);
+      applySnapshotToForm(draft || buildSnapshotForSlot(chosenSlot));
     }
   };
 
   const handleCultureTypeChange = (newCode: string) => {
     setCultureCode(newCode);
+    if (selectedOrder && activeSlot?.isExtraDraft) {
+      setExtraDraftsByOrderId((prev) => ({
+        ...prev,
+        [selectedOrder.id]: (prev[selectedOrder.id] || []).map((d) =>
+          d.key === activeSlot.key ? { ...d, cultureCode: newCode } : d
+        ),
+      }));
+    }
     const meta = culturesMeta.find((c) => c.code === newCode);
     if (meta) {
       if (meta.defaultSample) setSpecimenType(meta.defaultSample);
@@ -726,10 +1102,18 @@ export default function CultureClient({
     setSaving(true);
     setSaveMessage(null);
     try {
+      const targetCultureResultId = activeCultureResultId || activeSlot?.cultureResultId || null;
+      const savedSlotKeyBefore = activeSlot?.key || activeSlotKey;
+      const wasExtraDraft = Boolean(activeSlot?.isExtraDraft);
+      const cultureLabel =
+        activeCultureMeta?.name || `Culture ${cultureCode}`;
+
       const payload = {
+        cultureResultId: targetCultureResultId || undefined,
+        createNew: !targetCultureResultId,
         orderId: selectedOrder.id,
         cultureCode,
-        cultureName: activeCultureMeta?.name || `Culture ${cultureCode}`,
+        cultureName: cultureLabel,
         specimenType,
         organism: organismA,
         organismB,
@@ -749,14 +1133,64 @@ export default function CultureClient({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل الحفظ');
 
+      const prevList = Array.isArray(selectedOrder.cultureResults)
+        ? selectedOrder.cultureResults
+        : [];
+      const exists = prevList.some((c: any) => c.id === data.id);
+      const nextCultureResults = exists
+        ? prevList.map((c: any) => (c.id === data.id ? data : c))
+        : [...prevList, data];
+
+      const nextExtraDrafts = wasExtraDraft
+        ? (extraDraftsByOrderId[selectedOrder.id] || []).filter((d) => d.key !== savedSlotKeyBefore)
+        : extraDraftsByOrderId[selectedOrder.id] || [];
+      const nextOrderSnapshot = { ...selectedOrder, cultureResults: nextCultureResults };
+      const nextSlots = buildOrderCultureSlots(nextOrderSnapshot, culturesMeta, nextExtraDrafts);
+      const orderedSlots = nextSlots.filter((s) => s.isOrdered);
+      const allOrderedSaved =
+        orderedSlots.length === 0 || orderedSlots.every((s) => s.isSaved);
+      const nextStatus = ['verified', 'delivered'].includes(selectedOrder.status)
+        ? selectedOrder.status
+        : allOrderedSaved
+        ? 'completed'
+        : 'in_progress';
+
       setOrders((prev) =>
         prev.map((o) =>
           o.id === selectedOrder.id
-            ? { ...o, status: ['verified', 'delivered'].includes(o.status) ? o.status : 'completed', cultureResults: [data] }
+            ? { ...o, status: nextStatus, cultureResults: nextCultureResults }
             : o
         )
       );
-      setSaveMessage({ type: 'ok', text: 'تم حفظ نتيجة المزرعة والحساسية والأسماء التجارية بنجاح' });
+
+      if (wasExtraDraft) {
+        setExtraDraftsByOrderId((prev) => ({
+          ...prev,
+          [selectedOrder.id]: nextExtraDrafts,
+        }));
+      }
+
+      const fullKey = `${selectedOrder.id}::${savedSlotKeyBefore}`;
+      setDraftsBySlotKey((prev) => {
+        if (!(fullKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[fullKey];
+        return next;
+      });
+
+      const matchedSlot = nextSlots.find((s) => s.cultureResultId === data.id);
+      setActiveCultureResultId(data.id);
+      if (matchedSlot) {
+        setActiveSlotKey(matchedSlot.key);
+      }
+
+      const savedCount = nextSlots.filter((s) => s.isSaved).length;
+      const progressText =
+        nextSlots.length > 1 ? ` (${savedCount}/${nextSlots.length} مسجلة في الطلب)` : '';
+      setSaveMessage({
+        type: 'ok',
+        text: `تم حفظ نتيجة ${cultureLabel} والحساسية والأسماء التجارية بنجاح${progressText}`,
+      });
     } catch (e: any) {
       setSaveMessage({ type: 'err', text: e.message || 'حدث خطأ أثناء الحفظ' });
     } finally {
@@ -917,7 +1351,10 @@ export default function CultureClient({
                   )}
                   {filteredOrders.map((ord) => {
                     const isSelected = ord.id === selectedOrderId;
-                    const hasSavedCulture = ord.cultureResults && ord.cultureResults.length > 0;
+                    const ordSlots = buildOrderCultureSlots(ord, culturesMeta);
+                    const savedCount = ordSlots.filter((s) => s.isSaved).length;
+                    const totalCount = ordSlots.length;
+                    const hasSavedCulture = savedCount > 0;
                     const cultureNames = (ord.orderTests || [])
                       .filter((ot: any) => ot.category?.code === 'CULTURE')
                       .map((ot: any) => ot.testDefinition?.name || 'Culture')
@@ -938,7 +1375,22 @@ export default function CultureClient({
                           <span className="font-mono font-bold text-blue-700" dir="ltr">
                             {ord.orderNumber}
                           </span>
-                          {hasSavedCulture ? (
+                          {totalCount > 1 ? (
+                            savedCount >= totalCount ? (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-0.5">
+                                <Check className="w-2.5 h-2.5" />
+                                <span>{savedCount}/{totalCount} مسجلة</span>
+                              </span>
+                            ) : savedCount > 0 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px]">
+                                {savedCount}/{totalCount} مسجلة
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">
+                                {totalCount} مزارع مطلوبة
+                              </span>
+                            )
+                          ) : hasSavedCulture ? (
                             <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-0.5">
                               <Check className="w-2.5 h-2.5" />
                               <span>مسجلة</span>
@@ -1075,16 +1527,96 @@ export default function CultureClient({
               </div>
             ) : (
               <>
-                {/* Patient Banner + Safety Switches */}
-                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
+                {/* Patient Banner + Culture Switcher + Safety Switches */}
+                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-extrabold text-base text-slate-900">
-                        {selectedOrder.patient?.nameAr}
+                        {selectedOrder.patient?.nameAr || selectedOrder.patient?.name}
                       </span>
                       <span className="px-2 py-0.5 rounded-pill bg-slate-100 text-slate-700 font-mono text-xs font-bold" dir="ltr">
                         {selectedOrder.orderNumber}
                       </span>
+
+                      {/* Culture Switcher right next to patient name */}
+                      <div
+                        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80"
+                        role="tablist"
+                        aria-label="المزارع المطلوبة للمريض"
+                      >
+                        {selectedOrderSlots.map((slot) => {
+                          const isCurrent = slot.key === activeSlot?.key;
+                          const hasDraft = isCurrent
+                            ? isActiveSlotDirty
+                            : Boolean(draftsBySlotKey[`${selectedOrder.id}::${slot.key}`]);
+                          const displayLabel = selectedOrderSlotLabels[slot.key] || slot.label;
+                          return (
+                            <div key={slot.key} className="inline-flex items-center">
+                              <button
+                                type="button"
+                                role="tab"
+                                aria-selected={isCurrent}
+                                onClick={() => switchToCultureSlot(slot)}
+                                title={
+                                  hasDraft
+                                    ? `${displayLabel} — تعديلات غير محفوظة`
+                                    : slot.isSaved
+                                    ? `${displayLabel} — مسجلة ومحفوظة`
+                                    : `${displayLabel} — لم تُسجل بعد`
+                                }
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                  isCurrent
+                                    ? 'bg-[#2953E8] text-white shadow-sm'
+                                    : slot.isSaved
+                                    ? 'bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50'
+                                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700'
+                                }`}
+                              >
+                                {hasDraft ? (
+                                  <span
+                                    className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+                                    title="تعديلات غير محفوظة"
+                                  />
+                                ) : slot.isSaved ? (
+                                  <Check
+                                    className={`w-3 h-3 shrink-0 ${
+                                      isCurrent ? 'text-emerald-200' : 'text-emerald-600'
+                                    }`}
+                                  />
+                                ) : (
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 border ${
+                                      isCurrent ? 'border-white/80' : 'border-slate-400'
+                                    }`}
+                                  />
+                                )}
+                                <span dir="ltr">{displayLabel}</span>
+                              </button>
+                              {slot.isExtraDraft && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveExtraDraft(slot.key)}
+                                  title="إلغاء مسودة المزرعة الإضافية"
+                                  className="mr-0.5 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={handleAddExtraCulture}
+                          title="إضافة مزرعة أخرى لنفس الطلب دون مسح المزرعة الحالية"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-[#2953E8] hover:bg-white transition cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3 shrink-0" />
+                          <span>مزرعة أخرى</span>
+                        </button>
+                      </div>
+
                       {isChildPatient && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill bg-blue-100 text-blue-800 text-[11px] font-bold">
                           <Baby className="w-3.5 h-3.5" />
@@ -1094,13 +1626,22 @@ export default function CultureClient({
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {selectedOrder.patient?.department ? `القسم: ${selectedOrder.patient.department} • ` : ''}
-                      {selectedOrder.patient?.insuranceNumber ? `تأمين: ${selectedOrder.patient.insuranceNumber}` : ''}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 mt-1">
+                      <span>
+                        {selectedOrder.patient?.department ? `القسم: ${selectedOrder.patient.department}` : ''}
+                        {selectedOrder.patient?.department && selectedOrder.patient?.insuranceNumber ? ' • ' : ''}
+                        {selectedOrder.patient?.insuranceNumber ? `تأمين: ${selectedOrder.patient.insuranceNumber}` : ''}
+                      </span>
+                      {selectedOrderSlots.length > 1 && (
+                        <span className="text-[11px] font-bold text-blue-700">
+                          المزارع المسجلة: {selectedOrderSlots.filter((s) => s.isSaved).length} من{' '}
+                          {selectedOrderSlots.length} — بدّل من الأعلى لحفظ كل مزرعة على حدة
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <label
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${
                         isPregnantPatient
@@ -1679,7 +2220,13 @@ export default function CultureClient({
                         className="px-6 py-2.5 rounded-xl brand-blue-pill text-white font-bold text-xs shadow-brand-blue inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <Check className="w-4 h-4" />
-                        <span>{saving ? 'جاري الحفظ...' : 'حفظ نتيجة المزرعة والحساسية'}</span>
+                        <span>
+                          {saving
+                            ? 'جاري الحفظ...'
+                            : selectedOrderSlots.length > 1
+                            ? `حفظ نتيجة ${selectedOrderSlotLabels[activeSlot?.key || ''] || activeCultureMeta?.name || 'المزرعة'}`
+                            : 'حفظ نتيجة المزرعة والحساسية'}
+                        </span>
                       </button>
                     </div>
                   </div>
