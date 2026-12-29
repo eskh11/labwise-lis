@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import AntibioticsManagerPanel, {
   AntibioticMasterRow,
   CultureAntibioticRow,
@@ -497,8 +498,16 @@ export default function CultureClient({
   cultureCategory?: { id: string; tests: Array<{ id: string; code: string; name: string; price?: number }> } | null;
   initialTab?: 'entry' | 'antibiotics';
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'entry' | 'antibiotics'>(initialTab);
   const [orders, setOrders] = useState<any[]>(initialOrders || []);
+  const [customCommentPresets, setCustomCommentPresets] = useState<
+    Array<{ id: string; label: string; text: string }>
+  >([]);
+  const [showAddCommentPreset, setShowAddCommentPreset] = useState(false);
+  const [newCommentLabel, setNewCommentLabel] = useState('');
+  const [newCommentText, setNewCommentText] = useState('');
+  const [savingCommentPreset, setSavingCommentPreset] = useState(false);
   const [masterList, setMasterList] = useState<AntibioticMasterRow[]>(initialMaster || []);
   const [cultureAntibiotics, setCultureAntibiotics] = useState<CultureAntibioticRow[]>(
     initialCultureAntibiotics || []
@@ -550,6 +559,50 @@ export default function CultureClient({
     () => orders.find((o) => o.id === selectedOrderId) || null,
     [orders, selectedOrderId]
   );
+
+  // Load saved custom culture comment presets from database
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/culture?presets=1', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.presets)) {
+          setCustomCommentPresets(data.presets);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Always sync all saved CultureResult rows for the active order so returning from print/report never drops the 2nd culture
+  useEffect(() => {
+    if (!selectedOrderId) return;
+    let cancelled = false;
+    fetch(`/api/culture?orderId=${encodeURIComponent(selectedOrderId)}&all=1`, {
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        setOrders((prev) =>
+          prev.map((o) => {
+            if (o.id !== selectedOrderId) return o;
+            const prevIds = (o.cultureResults || []).map((c: any) => c.id).join(',');
+            const nextIds = rows.map((c: any) => c.id).join(',');
+            if (prevIds === nextIds && (o.cultureResults || []).length === rows.length) {
+              return o;
+            }
+            return { ...o, cultureResults: rows };
+          })
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedOrderId]);
 
   // Patient Safety Flags
   const [isPregnantPatient, setIsPregnantPatient] = useState(false);
@@ -1212,6 +1265,9 @@ export default function CultureClient({
         setActiveSlotKey(matchedSlot.key);
       }
 
+      // Invalidate Next.js router cache so navigating to print/report and back preserves all saved cultures
+      router.refresh();
+
       const savedCount = nextSlots.filter((s) => s.isSaved).length;
       const progressText =
         nextSlots.length > 1 ? ` (${savedCount}/${nextSlots.length} مسجلة في الطلب)` : '';
@@ -1568,7 +1624,7 @@ export default function CultureClient({
 
                       {/* Culture Switcher right next to patient name */}
                       <div
-                        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80"
+                        className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-slate-100/90 border border-slate-200/80"
                         role="tablist"
                         aria-label="المزارع المطلوبة للمريض"
                       >
@@ -1592,7 +1648,7 @@ export default function CultureClient({
                                     ? `${displayLabel} — مسجلة ومحفوظة`
                                     : `${displayLabel} — لم تُسجل بعد`
                                 }
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                                   isCurrent
                                     ? 'bg-[#2953E8] text-white shadow-sm'
                                     : slot.isSaved
@@ -1625,7 +1681,7 @@ export default function CultureClient({
                                   type="button"
                                   onClick={() => handleRemoveExtraDraft(slot.key)}
                                   title="إلغاء مسودة المزرعة الإضافية"
-                                  className="mr-0.5 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                  className="mr-0.5 p-1 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -1638,7 +1694,7 @@ export default function CultureClient({
                           type="button"
                           onClick={handleAddExtraCulture}
                           title="إضافة مزرعة أخرى لنفس الطلب دون مسح المزرعة الحالية"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-[#2953E8] hover:bg-white transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-[#2953E8] hover:bg-white transition cursor-pointer"
                         >
                           <Plus className="w-3 h-3 shrink-0" />
                           <span>مزرعة أخرى</span>
@@ -2228,7 +2284,158 @@ export default function CultureClient({
                             </button>
                           );
                         })}
+
+                        {customCommentPresets.map((preset) => {
+                          const isIncluded = comment.includes(preset.text);
+                          return (
+                            <div key={preset.id} className="inline-flex items-center">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setComment((prev) => {
+                                    const cur = prev.trim();
+                                    if (!cur) return preset.text;
+                                    if (cur.includes(preset.text)) return prev;
+                                    return `${cur}\n${preset.text}`;
+                                  });
+                                }}
+                                title={preset.text}
+                                className={`px-2.5 py-1 rounded-l-lg border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition ${
+                                  isIncluded
+                                    ? 'bg-blue-600 text-white border-blue-700'
+                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 hover:border-emerald-300'
+                                }`}
+                              >
+                                {isIncluded ? (
+                                  <Check className="w-3 h-3 shrink-0" />
+                                ) : (
+                                  <Plus className="w-3 h-3 shrink-0" />
+                                )}
+                                <span>{preset.label}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch('/api/culture', {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ action: 'delete', id: preset.id }),
+                                  });
+                                  if (res.ok) {
+                                    const data = await res.json();
+                                    if (Array.isArray(data?.presets)) {
+                                      setCustomCommentPresets(data.presets);
+                                    }
+                                  }
+                                }}
+                                title="حذف الكومنت المحفوظ"
+                                className="px-1.5 py-1 rounded-r-lg border border-l-0 border-emerald-200 bg-emerald-50 hover:bg-rose-50 text-emerald-700 hover:text-rose-600 text-[11px] cursor-pointer transition"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAddCommentPreset((v) => !v);
+                            if (!newCommentText && comment.trim()) {
+                              setNewCommentText(comment.trim());
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg border border-dashed border-blue-300 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                        >
+                          <Plus className="w-3 h-3 shrink-0" />
+                          <span>إضافة كومنت محفوظ</span>
+                        </button>
                       </div>
+
+                      {showAddCommentPreset && (
+                        <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/40 space-y-2" dir="rtl">
+                          <div className="text-[11px] font-bold text-blue-900">
+                            حفظ كومنت جديد ليظهر دائماً مع الاختيارات الجاهزة:
+                          </div>
+                          <input
+                            type="text"
+                            dir="auto"
+                            value={newCommentLabel}
+                            onChange={(e) => setNewCommentLabel(e.target.value)}
+                            placeholder="اسم مختصر للزر (اختياري)..."
+                            className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"
+                          />
+                          <textarea
+                            rows={2}
+                            dir="ltr"
+                            value={newCommentText}
+                            onChange={(e) => setNewCommentText(e.target.value)}
+                            placeholder="اكتب نص الكومنت الذي تريد حفظه..."
+                            className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAddCommentPreset(false);
+                                setNewCommentLabel('');
+                                setNewCommentText('');
+                              }}
+                              className="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer"
+                            >
+                              إلغاء
+                            </button>
+                            <button
+                              type="button"
+                              disabled={savingCommentPreset || !newCommentText.trim()}
+                              onClick={async () => {
+                                const text = newCommentText.trim();
+                                if (!text) return;
+                                setSavingCommentPreset(true);
+                                try {
+                                  const res = await fetch('/api/culture', {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                      action: 'add',
+                                      label: newCommentLabel.trim(),
+                                      text,
+                                    }),
+                                  });
+                                  const data = await res.json();
+                                  if (!res.ok) throw new Error(data?.error || 'فشل حفظ الكومنت');
+                                  if (Array.isArray(data?.presets)) {
+                                    setCustomCommentPresets(data.presets);
+                                  }
+                                  setComment((prev) => {
+                                    const cur = prev.trim();
+                                    if (!cur) return text;
+                                    if (cur.includes(text)) return prev;
+                                    return `${cur}\n${text}`;
+                                  });
+                                  setShowAddCommentPreset(false);
+                                  setNewCommentLabel('');
+                                  setNewCommentText('');
+                                  setSaveMessage({
+                                    type: 'ok',
+                                    text: 'تم حفظ الكومنت وإضافته مع الكومنتات الجاهزة بنجاح',
+                                  });
+                                } catch (err: any) {
+                                  setSaveMessage({
+                                    type: 'err',
+                                    text: err?.message || 'حدث خطأ أثناء حفظ الكومنت',
+                                  });
+                                } finally {
+                                  setSavingCommentPreset(false);
+                                }
+                              }}
+                              className="px-3.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              {savingCommentPreset ? 'جاري الحفظ...' : 'حفظ الكومنت'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       <textarea
                         rows={4}

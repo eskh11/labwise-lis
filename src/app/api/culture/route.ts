@@ -2,11 +2,43 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAuthenticatedSession, requireRoleSession } from '@/lib/auth';
 
+const CUSTOM_COMMENT_PRESETS_KEY = 'culture_custom_comment_presets';
+
+interface CustomCommentPreset {
+  id: string;
+  label: string;
+  text: string;
+}
+
+async function readCustomCommentPresets(): Promise<CustomCommentPreset[]> {
+  const row = await prisma.labSetting.findUnique({
+    where: { key: CUSTOM_COMMENT_PRESETS_KEY },
+  });
+  if (!row?.value) return [];
+  try {
+    const parsed = JSON.parse(row.value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && typeof item.text === 'string' && item.text.trim().length > 0)
+      .map((item) => ({
+        id: String(item.id || `custom-${Date.now()}`),
+        label: String(item.label || item.text.trim().slice(0, 32)),
+        text: String(item.text).trim(),
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export async function GET(request: Request) {
   const auth = await requireAuthenticatedSession();
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const { searchParams } = new URL(request.url);
+    if (searchParams.get('presets') === '1') {
+      const presets = await readCustomCommentPresets();
+      return NextResponse.json({ presets });
+    }
     const orderId = searchParams.get('orderId');
     const cultureResultId = searchParams.get('id') || searchParams.get('cultureResultId');
     const cultureCode = searchParams.get('cultureCode');
@@ -245,6 +277,58 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (error: any) {
     console.error('Error saving culture result:', error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireRoleSession(['doctor', 'technician']);
+  if (auth.errorResponse) return auth.errorResponse;
+  try {
+    const body = await request.json();
+    const action = String(body?.action || 'add');
+    const current = await readCustomCommentPresets();
+
+    let next: CustomCommentPreset[];
+    if (action === 'delete') {
+      const targetId = String(body?.id || '').trim();
+      if (!targetId) {
+        return NextResponse.json({ error: 'Preset id is required' }, { status: 400 });
+      }
+      next = current.filter((p) => p.id !== targetId);
+    } else {
+      const text = String(body?.text || '').trim();
+      if (!text) {
+        return NextResponse.json({ error: 'Comment text is required' }, { status: 400 });
+      }
+      const rawLabel = String(body?.label || '').trim();
+      const label = rawLabel || (text.length > 34 ? `${text.slice(0, 32)}…` : text);
+      if (current.some((p) => p.text === text)) {
+        return NextResponse.json({ presets: current });
+      }
+      next = [
+        ...current,
+        {
+          id: `cc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          label,
+          text,
+        },
+      ];
+    }
+
+    await prisma.labSetting.upsert({
+      where: { key: CUSTOM_COMMENT_PRESETS_KEY },
+      update: { value: JSON.stringify(next), category: 'culture' },
+      create: {
+        key: CUSTOM_COMMENT_PRESETS_KEY,
+        value: JSON.stringify(next),
+        category: 'culture',
+      },
+    });
+
+    return NextResponse.json({ presets: next });
+  } catch (error: any) {
+    console.error('Error updating culture comment presets:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
