@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle,
@@ -16,10 +17,11 @@ import {
   Search,
   Sparkles,
   TrendingUp,
+  UserCheck,
   X,
   Zap,
 } from 'lucide-react';
-import { springSmooth } from '@/components/ui/Motion';
+import { MotionModal, springSmooth } from '@/components/ui/Motion';
 import { useFeedback } from '@/components/ui/Feedback';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
@@ -59,7 +61,19 @@ interface HospitalDepartment {
   nameAr?: string | null;
 }
 
+interface DuplicatePatientMatch extends Patient {
+  matchReasons?: Array<'name' | 'insurance' | 'nationalId'>;
+  isExactIdMatch?: boolean;
+}
+
+const MATCH_REASON_LABELS: Record<string, string> = {
+  name: 'نفس الاسم',
+  insurance: 'نفس الرقم التأميني',
+  nationalId: 'نفس الرقم القومي',
+};
+
 export default function PatientsPage() {
+  const router = useRouter();
   const { notify } = useFeedback();
   const [mounted, setMounted] = useState(false);
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -89,6 +103,15 @@ export default function PatientsPage() {
   const [isTransliterating, setIsTransliterating] = useState(false);
   const [transliterationSource, setTransliterationSource] = useState<string | null>(null);
 
+  // Live Duplicate Detection inside New Patient Modal
+  const [duplicateMatches, setDuplicateMatches] = useState<DuplicatePatientMatch[]>([]);
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
+  const [existingPatientDialog, setExistingPatientDialog] = useState<{
+    patient: DuplicatePatientMatch;
+    matchReasons: string[];
+    fromSubmit?: boolean;
+  } | null>(null);
+
   // Form state
   const [formData, setFormData] = useState({
     nameAr: '',
@@ -106,6 +129,96 @@ export default function PatientsPage() {
   });
 
   const scanInputRef = useRef<HTMLInputElement>(null);
+
+  const resetRegistrationModal = () => {
+    setShowModal(false);
+    setFormError(null);
+    setScanResult(null);
+    setCustomDeptMode(false);
+    setCustomDeptName('');
+    setDuplicateMatches([]);
+    setExistingPatientDialog(null);
+    setTransliterationSource(null);
+    setFormData({
+      nameAr: '',
+      name: '',
+      department: '',
+      insuranceNumber: '',
+      nationalId: '',
+      ageValue: '',
+      ageUnit: 'years',
+      gender: '',
+      phone: '',
+      bloodGroup: '',
+      address: '',
+      notes: '',
+    });
+  };
+
+  // Live duplicate lookup as user types name / insurance number / national ID
+  useEffect(() => {
+    if (!showModal) {
+      setDuplicateMatches([]);
+      setCheckingDuplicates(false);
+      return;
+    }
+
+    const nameAr = formData.nameAr.trim();
+    const name = formData.name.trim();
+    const insuranceNumber = formData.insuranceNumber.trim();
+    const nationalId = formData.nationalId.trim();
+
+    if (
+      nameAr.length < 2 &&
+      name.length < 2 &&
+      insuranceNumber.length < 3 &&
+      nationalId.length < 6
+    ) {
+      setDuplicateMatches([]);
+      setCheckingDuplicates(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setCheckingDuplicates(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ checkDuplicate: '1' });
+        if (nameAr.length >= 2) params.set('nameAr', nameAr);
+        if (name.length >= 2) params.set('name', name);
+        if (insuranceNumber.length >= 3) params.set('insuranceNumber', insuranceNumber);
+        if (nationalId.length >= 6) params.set('nationalId', nationalId);
+
+        const res = await fetch(`/api/patients?${params.toString()}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!controller.signal.aborted && Array.isArray(data?.matches)) {
+          setDuplicateMatches(data.matches);
+        }
+      } catch {
+        // Ignore aborted or transient lookup errors
+      } finally {
+        if (!controller.signal.aborted) {
+          setCheckingDuplicates(false);
+        }
+      }
+    }, 200);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [showModal, formData.nameAr, formData.name, formData.insuranceNumber, formData.nationalId]);
+
+  const exactInsuranceMatch = duplicateMatches.find(
+    (m) =>
+      formData.insuranceNumber.trim().length >= 3 &&
+      m.insuranceNumber?.trim().toLowerCase() ===
+        formData.insuranceNumber.trim().toLowerCase()
+  );
 
   // Load patients and departments
   const loadPatients = async (query = '', dept = '') => {
@@ -251,8 +364,7 @@ export default function PatientsPage() {
   };
 
   // Submit new patient
-  const handleCreatePatient = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitNewPatient = async (allowDuplicate = false) => {
     setFormError(null);
 
     const missingFields: string[] = [];
@@ -286,6 +398,7 @@ export default function PatientsPage() {
         ageUnit: normalizedAge.ageUnit,
         insuranceNumber: formData.insuranceNumber.trim(),
         department: finalDept || null,
+        allowDuplicate,
       };
 
       const res = await fetch('/api/patients', {
@@ -294,27 +407,23 @@ export default function PatientsPage() {
         body: JSON.stringify(payload),
       });
 
+      if (res.status === 409) {
+        const dupData = await res.json().catch(() => ({}));
+        if (dupData?.duplicatePatient) {
+          setExistingPatientDialog({
+            patient: dupData.duplicatePatient,
+            matchReasons: Array.isArray(dupData.matchReasons) ? dupData.matchReasons : ['insurance'],
+            fromSubmit: true,
+          });
+          return;
+        }
+        setFormError(dupData?.error || 'هذا المريض مسجل بالفعل');
+        return;
+      }
+
       if (res.ok) {
         await res.json();
-        setShowModal(false);
-        setFormError(null);
-        setScanResult(null);
-        setCustomDeptMode(false);
-        setCustomDeptName('');
-        setFormData({
-          nameAr: '',
-          name: '',
-          department: '',
-          insuranceNumber: '',
-          nationalId: '',
-          ageValue: '',
-          ageUnit: 'years',
-          gender: '',
-          phone: '',
-          bloodGroup: '',
-          address: '',
-          notes: '',
-        });
+        resetRegistrationModal();
         loadPatients(search, selectedDeptFilter);
         loadDepartments(); // reload in case new department was added
       } else {
@@ -327,6 +436,11 @@ export default function PatientsPage() {
     } finally {
       setSavingPatient(false);
     }
+  };
+
+  const handleCreatePatient = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitNewPatient(false);
   };
 
   const handleSavePatientEdit = async (e: React.FormEvent) => {
@@ -933,10 +1047,10 @@ export default function PatientsPage() {
                 <h3 className="font-extrabold text-base sm:text-lg text-slate-900">تسجيل مريض جديد (Patient Registration)</h3>
                 <p className="text-xs text-slate-500">معمل مستشفي العبور للتحاليل الطبية — النظام الذكي</p>
               </div>
-              <button
+                  <button
                 type="button"
                 aria-label="Close"
-                onClick={() => setShowModal(false)}
+                onClick={resetRegistrationModal}
                 className="text-slate-400 hover:text-slate-800 text-2xl font-bold p-1 leading-none cursor-pointer w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center transition shrink-0"
               >
                 ×
@@ -985,6 +1099,118 @@ export default function PatientsPage() {
                     </span>
                   )}
                 </div>
+
+                {/* Live Matching Existing Patients Suggestions (Calm Vora Card) */}
+                {(checkingDuplicates || duplicateMatches.length > 0) && (
+                  <div
+                    dir="rtl"
+                    className="mt-2.5 rounded-[20px] border border-[#E2E8F0] bg-white shadow-vora-card overflow-hidden"
+                  >
+                    <div className="px-4 py-2.5 bg-[#F5F8FA] border-b border-[#EAEEF2] flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-bold text-[#1E293B]">
+                        <span className="w-6 h-6 rounded-full bg-[#EAF7F5] text-[#0F766E] inline-flex items-center justify-center shrink-0">
+                          <UserCheck className="w-3.5 h-3.5" strokeWidth={2.2} />
+                        </span>
+                        <span>
+                          {checkingDuplicates
+                            ? 'جاري التحقق من المرضى المسجلين...'
+                            : 'مرضى مسجلون بنفس البيانات'}
+                        </span>
+                      </span>
+                      {!checkingDuplicates && duplicateMatches.length > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#EAF7F5] text-[#0F766E] border border-[#CBE8E3] text-[11px] font-bold">
+                          {duplicateMatches.length} {duplicateMatches.length === 1 ? 'مطابق' : 'مطابقين'}
+                        </span>
+                      )}
+                    </div>
+                    {duplicateMatches.length > 0 && (
+                      <div className="max-h-56 overflow-y-auto divide-y divide-[#F1F5F9]">
+                        {duplicateMatches.map((m) => {
+                          const avatarChar = (m.nameAr || m.name || 'م').trim().charAt(0).toUpperCase();
+                          const hasStrongIdMatch = (m.matchReasons || []).some(
+                            (r) => r === 'insurance' || r === 'nationalId'
+                          );
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() =>
+                                setExistingPatientDialog({
+                                  patient: m,
+                                  matchReasons: m.matchReasons || ['name'],
+                                  fromSubmit: false,
+                                })
+                              }
+                              className="w-full text-right px-4 py-3 hover:bg-[#F5F8FB] transition-colors cursor-pointer flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F766E]/40"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className="w-9 h-9 rounded-full bg-[#EAF7F5] text-[#0F766E] border border-[#D4ECE8] inline-flex items-center justify-center text-xs font-bold shrink-0"
+                                  aria-hidden="true"
+                                >
+                                  {avatarChar}
+                                </span>
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                    <span className="text-[13px] font-bold text-[#0F172A] truncate">
+                                      {m.nameAr || m.name}
+                                    </span>
+                                    {m.nameAr && m.name && (
+                                      <span className="text-[11px] font-medium text-[#64748B] truncate" dir="ltr">
+                                        {m.name}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-medium text-[#475569]">
+                                    <span
+                                      className="px-1.5 py-0.5 rounded-md bg-[#F1F5F9] text-[#334155] font-mono text-[10px] font-semibold"
+                                      dir="ltr"
+                                    >
+                                      {m.patientCode}
+                                    </span>
+                                    <span>{getPatientAgeDisplayAr(m, true)}</span>
+                                    {m.insuranceNumber && (
+                                      <span dir="ltr">تأمين: {m.insuranceNumber}</span>
+                                    )}
+                                    {typeof m._count?.orders === 'number' && (
+                                      <span className="text-[#64748B]">{m._count.orders} زيارات</span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                <div className="flex flex-wrap justify-end gap-1">
+                                  {(m.matchReasons || []).map((reason) => (
+                                    <span
+                                      key={reason}
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                        reason === 'insurance' || reason === 'nationalId'
+                                          ? 'bg-[#EAF7F5] text-[#0F766E] border-[#CBE8E3]'
+                                          : 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]'
+                                      }`}
+                                    >
+                                      {MATCH_REASON_LABELS[reason] || reason}
+                                    </span>
+                                  ))}
+                                </div>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+                                    hasStrongIdMatch
+                                      ? 'bg-[#0F766E] text-white'
+                                      : 'bg-[#EEF2F6] text-[#334155]'
+                                  }`}
+                                >
+                                  فتح الملف
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 2. Secondary Field: English Name (Optional / AI Auto-filled) */}
@@ -1075,6 +1301,26 @@ export default function PatientsPage() {
                   <p className="text-[10px] text-slate-400 mt-1">
                     إلزامي — رقم التأمين الصحي أو تعاقدات الشركات
                   </p>
+                  {exactInsuranceMatch && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExistingPatientDialog({
+                          patient: exactInsuranceMatch,
+                          matchReasons: exactInsuranceMatch.matchReasons || ['insurance'],
+                          fromSubmit: false,
+                        })
+                      }
+                      className="mt-1.5 w-full text-right px-3 py-2 rounded-xl bg-[#EAF7F5] hover:bg-[#DCF1ED] border border-[#CBE8E3] text-[#115E59] text-[11px] font-bold transition-colors cursor-pointer flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]/40"
+                    >
+                      <span className="truncate">
+                        مريض مسجل بنفس الرقم: {exactInsuranceMatch.nameAr || exactInsuranceMatch.name}
+                      </span>
+                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-white text-[#0F766E] border border-[#CBE8E3] text-[10px] font-bold">
+                        فتح
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1213,10 +1459,7 @@ export default function PatientsPage() {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.14 }}
-                  onClick={() => {
-                    setFormError(null);
-                    setShowModal(false);
-                  }}
+                  onClick={resetRegistrationModal}
                   className="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-full text-xs font-bold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
                 >
                   إلغاء
@@ -1463,6 +1706,160 @@ export default function PatientsPage() {
         patient={followUpPatient}
         onClose={() => setFollowUpPatient(null)}
       />
+
+      {/* Existing Patient Detected Popup (Calm Vora Modal — Two Actions) */}
+      <MotionModal
+        isOpen={Boolean(existingPatientDialog)}
+        onClose={() => setExistingPatientDialog(null)}
+        className="max-w-md w-full bg-white rounded-[24px] border border-[#EAECEF] shadow-2xl"
+        zIndexClass="z-[100020]"
+        ariaLabel="المريض مسجل بالفعل"
+      >
+        {existingPatientDialog && (
+          <div dir="rtl" className="p-5 sm:p-6 space-y-4 text-[#0F172A]">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-[#EAF7F5] text-[#0F766E] border border-[#CBE8E3] flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5" strokeWidth={2.1} />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <h3 className="text-base font-extrabold text-[#0F172A]">
+                    المريض مسجل بالفعل
+                  </h3>
+                  <p className="text-xs text-[#64748B] leading-relaxed">
+                    بيانات المريض موجودة عندي في النظام. اختر الخطوة التالية:
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="إغلاق"
+                onClick={() => setExistingPatientDialog(null)}
+                className="w-8 h-8 rounded-full hover:bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-[18px] bg-[#F6F8FA] border border-[#EAEEF2] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-[#0F172A] truncate">
+                    {existingPatientDialog.patient.nameAr || existingPatientDialog.patient.name}
+                  </div>
+                  {existingPatientDialog.patient.nameAr && existingPatientDialog.patient.name && (
+                    <div className="text-xs text-[#64748B] truncate" dir="ltr">
+                      {existingPatientDialog.patient.name}
+                    </div>
+                  )}
+                </div>
+                <span
+                  className="px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] font-mono text-xs font-semibold text-[#334155]"
+                  dir="ltr"
+                >
+                  {existingPatientDialog.patient.patientCode}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {existingPatientDialog.matchReasons.map((reason) => (
+                  <span
+                    key={reason}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                      reason === 'insurance' || reason === 'nationalId'
+                        ? 'bg-[#EAF7F5] text-[#0F766E] border-[#CBE8E3]'
+                        : 'bg-white text-[#475569] border-[#E2E8F0]'
+                    }`}
+                  >
+                    {MATCH_REASON_LABELS[reason] || reason}
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-[#E6EBF0] text-xs">
+                <div>
+                  <span className="text-[11px] text-[#64748B] block">السن والنوع</span>
+                  <strong className="font-semibold text-[#1E293B]">
+                    {existingPatientDialog.patient.gender === 'female' ? 'أنثى' : 'ذكر'} •{' '}
+                    {getPatientAgeDisplayAr(existingPatientDialog.patient, true)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[#64748B] block">الرقم التأميني</span>
+                  <strong className="font-mono font-semibold text-[#1E293B]" dir="ltr">
+                    {existingPatientDialog.patient.insuranceNumber || '—'}
+                  </strong>
+                </div>
+                {existingPatientDialog.patient.department && (
+                  <div>
+                    <span className="text-[11px] text-[#64748B] block">القسم</span>
+                    <strong className="font-semibold text-[#1E293B]">
+                      {existingPatientDialog.patient.department}
+                    </strong>
+                  </div>
+                )}
+                <div>
+                  <span className="text-[11px] text-[#64748B] block">الزيارات السابقة</span>
+                  <strong className="font-semibold text-[#1E293B]">
+                    {existingPatientDialog.patient._count?.orders ?? 0} طلبات
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = existingPatientDialog.patient.id;
+                  resetRegistrationModal();
+                  router.push(`/orders/new?patientId=${encodeURIComponent(id)}`);
+                }}
+                className="min-h-[44px] px-4 py-2.5 rounded-full brand-blue-pill text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <FlaskConical className="w-4 h-4 shrink-0" />
+                <span>طلب فحص جديد</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const id = existingPatientDialog.patient.id;
+                  resetRegistrationModal();
+                  router.push(`/patients/${encodeURIComponent(id)}`);
+                }}
+                className="min-h-[44px] px-4 py-2.5 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F172A] border border-[#E2E8F0] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <FileText className="w-4 h-4 shrink-0 text-[#334155]" />
+                <span>صفحة المريض والسجل</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#F1F5F9] text-[11px]">
+              <button
+                type="button"
+                onClick={() => setExistingPatientDialog(null)}
+                className="text-[#64748B] hover:text-[#0F172A] font-semibold transition-colors cursor-pointer"
+              >
+                رجوع لتعديل البيانات
+              </button>
+              {existingPatientDialog.fromSubmit && (
+                <button
+                  type="button"
+                  disabled={savingPatient}
+                  onClick={() => {
+                    setExistingPatientDialog(null);
+                    void submitNewPatient(true);
+                  }}
+                  className="text-[#0F766E] hover:text-[#115E59] font-semibold underline cursor-pointer disabled:opacity-50"
+                >
+                  تسجيل كحالة منفصلة على أي حال
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </MotionModal>
     </div>
   );
 }
