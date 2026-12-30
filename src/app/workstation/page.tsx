@@ -1642,7 +1642,7 @@ export default function WorkstationQueuePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 12 }}

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { jsPDF } from 'jspdf';
 import { Check, ClipboardList, Download, Printer, QrCode, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { springSmooth } from '@/components/ui/Motion';
@@ -161,7 +160,8 @@ export default function FollowUpCardModal({ patient, onClose }: FollowUpCardModa
     }, 60);
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
+    const { jsPDF } = await import('jspdf');
     const orient = widthMm >= heightMm ? 'landscape' : 'portrait';
     const doc = new jsPDF({
       orientation: orient,

@@ -4,7 +4,6 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 're
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import SmartBackButton from '@/components/SmartBackButton';
-import { jsPDF } from 'jspdf';
 import { getCode128BarLayout } from '@/lib/barcode128';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import {
@@ -833,10 +832,11 @@ export default function BarcodePrintClient({
     setTimeout(() => window.print(), 80);
   };
 
-  const handleDownloadVectorPdf = (overrideList?: PreparedTubeLabel[]) => {
+  const handleDownloadVectorPdf = async (overrideList?: PreparedTubeLabel[]) => {
     const list = overrideList && overrideList.length > 0 ? overrideList : selectedTubes.length > 0 ? selectedTubes : tubes;
     if (list.length === 0) return;
 
+    const { jsPDF } = await import('jspdf');
     const orient = widthMm >= heightMm ? 'landscape' : 'portrait';
     const doc = new jsPDF({
       orientation: orient,
@@ -1722,7 +1722,7 @@ export default function BarcodePrintClient({
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setShowSettingsModal(false);
                 }}
-                className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[99999] flex items-center justify-center p-4"
+                className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-[99999] flex items-center justify-center p-4"
               >
                 <motion.div
                   role="dialog"
@@ -2099,7 +2099,7 @@ export default function BarcodePrintClient({
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setShowZebraGuide(false);
                 }}
-                className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100000] flex items-center justify-center p-4"
+                className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-[100000] flex items-center justify-center p-4"
               >
                 <motion.div
                   role="dialog"

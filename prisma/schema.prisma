@@ -274,6 +274,8 @@ model CultureResult {
   createdAt         DateTime @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
 }
 
 model AntibioticMaster {

@@ -17,8 +17,11 @@ import {
   Search,
   TrendingUp,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { MotionModal, springSmooth } from '@/components/ui/Motion';
-import FollowUpCardModal from '@/components/FollowUpCardModal';
+const FollowUpCardModal = dynamic(() => import('@/components/FollowUpCardModal'), {
+  ssr: false,
+});
 import SmartBackButton from '@/components/SmartBackButton';
 import { buildPatientFollowUpBarcode } from '@/lib/barcode128';
 import { selectMatchingReferenceRange } from '@/lib/referenceRangeHelper';

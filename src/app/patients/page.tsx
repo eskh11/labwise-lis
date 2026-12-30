@@ -23,8 +23,11 @@ import { springSmooth } from '@/components/ui/Motion';
 import { useFeedback } from '@/components/ui/Feedback';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
+import dynamic from 'next/dynamic';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
-import FollowUpCardModal from '@/components/FollowUpCardModal';
+const FollowUpCardModal = dynamic(() => import('@/components/FollowUpCardModal'), {
+  ssr: false,
+});
 import { computeNormalizedAgeFields, getPatientAgeDisplayAr, normalizeAgeUnit } from '@/lib/ageHelper';
 import { handleForceArabicKeyDown, mapEnKeysToAr } from '@/lib/keyboardLayout';
 
@@ -916,7 +919,7 @@ export default function PatientsPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100000] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
+              className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-[100000] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.94, y: 14 }}
@@ -1248,7 +1251,7 @@ export default function PatientsPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[100000] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
+              className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-[100000] flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.94, y: 14 }}

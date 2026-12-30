@@ -67,6 +67,19 @@ export default async function CulturePage({
         orderBy: [{ scientificName: 'asc' }, { symbol: 'asc' }],
       }),
       prisma.cultureAntibiotic.findMany({
+        select: {
+          id: true,
+          cultureCode: true,
+          cultureName: true,
+          antiNum: true,
+          symbol: true,
+          scientificName: true,
+          sensitivityThreshold: true,
+          unit: true,
+          allowPregnant: true,
+          allowChildren: true,
+          commercialNamesJson: true,
+        },
         orderBy: [{ cultureCode: 'asc' }, { antiNum: 'asc' }, { scientificName: 'asc' }],
       }),
     ]);
@@ -76,10 +89,10 @@ export default async function CulturePage({
       ? [specificOrder, ...ordersRaw]
       : ordersRaw;
 
-  const parsedCultureAntibiotics = cultureAntibiotics.map((row) => {
+  const parsedCultureAntibiotics = cultureAntibiotics.map(({ commercialNamesJson, ...row }) => {
     let commercialNames = [];
     try {
-      commercialNames = JSON.parse(row.commercialNamesJson || '[]');
+      commercialNames = JSON.parse(commercialNamesJson || '[]');
     } catch {
       commercialNames = [];
     }

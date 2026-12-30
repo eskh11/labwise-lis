@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import AntibioticsManagerPanel, {
   AntibioticMasterRow,
   CultureAntibioticRow,
@@ -31,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import WheelSelect from '@/components/ui/WheelSelect';
+import { useFeedback } from '@/components/ui/Feedback';
 import { getPatientAgeDisplayAr, isPatientChild } from '@/lib/ageHelper';
 import { isCultureResultVerified, parseOrderReportConfig } from '@/lib/reportAppearance';
 
@@ -510,7 +510,7 @@ export default function CultureClient({
   cultureCategory?: { id: string; tests: Array<{ id: string; code: string; name: string; price?: number }> } | null;
   initialTab?: 'entry' | 'antibiotics';
 }) {
-  const router = useRouter();
+  const { confirm } = useFeedback();
   const [activeTab, setActiveTab] = useState<'entry' | 'antibiotics'>(initialTab);
   const [orders, setOrders] = useState<any[]>(initialOrders || []);
   const [customCommentPresets, setCustomCommentPresets] = useState<
@@ -588,24 +588,30 @@ export default function CultureClient({
     };
   }, []);
 
+  const syncGenerationRef = useRef(0);
+
   // Always sync all saved CultureResult rows for the active order so returning from print/report never drops the 2nd culture
   useEffect(() => {
     if (!selectedOrderId) return;
-    let cancelled = false;
-    fetch(`/api/culture?orderId=${encodeURIComponent(selectedOrderId)}&all=1`, {
+    const controller = new AbortController();
+    const requestGen = ++syncGenerationRef.current;
+    fetch(`/api/culture?orderId=${encodeURIComponent(selectedOrderId)}&all=1&compact=1`, {
       cache: 'no-store',
+      signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((rows) => {
-        if (cancelled || !Array.isArray(rows)) return;
+        if (controller.signal.aborted || requestGen !== syncGenerationRef.current || !Array.isArray(rows)) {
+          return;
+        }
         setOrders((prev) =>
           prev.map((o) => {
             if (o.id !== selectedOrderId) return o;
             const prevSig = (o.cultureResults || [])
-              .map((c: any) => `${c.id}:${c.reportOptionsJson || ''}`)
+              .map((c: any) => `${c.id}:${c.reportOptionsJson || ''}:${c.specimenType || ''}:${c.organism || ''}`)
               .join(',');
             const nextSig = rows
-              .map((c: any) => `${c.id}:${c.reportOptionsJson || ''}`)
+              .map((c: any) => `${c.id}:${c.reportOptionsJson || ''}:${c.specimenType || ''}:${c.organism || ''}`)
               .join(',');
             if (prevSig === nextSig && (o.cultureResults || []).length === rows.length) {
               return o;
@@ -616,7 +622,7 @@ export default function CultureClient({
       })
       .catch(() => {});
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [selectedOrderId]);
 
@@ -1274,6 +1280,7 @@ export default function CultureClient({
         cultureVerified: allCulturesVerified,
       });
 
+      syncGenerationRef.current += 1;
       setOrders((prev) =>
         prev.map((o) =>
           o.id === selectedOrder.id
@@ -1307,9 +1314,6 @@ export default function CultureClient({
       if (matchedSlot) {
         setActiveSlotKey(matchedSlot.key);
       }
-
-      // Invalidate Next.js router cache so navigating to print/report and back preserves all saved cultures
-      router.refresh();
 
       if (!options?.silentSuccess) {
         const savedCount = nextSlots.filter((s) => s.isSaved).length;
@@ -1372,12 +1376,17 @@ export default function CultureClient({
         );
       }
 
+      const updatedList = Array.isArray(payload?.updatedCultureResults)
+        ? payload.updatedCultureResults
+        : [];
       const updatedMap = new Map<string, string>(
-        (Array.isArray(payload?.updatedCultureResults) ? payload.updatedCultureResults : []).map(
-          (u: any) => [String(u.id), String(u.reportOptionsJson)]
-        )
+        updatedList.map((u: any) => [String(u.id), String(u.reportOptionsJson)])
       );
+      if (!updatedMap.has(targetCultureResultId)) {
+        throw new Error('لم يتم استلام حالة Verify المحدّثة من الخادم — حاول مرة أخرى');
+      }
 
+      syncGenerationRef.current += 1;
       setOrders((prev) =>
         prev.map((o) => {
           if (o.id !== selectedOrder.id) return o;
@@ -1398,7 +1407,6 @@ export default function CultureClient({
         })
       );
 
-      router.refresh();
       const cultureLabel =
         selectedOrderSlotLabels[activeSlot?.key || ''] ||
         activeCultureMeta?.name ||
@@ -1433,9 +1441,13 @@ export default function CultureClient({
       return;
     }
     const label = selectedOrderSlotLabels[slot.key] || slot.label;
-    const confirmed = window.confirm(
-      `هل أنت متأكد من إلغاء وحذف «${label}»${slot.isSaved ? ' ونتيجتها المحفوظة' : ''} من هذا الطلب؟`
-    );
+    const confirmed = await confirm({
+      title: 'إلغاء وحذف المزرعة',
+      message: `هل أنت متأكد من إلغاء وحذف «${label}»${slot.isSaved ? ' ونتيجتها المحفوظة' : ''} من هذا الطلب؟`,
+      confirmLabel: 'نعم، احذف المزرعة',
+      cancelLabel: 'تراجع',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setDeletingSlotKey(slot.key);
@@ -1480,6 +1492,7 @@ export default function CultureClient({
         orderTests: nextOrderTests,
       };
 
+      syncGenerationRef.current += 1;
       setOrders((prev) =>
         prev.map((o) => (o.id === selectedOrder.id ? updatedOrder : o))
       );
@@ -1506,7 +1519,6 @@ export default function CultureClient({
         applySnapshotToForm(nextDraft || buildSnapshotForSlot(nextSlot));
       }
 
-      router.refresh();
       setSaveMessage({
         type: 'ok',
         text: `تم إلغاء وحذف «${label}» من الطلب بنجاح`,
@@ -1914,7 +1926,7 @@ export default function CultureClient({
                         return (
                           <div
                             key={slot.key}
-                            className={`inline-flex items-center h-9 rounded-full border transition-colors ${
+                            className={`inline-flex items-stretch h-9 rounded-full border overflow-hidden transition-colors ${
                               isCurrent
                                 ? 'bg-[#2953E8] text-white border-[#2953E8] shadow-sm'
                                 : isVerified
@@ -1940,7 +1952,7 @@ export default function CultureClient({
                               }
                               className={`inline-flex items-center gap-1.5 h-full pr-3 ${
                                 canDelete ? 'pl-2' : 'pl-3'
-                              } text-[11px] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 rounded-r-full`}
+                              } text-[11px] font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2953E8]/50`}
                             >
                               {hasDraft ? (
                                 <span
@@ -1984,14 +1996,14 @@ export default function CultureClient({
                                     ? 'إلغاء مسودة المزرعة الإضافية'
                                     : `إلغاء وحذف ${displayLabel}`
                                 }
-                                className={`inline-flex items-center justify-center w-7 h-full pl-1.5 pr-1 rounded-l-full border-r transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 ${
+                                className={`inline-flex items-center justify-center w-8 h-full shrink-0 border-r transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500/60 ${
                                   isCurrent
-                                    ? 'border-white/25 text-white/85 hover:text-white hover:bg-white/15'
-                                    : 'border-slate-200/80 text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                                    ? 'border-white/25 text-white/85 hover:text-white hover:bg-rose-500/80'
+                                    : 'border-slate-200/80 text-slate-500 hover:text-rose-700 hover:bg-rose-100'
                                 }`}
                               >
                                 {isDeleting ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
                                   <X className="w-3.5 h-3.5" />
                                 )}
@@ -2057,6 +2069,7 @@ export default function CultureClient({
 
                       <Link
                         href={`/reports/${selectedOrder.id}?from=culture`}
+                        prefetch={false}
                         title="معاينة / طباعة التقرير (لا تظهر المزرعة إلا بعد تفعيل Verified)"
                         className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
                       >

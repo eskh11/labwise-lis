@@ -48,6 +48,7 @@ export async function GET(request: Request) {
     const cultureResultId = searchParams.get('id') || searchParams.get('cultureResultId');
     const cultureCode = searchParams.get('cultureCode');
     const returnAll = searchParams.get('all') === '1';
+    const compact = searchParams.get('compact') === '1';
 
     if (orderId) {
       const include = {
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
         const cultures = await prisma.cultureResult.findMany({
           where: { orderId },
           orderBy: { createdAt: 'asc' },
-          include,
+          ...(compact ? {} : { include }),
         });
         return NextResponse.json(cultures);
       }

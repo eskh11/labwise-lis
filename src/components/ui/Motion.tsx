@@ -205,7 +205,7 @@ export function MotionModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className={`fixed inset-0 print:hidden bg-slate-900/40 backdrop-blur-md ${zIndexClass} flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto`}
+          className={`fixed inset-0 print:hidden bg-slate-900/45 backdrop-blur-[2px] ${zIndexClass} flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto`}
         >
           <motion.div
             ref={dialogRef}

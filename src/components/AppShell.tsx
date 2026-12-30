@@ -80,8 +80,7 @@ export default function AppShell({
             isMobileMenuOpen={mobileNavOpen}
             onMobileMenuToggle={() => setMobileNavOpen((prev) => !prev)}
           />
-          <motion.main
-            layoutScroll
+          <main
             className={`flex-1 print:overflow-visible print:p-0 print:m-0 ${
               isWorkstationRoute
                 ? 'overflow-y-auto lg:overflow-hidden flex flex-col px-3 sm:px-5 lg:px-6 pb-24 lg:pb-4 pt-2'
@@ -90,16 +89,16 @@ export default function AppShell({
           >
             <motion.div
               key={pathname}
-              initial={{ opacity: 0, y: 12, scale: 0.994 }}
+              initial={false}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.28, ease: easeApple }}
+              transition={{ duration: 0.16, ease: easeApple }}
               className={`print:!transform-none print:!opacity-100 ${
                 isWorkstationRoute ? 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col' : ''
               } ${isPrintProtectedRoute ? 'font-sans' : ''}`}
             >
               {children}
             </motion.div>
-          </motion.main>
+          </main>
         </div>
 
         {/* Dedicated Phone Bottom Dock */}

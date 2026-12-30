@@ -882,7 +882,7 @@ export default function ResultEntryForm({
           isMobile ? 'min-h-[44px] py-2 text-base' : 'py-1.5 text-sm'
         } rounded-xl border focus:ring-2 focus:outline-none transition-[background-color,border-color,color,box-shadow,transform] duration-150 ${
           isCritical
-            ? 'border-2 border-red-600 bg-red-100 text-red-950 font-black ring-2 ring-red-400 focus:ring-red-600 animate-pulse'
+            ? 'border-2 border-red-600 bg-red-100 text-red-950 font-black ring-2 ring-red-400 focus:ring-red-600'
             : resData.flag === 'high'
             ? 'border-red-400 bg-red-50/60 text-red-900 focus:ring-red-500 font-bold'
             : resData.flag === 'low'
@@ -1675,7 +1675,7 @@ export default function ResultEntryForm({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10 }}
             transition={springSmooth}
-            className="bg-red-600 text-white p-4 rounded-2xl shadow-xl border-2 border-red-700 flex items-center justify-between gap-4 animate-pulse"
+            className="bg-red-600 text-white p-4 rounded-2xl shadow-xl border-2 border-red-700 flex items-center justify-between gap-4"
           >
             <div className="flex items-center gap-3">
               <Siren className="w-7 h-7 shrink-0" strokeWidth={2} />

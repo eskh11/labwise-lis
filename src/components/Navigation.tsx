@@ -964,7 +964,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
           initial={false}
           animate={mounted ? { width: collapsedMode ? 76 : 275 } : undefined}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className={`hidden lg:flex lg:sticky top-0 left-0 h-screen z-40 flex-col flex-shrink-0 overflow-hidden will-change-[width] no-print ${
+          className={`hidden lg:flex lg:sticky top-0 left-0 h-screen z-40 flex-col flex-shrink-0 overflow-hidden no-print ${
             !mounted ? (collapsedMode ? 'w-[76px]' : 'w-[275px]') : ''
           }`}
         >
@@ -982,7 +982,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[55] lg:hidden"
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-[55] lg:hidden"
               onClick={onMobileClose}
             />
             <motion.aside
