@@ -26,10 +26,7 @@ export async function GET(
       return NextResponse.json({ error: 'الطلب غير موجود' }, { status: 404 });
     }
 
-    const urlPort = new URL(request.url).port;
-    const httpsProxyPort = process.env.HTTPS_PORT || '3443';
-    const targetPort =
-      urlPort && urlPort !== httpsProxyPort ? urlPort : process.env.PORT || '3000';
+    const targetPort = process.env.PORT || '3000';
 
     const pdfBuffer = await renderOrderReportPdfBuffer(order.id, targetPort);
     const filename = buildSafeReportPdfFilename(
@@ -45,10 +42,10 @@ export async function GET(
         'Cache-Control': 'no-store',
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('GET /api/reports/[orderId]/pdf error:', error);
     return NextResponse.json(
-      { error: error?.message || 'تعذر توليد ملف PDF من الخادم' },
+      { error: 'تعذر توليد ملف PDF من الخادم' },
       { status: 500 }
     );
   }

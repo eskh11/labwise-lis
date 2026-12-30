@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireAuthenticatedSession } from '@/lib/auth';
+import { requireAdminSession, requireAuthenticatedSession } from '@/lib/auth';
 
 export async function GET() {
   const auth = await requireAuthenticatedSession();
@@ -14,13 +14,14 @@ export async function GET() {
     });
 
     return NextResponse.json(departments);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('GET /api/departments error:', error);
+    return NextResponse.json({ error: 'Failed to load departments' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAuthenticatedSession();
+  const auth = await requireAdminSession();
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const data = await request.json();
@@ -56,7 +57,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(created);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('POST /api/departments error:', error);
+    return NextResponse.json({ error: 'Failed to create department' }, { status: 500 });
   }
 }

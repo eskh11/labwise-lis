@@ -246,7 +246,7 @@ export default function InventoryClient({ initialItems }: Props) {
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'low_stock' ? 'all' : 'low_stock')}
-          className={`cursor-pointer p-4 rounded-2xl border transition-all ${
+          className={`cursor-pointer p-4 rounded-2xl border transition-[background-color,border-color,color,box-shadow,transform] ${
             statusFilter === 'low_stock'
               ? 'bg-blue-50/70 border-blue-500 ring-2 ring-blue-500/20 shadow-minimal-hover'
               : 'ds-card-interactive'
@@ -262,7 +262,7 @@ export default function InventoryClient({ initialItems }: Props) {
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'expiring' ? 'all' : 'expiring')}
-          className={`cursor-pointer p-4 rounded-2xl border transition-all ${
+          className={`cursor-pointer p-4 rounded-2xl border transition-[background-color,border-color,color,box-shadow,transform] ${
             statusFilter === 'expiring'
               ? 'bg-blue-50/70 border-blue-500 ring-2 ring-blue-500/20 shadow-minimal-hover'
               : 'ds-card-interactive'
@@ -278,7 +278,7 @@ export default function InventoryClient({ initialItems }: Props) {
 
         <div
           onClick={() => setStatusFilter(statusFilter === 'expired' ? 'all' : 'expired')}
-          className={`cursor-pointer p-4 rounded-2xl border transition-all ${
+          className={`cursor-pointer p-4 rounded-2xl border transition-[background-color,border-color,color,box-shadow,transform] ${
             statusFilter === 'expired'
               ? 'bg-rose-50 border-rose-500 ring-2 ring-rose-500/20 shadow-minimal-hover'
               : 'ds-card-interactive hover:border-rose-300'

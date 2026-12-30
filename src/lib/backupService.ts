@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import prisma from '@/lib/prisma';
+import { decryptSecretValue, encryptSecretValue } from '@/lib/secretBox';
 
 export type BackupScheduleMode = 'manual' | 'daily' | 'weekly';
 
@@ -134,16 +135,20 @@ export async function getBackupSettingsMap(): Promise<Record<string, string>> {
   });
   const map: Record<string, string> = {};
   for (const row of rows) {
-    map[row.key] = row.value;
+    map[row.key] = SECRET_SETTING_KEYS.has(row.key)
+      ? decryptSecretValue(row.value)
+      : row.value;
   }
   return map;
 }
 
 export async function setBackupSetting(key: string, value: string): Promise<void> {
+  const storedValue =
+    SECRET_SETTING_KEYS.has(key) && value ? encryptSecretValue(value) : value;
   await prisma.labSetting.upsert({
     where: { key },
-    update: { value, category: 'backup' },
-    create: { key, value, category: 'backup' },
+    update: { value: storedValue, category: 'backup' },
+    create: { key, value: storedValue, category: 'backup' },
   });
 }
 
@@ -204,6 +209,42 @@ export async function createAtomicSqliteSnapshot(targetFilePath: string): Promis
   await prisma.$executeRawUnsafe(`VACUUM INTO '${escaped}'`);
 }
 
+export function isAllowedLocalMirrorDir(rawDir: string): boolean {
+  if (!rawDir || typeof rawDir !== 'string') return false;
+  const trimmed = rawDir.trim();
+  if (!path.isAbsolute(trimmed)) return false;
+  const resolved = path.resolve(trimmed);
+  const normalized = resolved.toLowerCase().replace(/\\/g, '/');
+
+  // Block root drives (e.g. C:\) and sensitive OS/application folders
+  if (/^[a-z]:\/?$/i.test(normalized) || normalized === '/') return false;
+  const blockedFragments = [
+    '/windows',
+    '/program files',
+    '/program files (x86)',
+    '/programdata',
+    '/system32',
+    '/syswow64',
+    '/start menu',
+    '/startup',
+    '/node_modules',
+    '/.certs',
+    '/.git',
+    '/etc',
+    '/usr',
+    '/bin',
+    '/sbin',
+    '/var/lib',
+  ];
+  for (const frag of blockedFragments) {
+    if (normalized === frag || normalized.startsWith(`${frag}/`) || normalized.includes(`${frag}/`)) {
+      return false;
+    }
+  }
+  if (normalized.endsWith('/windows') || normalized.endsWith('/startup')) return false;
+  return true;
+}
+
 export async function saveBufferToLocalMirror(
   subFolder: string | null,
   filename: string,
@@ -212,13 +253,31 @@ export async function saveBufferToLocalMirror(
   try {
     const map = await getBackupSettingsMap();
     const mirrorDir = map[BACKUP_SETTING_KEYS.LOCAL_MIRROR_DIR]?.trim();
-    if (!mirrorDir || !path.isAbsolute(mirrorDir)) return false;
+    if (!mirrorDir || !isAllowedLocalMirrorDir(mirrorDir)) return false;
 
-    const targetDir = subFolder ? path.join(mirrorDir, subFolder) : mirrorDir;
+    const safeSubFolder = subFolder ? path.basename(subFolder.trim()) : null;
+    const safeFilename = path.basename(String(filename || '').trim());
+    if (
+      !safeFilename ||
+      safeFilename === '.' ||
+      safeFilename === '..' ||
+      safeFilename !== String(filename || '').trim() ||
+      /[\/\\:*?"<>|\x00-\x1f]/.test(safeFilename)
+    ) {
+      return false;
+    }
+
+    const baseMirror = path.resolve(mirrorDir);
+    const targetDir = safeSubFolder ? path.resolve(baseMirror, safeSubFolder) : baseMirror;
+    if (safeSubFolder && !targetDir.startsWith(baseMirror + path.sep)) return false;
+
+    const targetPath = path.resolve(targetDir, safeFilename);
+    if (!targetPath.startsWith(targetDir + path.sep)) return false;
+
     if (!fs.existsSync(targetDir)) {
       fs.mkdirSync(targetDir, { recursive: true });
     }
-    fs.writeFileSync(path.join(targetDir, filename), buffer);
+    fs.writeFileSync(targetPath, buffer);
     return true;
   } catch {
     return false;

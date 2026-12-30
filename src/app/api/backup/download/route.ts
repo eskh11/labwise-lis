@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'node:stream';
 import { NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/auth';
 import {
@@ -38,21 +39,24 @@ export async function GET(request: Request) {
       );
     }
 
-    const buffer = fs.readFileSync(safePath);
+    const stat = fs.statSync(safePath);
     const safeName = path.basename(safePath);
-    return new NextResponse(new Uint8Array(buffer), {
+    const nodeStream = fs.createReadStream(safePath);
+    const webStream = Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
+
+    return new NextResponse(webStream, {
       status: 200,
       headers: {
         'Content-Type': 'application/x-sqlite3',
         'Content-Disposition': `attachment; filename="${safeName}"`,
-        'Content-Length': String(buffer.length),
+        'Content-Length': String(stat.size),
         'Cache-Control': 'no-store',
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('GET /api/backup/download error:', error);
     return NextResponse.json(
-      { error: error?.message || 'تعذر تحميل ملف النسخة الاحتياطية' },
+      { error: 'تعذر تحميل ملف النسخة الاحتياطية' },
       { status: 500 }
     );
   }

@@ -25,8 +25,15 @@ import {
   XCircle,
 } from 'lucide-react';
 import { MotionModal, springSmooth, easeApple } from '@/components/ui/Motion';
+import { useFeedback } from '@/components/ui/Feedback';
 import { OrderBuilderSkeleton } from '@/components/ui/Skeleton';
 import { transliterateArabicName } from '@/lib/transliterate';
+import {
+  handleForceArabicKeyDown,
+  handleForceEnglishKeyDown,
+  mapArKeysToEn,
+  mapEnKeysToAr,
+} from '@/lib/keyboardLayout';
 import { expandPatientFollowUpBarcode } from '@/lib/barcode128';
 import {
   buildClinicalCatalog,
@@ -68,6 +75,7 @@ export type { ClinicalTest };
 
 function NewOrderForm() {
   const router = useRouter();
+  const { notify, confirm } = useFeedback();
   const searchParams = useSearchParams();
   const defaultPatientId = searchParams.get('patientId') || '';
 
@@ -160,7 +168,12 @@ function NewOrderForm() {
   // Delete Custom Panel
   const handleDeleteCustomPanel = async (panel: CustomPanel, e: React.MouseEvent) => {
     e.stopPropagation();
-    const confirmed = window.confirm(`هل أنت متأكد من حذف باقة "${panel.nameAr || panel.name}" نهائياً؟`);
+    const confirmed = await confirm({
+      title: 'حذف الباقة المخصصة',
+      message: `هل أنت متأكد من حذف باقة "${panel.nameAr || panel.name}" نهائياً؟`,
+      confirmLabel: 'حذف',
+      danger: true,
+    });
     if (!confirmed) return;
 
     try {
@@ -168,11 +181,11 @@ function NewOrderForm() {
       if (res.ok) {
         setCustomPanels((prev) => prev.filter((p) => p.id !== panel.id));
       } else {
-        alert('فشل حذف الباقة المخصصة');
+        notify('فشل حذف الباقة المخصصة', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('حدث خطأ في الاتصال أثناء حذف الباقة');
+      notify('حدث خطأ في الاتصال أثناء حذف الباقة', 'error');
     }
   };
 
@@ -180,11 +193,11 @@ function NewOrderForm() {
   const handleSaveEditPanel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editPanelName.trim() && !editPanelNameAr.trim()) {
-      alert('يرجى كتابة اسم الباقة');
+      notify('يرجى كتابة اسم الباقة', 'warning');
       return;
     }
     if (editPanelSelectedTests.length === 0) {
-      alert('يرجى اختيار تحليل واحد على الأقل للباقة');
+      notify('يرجى اختيار تحليل واحد على الأقل للباقة', 'warning');
       return;
     }
 
@@ -206,11 +219,11 @@ function NewOrderForm() {
         setCustomPanels((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         setShowEditPanelModal(false);
       } else {
-        alert('فشل حفظ تعديلات الباقة');
+        notify('فشل حفظ تعديلات الباقة', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('خطأ أثناء حفظ الباقة');
+      notify('خطأ أثناء حفظ الباقة', 'error');
     } finally {
       setSavingPanel(false);
     }
@@ -412,14 +425,14 @@ function NewOrderForm() {
     if (!selectedPatient) return;
 
     if (!editPatientNameAr.trim() && !editPatientName.trim()) {
-      alert('يرجى إدخال اسم المريض على الأقل');
+      notify('يرجى إدخال اسم المريض على الأقل', 'warning');
       return;
     }
 
     const hasAgeInput = editPatientAge.trim().length > 0;
     const ageComputed = hasAgeInput ? computeNormalizedAgeFields(editPatientAge, editPatientAgeUnit) : null;
     if (hasAgeInput && !ageComputed) {
-      alert('قيمة السن غير صالحة لهذه الوحدة');
+      notify('قيمة السن غير صالحة لهذه الوحدة', 'warning');
       return;
     }
 
@@ -454,11 +467,11 @@ function NewOrderForm() {
         setEditPatientCustomDept('');
       } else {
         const err = await res.json();
-        alert(`Error: ${err.error || 'فشل تحديث بيانات المريض'}`);
+        notify(`Error: ${err.error || 'فشل تحديث بيانات المريض'}`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Network error while updating patient');
+      notify('Network error while updating patient', 'error');
     } finally {
       setSavingPatient(false);
     }
@@ -595,7 +608,7 @@ function NewOrderForm() {
   const handleAddBasketToExistingOrder = async () => {
     if (!patientTodayOrder) return;
     if (basket.length === 0) {
-      alert('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test');
+      notify('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test', 'warning');
       return;
     }
     setAddingToExisting(true);
@@ -616,10 +629,10 @@ function NewOrderForm() {
         router.refresh();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert('Error: ' + (err.error || 'تعذر إضافة التحاليل للطلب الحالي'));
+        notify('Error: ' + (err.error || 'تعذر إضافة التحاليل للطلب الحالي'), 'error');
       }
     } catch (err: any) {
-      alert('Failed: ' + err.message);
+      notify('Failed: ' + err.message, 'error');
     } finally {
       setAddingToExisting(false);
     }
@@ -627,11 +640,11 @@ function NewOrderForm() {
 
   const createSeparateNewOrder = async () => {
     if (!selectedPatientId) {
-      alert('يرجى اختيار مريض أو تسجيله أولاً / Please select a patient');
+      notify('يرجى اختيار مريض أو تسجيله أولاً / Please select a patient', 'warning');
       return;
     }
     if (basket.length === 0) {
-      alert('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test');
+      notify('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test', 'warning');
       return;
     }
 
@@ -671,10 +684,10 @@ function NewOrderForm() {
         router.refresh();
       } else {
         const err = await res.json();
-        alert('Error: ' + err.error);
+        notify('Error: ' + err.error, 'error');
       }
     } catch (err: any) {
-      alert('Submission failed: ' + err.message);
+      notify('Submission failed: ' + err.message, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -684,11 +697,11 @@ function NewOrderForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPatientId) {
-      alert('يرجى اختيار مريض أو تسجيله أولاً / Please select a patient');
+      notify('يرجى اختيار مريض أو تسجيله أولاً / Please select a patient', 'warning');
       return;
     }
     if (basket.length === 0) {
-      alert('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test');
+      notify('يرجى اختيار تحليل واحد على الأقل في السلة / Please select at least one test', 'warning');
       return;
     }
 
@@ -713,7 +726,7 @@ function NewOrderForm() {
         transition={{ duration: 0.14 }}
         onClick={() => toggleTestInBasket(test)}
         title={test.parametersSummary}
-        className={`group relative p-3 min-h-[72px] rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-2.5 ${
+        className={`group relative p-3 min-h-[72px] rounded-xl border cursor-pointer transition-[background-color,border-color,color,box-shadow,transform] flex items-start justify-between gap-2.5 ${
           isSelected
             ? 'brand-blue-pill border-blue-600 text-white shadow-sm font-bold'
             : 'bg-white hover:bg-slate-50/90 border-slate-200/90 hover:border-blue-300 text-slate-900 shadow-2xs'
@@ -749,7 +762,7 @@ function NewOrderForm() {
 
           <div className="flex items-center gap-1.5 flex-wrap pr-6 pt-0.5">
             <span
-              className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md ${
+              className={`text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-md ${
                 isSelected
                   ? 'bg-white/20 text-white'
                   : 'bg-slate-100 text-slate-600 border border-slate-200/70'
@@ -763,7 +776,7 @@ function NewOrderForm() {
         <div className="shrink-0 text-right">
           {test.parametersCount > 1 ? (
             <span
-              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill ${
+              className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-pill ${
                 isSelected
                   ? 'bg-white/20 text-white'
                   : 'bg-slate-100 text-slate-600 border border-slate-200/70'
@@ -773,7 +786,7 @@ function NewOrderForm() {
             </span>
           ) : (
             <span
-              className={`text-[10px] font-mono font-semibold ${
+              className={`text-[11px] font-mono font-semibold ${
                 isSelected ? 'text-white/80' : 'text-slate-400'
               }`}
             >
@@ -849,7 +862,7 @@ function NewOrderForm() {
                   <span>اختيار المريض:</span>
                 </span>
                 <LayoutGroup id="order-patient-filter">
-                  <div className="flex items-center bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-[10px] font-bold">
+                  <div className="flex items-center bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-[11px] font-bold">
                     {[
                       { key: 'today' as const, label: `اليوم (${todaysPatients.length})` },
                       { key: 'all' as const, label: `الكل (${patients.length})` },
@@ -988,7 +1001,7 @@ function NewOrderForm() {
               <div className="h-full flex flex-col items-center justify-center text-center py-2 text-slate-400">
                 <User className="w-6 h-6 mb-1" strokeWidth={1.8} />
                 <span className="text-xs font-bold text-slate-800">لم يتم اختيار مريض بعد</span>
-                <span className="text-[10px] text-slate-500">اختر مريضاً من القائمة أو امسح الباركود للبدء</span>
+                <span className="text-[11px] text-slate-500">اختر مريضاً من القائمة أو امسح الباركود للبدء</span>
               </div>
             )}
           </div>
@@ -1009,7 +1022,7 @@ function NewOrderForm() {
               </motion.div>
               {!enablePricing && (
                 <span
-                  className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-pill font-bold border border-emerald-200 shrink-0 inline-flex items-center gap-1"
+                  className="text-[11px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-pill font-bold border border-emerald-200 shrink-0 inline-flex items-center gap-1"
                   title="معمل مستشفى العبور (خدمة مجانية)"
                 >
                   <Building2 className="w-3 h-3 shrink-0" strokeWidth={2} />
@@ -1022,7 +1035,7 @@ function NewOrderForm() {
             <div className="space-y-1">
               <div className="text-[11px] font-bold text-slate-600 flex items-center justify-between">
                 <span>نوع الطلب والأولوية:</span>
-                <span className="text-[10px] text-slate-400 font-mono">Priority</span>
+                <span className="text-[11px] text-slate-400 font-mono">Priority</span>
               </div>
               <LayoutGroup id="order-priority">
                 <div className="grid grid-cols-3 gap-1 bg-slate-100 p-0.5 rounded-pill border border-slate-200 text-xs">
@@ -1106,7 +1119,7 @@ function NewOrderForm() {
               <ShoppingCart className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
               <div>
                 <h3 className="font-bold text-xs text-slate-900">سلة التحاليل المطلوبة</h3>
-                <span className="text-[10px] text-slate-500 font-medium">فحوصات مفردة مع زر الحذف</span>
+                <span className="text-[11px] text-slate-500 font-medium">فحوصات مفردة مع زر الحذف</span>
               </div>
             </div>
 
@@ -1126,7 +1139,7 @@ function NewOrderForm() {
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.14 }}
                   onClick={() => setBasket([])}
-                  className="text-[10px] text-rose-700 hover:bg-rose-100 font-bold px-2.5 py-0.5 bg-rose-50 rounded-pill border border-rose-200 transition-colors cursor-pointer"
+                  className="text-[11px] text-rose-700 hover:bg-rose-100 font-bold px-2.5 py-0.5 bg-rose-50 rounded-pill border border-rose-200 transition-colors cursor-pointer"
                   title="إفراغ كافة التحاليل من السلة"
                 >
                   إفراغ
@@ -1158,19 +1171,19 @@ function NewOrderForm() {
                     className="relative overflow-hidden border border-slate-200/90 bg-white hover:border-slate-300 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="w-5 h-5 rounded-full brand-blue-pill text-white text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded-full brand-blue-pill text-white text-[11px] font-mono font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-1.5 truncate">
                           <span className="font-bold text-xs text-slate-900 truncate">{item.name}</span>
                           {item.parametersCount > 1 && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200/80 font-mono font-bold shrink-0">
+                            <span className="text-[11px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200/80 font-mono font-bold shrink-0">
                               {item.parametersCount} عناصر
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-500 truncate">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
                           {showArabicNames && item.nameAr && (
                             <span className="font-arabic font-medium truncate text-slate-600">{item.nameAr}</span>
                           )}
@@ -1276,11 +1289,11 @@ function NewOrderForm() {
                 <span>الاستبيان الطبي وعينات الخارج</span>
               </span>
               {(clinicalFlags.length > 0 || outsideSamples.length > 0 || fastingHours || notes) ? (
-                <span className="px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 font-mono text-[10px]">
+                <span className="px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 font-mono text-[11px]">
                   {clinicalFlags.length + outsideSamples.length + (fastingHours ? 1 : 0)}
                 </span>
               ) : (
-                <span className="text-[10px] text-slate-400">اختياري</span>
+                <span className="text-[11px] text-slate-400">اختياري</span>
               )}
             </button>
 
@@ -1309,10 +1322,12 @@ function NewOrderForm() {
               <button
                 type="button"
                 disabled={submitting || addingToExisting || basket.length === 0 || !selectedPatientId}
-                onClick={() => {
-                  const ok = window.confirm(
-                    `المريض لديه بالفعل طلب مسجل اليوم (${patientTodayOrder.orderNumber}).\nهل تريد إنشاء طلب جديد منفصل برقم جديد بدلاً من الإضافة لنفس الطلب؟`
-                  );
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'إنشاء طلب منفصل',
+                    message: `المريض لديه بالفعل طلب مسجل اليوم (${patientTodayOrder.orderNumber}).\nهل تريد إنشاء طلب جديد منفصل برقم جديد بدلاً من الإضافة لنفس الطلب؟`,
+                    confirmLabel: 'إنشاء طلب جديد',
+                  });
                   if (ok) void createSeparateNewOrder();
                 }}
                 className="w-full py-1.5 px-3 rounded-pill bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-[11px] transition cursor-pointer"
@@ -1338,8 +1353,10 @@ function NewOrderForm() {
                   dir="rtl"
                   placeholder="ابحث باسم أو كود التحليل (ALT, CBC...)"
                   value={testSearchQuery}
-                  onChange={(e) => setTestSearchQuery(e.target.value)}
+                  onChange={(e) => setTestSearchQuery(mapArKeysToEn(e.target.value))}
                   onKeyDown={(e) => {
+                    handleForceEnglishKeyDown(e, setTestSearchQuery);
+                    if (e.defaultPrevented) return;
                     if (e.key === 'Enter') {
                       e.preventDefault();
                       e.stopPropagation();
@@ -1517,11 +1534,11 @@ function NewOrderForm() {
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {selectedInGroup > 0 && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                                 {selectedInGroup} محدد
                               </span>
                             )}
-                            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-pill bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
+                            <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-pill bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
                               {deptTests.length} فحص
                             </span>
                           </div>
@@ -1612,20 +1629,20 @@ function NewOrderForm() {
                               </h4>
                             </div>
 
-                            <span className={`text-[9px] font-mono font-bold shrink-0 ml-1 ${active ? 'text-white/90' : 'text-slate-500'}`}>
+                            <span className={`text-[11px] font-mono font-bold shrink-0 ml-1 ${active ? 'text-white/90' : 'text-slate-500'}`}>
                               {count > 0 ? `${count}/${total}` : `${total} فحص`}
                             </span>
                           </div>
 
                           {panel.nameAr && panel.name && (
-                            <div className={`text-[10px] font-mono pr-4 truncate mt-0.5 ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                            <div className={`text-[11px] font-mono pr-4 truncate mt-0.5 ${active ? 'text-white/80' : 'text-slate-500'}`}>
                               {panel.name}
                             </div>
                           )}
                         </div>
 
                         {/* Bottom Actions Row: Department + Edit + Delete */}
-                        <div className={`flex items-center justify-between pt-1.5 border-t text-[10px] ${active ? 'border-white/20' : 'border-slate-100'}`}>
+                        <div className={`flex items-center justify-between pt-1.5 border-t text-[11px] ${active ? 'border-white/20' : 'border-slate-100'}`}>
                           {panel.department ? (
                             <span className={`font-medium truncate max-w-[120px] ${active ? 'text-white/90' : 'text-blue-700'}`} title={panel.department}>
                               القسم: <span className="font-bold">{panel.department}</span>
@@ -1672,10 +1689,10 @@ function NewOrderForm() {
                           <div className="font-bold text-blue-700 mb-0.5">
                             {panel.nameAr || panel.name}
                           </div>
-                          <div className="text-slate-600 text-[10px] leading-tight">
+                          <div className="text-slate-600 text-[11px] leading-tight">
                             {tooltipContent}
                           </div>
-                          <div className="text-[9px] text-blue-600 font-bold mt-1">
+                          <div className="text-[11px] text-blue-600 font-bold mt-1">
                             اضغط لتنزيل كافة تحاليل هذه الباقة في السلة
                           </div>
                         </div>
@@ -1736,7 +1753,8 @@ function NewOrderForm() {
                     dir="rtl"
                     placeholder="مثال: رمضان السيد حسين"
                     value={editPatientNameAr}
-                    onChange={(e) => setEditPatientNameAr(e.target.value)}
+                    onKeyDown={(e) => handleForceArabicKeyDown(e, setEditPatientNameAr)}
+                    onChange={(e) => setEditPatientNameAr(mapEnKeysToAr(e.target.value))}
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-bold"
                   />
                 </div>
@@ -1753,7 +1771,7 @@ function NewOrderForm() {
                           setEditPatientName(transliterateArabicName(editPatientNameAr.trim()));
                         }
                       }}
-                      className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer inline-flex items-center gap-1"
+                      className="text-[11px] text-blue-600 hover:underline font-bold cursor-pointer inline-flex items-center gap-1"
                       title="توليد الاسم بالإنجليزي تلقائياً من العربي"
                     >
                       <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} />
@@ -1873,7 +1891,7 @@ function NewOrderForm() {
                     ))}
                   </select>
                 )}
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   لو تم نقل المريض بين أقسام المستشفى (طوارئ، رعاية مركزة، جراحة، أورام...) عدّل القسم هنا وسينتقل فوراً.
                 </p>
               </div>
@@ -1991,11 +2009,11 @@ function NewOrderForm() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!newPanelName.trim() && !newPanelNameAr.trim()) {
-              alert('يرجى كتابة اسم الباقة');
+              notify('يرجى كتابة اسم الباقة', 'warning');
               return;
             }
             if (newPanelSelectedTests.length === 0) {
-              alert('يرجى اختيار تحليل واحد على الأقل للباقة');
+              notify('يرجى اختيار تحليل واحد على الأقل للباقة', 'warning');
               return;
             }
             try {
@@ -2097,7 +2115,7 @@ function NewOrderForm() {
                     <div className="truncate">
                       <div className="truncate">{c.name}</div>
                       {c.nameAr && (
-                        <div className={`text-[10px] truncate ${checked ? 'text-white/80' : 'text-slate-500'}`}>
+                        <div className={`text-[11px] truncate ${checked ? 'text-white/80' : 'text-slate-500'}`}>
                           {c.nameAr}
                         </div>
                       )}
@@ -2213,7 +2231,7 @@ function NewOrderForm() {
                 <button
                   type="button"
                   onClick={() => setEditPanelSelectedTests([])}
-                  className="text-[10px] text-rose-600 hover:underline font-bold cursor-pointer"
+                  className="text-[11px] text-rose-600 hover:underline font-bold cursor-pointer"
                 >
                   إلغاء تحديد الكل
                 </button>
@@ -2245,7 +2263,7 @@ function NewOrderForm() {
                     <div className="truncate min-w-0">
                       <div className="truncate font-medium">{c.name}</div>
                       {c.nameAr && (
-                        <div className={`text-[10px] truncate font-arabic ${checked ? 'text-white/80' : 'text-blue-600'}`}>
+                        <div className={`text-[11px] truncate font-arabic ${checked ? 'text-white/80' : 'text-blue-600'}`}>
                           {c.nameAr}
                         </div>
                       )}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireAuthenticatedSession } from '@/lib/auth';
+import { requireAuthenticatedSession, requireRoleSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +20,9 @@ export async function GET(
     }
 
     return NextResponse.json(panel);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('GET /api/custom-panels/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to load panel' }, { status: 500 });
   }
 }
 
@@ -29,7 +30,7 @@ export async function PUT(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  const auth = await requireAuthenticatedSession();
+  const auth = await requireRoleSession(['doctor', 'technician']);
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const data = await request.json();
@@ -61,8 +62,9 @@ export async function PUT(
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('PUT /api/custom-panels/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to update panel' }, { status: 500 });
   }
 }
 
@@ -70,7 +72,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  const auth = await requireAuthenticatedSession();
+  const auth = await requireRoleSession(['doctor', 'technician']);
   if (auth.errorResponse) return auth.errorResponse;
   try {
     await prisma.customTestPanel.delete({
@@ -78,7 +80,8 @@ export async function DELETE(
     });
 
     return NextResponse.json({ success: true, message: 'Panel deleted successfully' });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('DELETE /api/custom-panels/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to delete panel' }, { status: 500 });
   }
 }

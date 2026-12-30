@@ -2,13 +2,19 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireAdminSession, requireAuthenticatedSession } from '@/lib/auth';
 import {
+  BACKUP_SETTING_KEYS,
   RESTRICTED_SETTINGS_PREFIX,
   SECRET_SETTING_KEYS,
   filterPublicSettings,
 } from '@/lib/backupService';
 
 function isRestrictedSettingKey(key: string): boolean {
-  return SECRET_SETTING_KEYS.has(key) || key.startsWith(RESTRICTED_SETTINGS_PREFIX);
+  return (
+    SECRET_SETTING_KEYS.has(key) ||
+    key.startsWith(RESTRICTED_SETTINGS_PREFIX) ||
+    key.startsWith('report_drive_') ||
+    key === BACKUP_SETTING_KEYS.LOCAL_MIRROR_DIR
+  );
 }
 
 export async function GET() {
@@ -19,9 +25,9 @@ export async function GET() {
       orderBy: { key: 'asc' },
     });
     return NextResponse.json(filterPublicSettings(settings));
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching lab settings:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to load lab settings' }, { status: 500 });
   }
 }
 
@@ -64,8 +70,8 @@ export async function POST(request: Request) {
 
     const updated = await prisma.labSetting.findMany();
     return NextResponse.json(filterPublicSettings(updated));
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error saving lab settings:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to save lab settings' }, { status: 500 });
   }
 }

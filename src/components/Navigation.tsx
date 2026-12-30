@@ -366,8 +366,6 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
       href: '/analyzers',
       labelEn: 'Analyzer Hub',
       labelAr: 'ربط الأجهزة',
-      badge: '6 Live',
-      badgeColor: 'bg-[#E2FFE7] text-[#379941]',
       icon: (
         <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
@@ -430,12 +428,6 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
     },
   ];
 
-  const services = [
-    { name: 'Cobas c311 LIS', status: 'Online', color: 'bg-emerald-500' },
-    { name: 'Sysmex XN-550', status: 'Online', color: 'bg-emerald-500' },
-    { name: 'Tosoh HbA1c HPLC', status: 'Ready', color: 'bg-blue-500' },
-  ];
-
   // Auto-expand "More" if currently visiting a secondary route
   const isVisitingSecondary = secondaryNavItems.some(
     (item) => pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
@@ -479,11 +471,11 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                   <Siren className="w-4 h-4 text-rose-600 shrink-0" strokeWidth={2} />
                   <span>النتائج الحرجة والتنبيهات</span>
                 </span>
-                <p className="text-[10px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   تختفي تلقائياً بعد 24 ساعة أو عند تأكيد التبليغ
                 </p>
               </div>
-              <span className="text-[10px] bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full font-bold shrink-0 whitespace-nowrap">
+              <span className="text-[11px] bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full font-bold shrink-0 whitespace-nowrap">
                 {groupedAlerts.length > 0 && groupedAlerts.length < criticalCount
                   ? `${groupedAlerts.length} مريض · ${criticalCount} نتيجة`
                   : `${criticalCount} عاجل`}
@@ -524,12 +516,12 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                             <div className="font-bold text-[13px] text-slate-900 group-hover:text-rose-700 transition-colors truncate flex items-center gap-1.5">
                               <span className="truncate">{group.patientName}</span>
                               {group.items.length > 1 && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-600 text-white shrink-0">
+                                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-rose-600 text-white shrink-0">
                                   {group.items.length}
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                               <bdi dir="ltr" className="font-mono">
                                 {group.orderNumbers.join(' • ')}
                               </bdi>
@@ -547,7 +539,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                               type="button"
                               disabled={isAnyMarking}
                               onClick={() => handleMarkNotified(groupIds)}
-                              className="px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-rose-200 hover:border-emerald-300 text-[10px] font-bold text-slate-700 hover:text-emerald-800 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+                              className="px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-rose-200 hover:border-emerald-300 text-[11px] font-bold text-slate-700 hover:text-emerald-800 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
                             >
                               {isMarkingAll ? 'جاري...' : 'تم التبليغ للكل'}
                             </button>
@@ -574,7 +566,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <span
                                       dir="ltr"
-                                      className="text-[9px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded uppercase font-mono shrink-0"
+                                      className="text-[11px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded uppercase font-mono shrink-0"
                                     >
                                       {alt.flag}
                                     </span>
@@ -592,7 +584,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                                 <label
                                   onClick={(e) => e.stopPropagation()}
                                   title="تم التبليغ عن هذه النتيجة"
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-bold transition-colors select-none cursor-pointer shrink-0 ${
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold transition-colors select-none cursor-pointer shrink-0 ${
                                     isMarking
                                       ? 'bg-emerald-50 border-emerald-300 text-emerald-700 opacity-75'
                                       : 'bg-white hover:bg-emerald-50 border-rose-200 hover:border-emerald-300 text-slate-600 hover:text-emerald-800'
@@ -637,17 +629,13 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
     );
 
   const sidebarShell = (
-    <div className="w-full h-full bg-white border-r border-[#EEEEEE] shadow-vora-sidebar py-4 px-3 flex flex-col relative">
+    <div className="w-full h-full bg-white border-r border-[#EEEEEE] shadow-vora-sidebar py-4 px-[15px] flex flex-col relative overflow-hidden">
       {/* Vora Brand Logo Zone */}
-      <div
-        className={`flex items-center gap-3 px-2 pb-4 mb-2 border-b border-[#F0F0F0] flex-shrink-0 ${
-          collapsedMode ? 'justify-center px-0' : ''
-        }`}
-      >
+      <div className="flex items-center pb-4 mb-2 border-b border-[#F0F0F0] flex-shrink-0 overflow-hidden">
         <Link
           href="/"
           onClick={onMobileClose}
-          className="flex items-center gap-3 min-w-0"
+          className="flex items-center gap-3 w-full min-w-0"
           title="LabWise LIS — El-Obour Hospital"
         >
           <div className="w-11 h-11 shrink-0 rounded-[16px] shadow-brand-blue relative overflow-hidden bg-[#2953E8]">
@@ -657,16 +645,18 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
               className="w-full h-full object-cover block"
             />
           </div>
-          {!collapsedMode && (
-            <div className="min-w-0">
-              <div className="font-vora-display text-[25px] leading-none text-[#3E486B] tracking-tight">
-                LabWise<span className="text-[#2953E8]">.</span>
-              </div>
-              <div className="text-[10px] font-medium text-[#9B9B9B] truncate mt-0.5">
-                El-Obour LIS
-              </div>
+          <div
+            className={`min-w-0 whitespace-nowrap transition-opacity duration-200 ${
+              collapsedMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          >
+            <div className="font-vora-display text-[25px] leading-none text-[#3E486B] tracking-tight">
+              LabWise<span className="text-[#2953E8]">.</span>
             </div>
-          )}
+            <div className="text-[11px] font-medium text-[#666666] truncate mt-0.5">
+              El-Obour LIS
+            </div>
+          </div>
         </Link>
       </div>
 
@@ -699,8 +689,8 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.14 }}
               onClick={() => setShowAlertsDropdown((prev) => !prev)}
-              className={`h-11 border text-xs font-semibold transition-all cursor-pointer select-none flex items-center overflow-hidden ${
-                collapsedMode ? 'w-11 mx-auto justify-center rounded-[14px]' : 'w-full rounded-[16px]'
+              className={`w-full h-11 border text-xs font-semibold transition-[background-color,border-color,color,box-shadow,transform,border-radius] cursor-pointer select-none flex items-center overflow-hidden ${
+                collapsedMode ? 'rounded-[14px]' : 'rounded-[16px]'
               } ${
                 criticalCount > 0
                   ? 'bg-[#FFEBEB] hover:bg-[#FFE0DE] text-[#FF4C41] border-transparent'
@@ -712,12 +702,12 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                   : 'التنبيهات (لا توجد نتائج حرجة)'
               }
             >
-              {/* Fixed 44x44 Icon Box - Dead center when collapsed */}
-              <div className={`${collapsedMode ? 'w-full h-full' : 'w-11 h-11'} flex items-center justify-center flex-shrink-0 relative`}>
+              {/* Fixed 44x44 Icon Box - Never shifts horizontally */}
+              <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 relative">
                 <Bell className="w-4 h-4" strokeWidth={2} />
                 {criticalCount > 0 && (
                   <span
-                    className={`absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF4C41] text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-xs ${
+                    className={`absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FF4C41] text-white text-[11px] font-black flex items-center justify-center border-2 border-white shadow-xs transition-opacity duration-200 ${
                       collapsedMode ? 'opacity-100' : 'opacity-90'
                     }`}
                   >
@@ -726,40 +716,35 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                 )}
               </div>
 
-              {!collapsedMode && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.18, ease: easeApple }}
-                  className="flex-1 flex items-center justify-between pr-3 overflow-hidden whitespace-nowrap"
-                >
-                  <span className="inline-flex items-center gap-1 truncate text-[11px]">
-                    {criticalCount > 0 ? (
-                      <>
-                        <Siren className="w-3.5 h-3.5 text-[#FF4C41] shrink-0" strokeWidth={2.2} />
-                        <span>{criticalCount} نتائج حرجة</span>
-                      </>
-                    ) : (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[#379941] shrink-0" strokeWidth={2.4} />
-                        <span>حالة المعمل مستقرة</span>
-                      </>
-                    )}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 opacity-70 ml-1 shrink-0" strokeWidth={2} />
-                </motion.div>
-              )}
+              <div
+                className={`flex-1 flex items-center justify-between pr-3 overflow-hidden whitespace-nowrap transition-opacity duration-200 ${
+                  collapsedMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1 truncate text-[11px]">
+                  {criticalCount > 0 ? (
+                    <>
+                      <Siren className="w-3.5 h-3.5 text-[#FF4C41] shrink-0" strokeWidth={2.2} />
+                      <span>{criticalCount} نتائج حرجة</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#379941] shrink-0" strokeWidth={2.4} />
+                      <span>حالة المعمل مستقرة</span>
+                    </>
+                  )}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70 ml-1 shrink-0" strokeWidth={2} />
+              </div>
             </motion.button>
 
-            {/* 2. Top Prominent Action: "+ طلب فحص جديد" (locked h-11 in both states to prevent vertical jump!) */}
+            {/* 2. Top Prominent Action: "+ طلب فحص جديد" (locked w-full h-11, fixed icon box!) */}
             <motion.div whileTap={{ scale: 0.985 }} transition={{ duration: 0.14 }}>
               <Link
                 href="/orders/new"
                 onClick={onMobileClose}
-                className={`h-11 brand-blue-pill text-white font-semibold flex items-center text-xs select-none overflow-hidden transition-colors ${
-                  collapsedMode
-                    ? 'w-11 mx-auto justify-center rounded-[14px]'
-                    : 'w-full rounded-[16px]'
+                className={`w-full h-11 brand-blue-pill text-white font-semibold flex items-center text-xs select-none overflow-hidden transition-[background-color,border-radius] ${
+                  collapsedMode ? 'rounded-[14px]' : 'rounded-[16px]'
                 }`}
                 title="طلب فحص جديد"
               >
@@ -768,23 +753,20 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                   <Plus className="w-5 h-5" strokeWidth={2.4} />
                 </div>
 
-                {!collapsedMode && (
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.18, ease: easeApple }}
-                    className="pr-3 whitespace-nowrap overflow-hidden truncate"
-                    dir="rtl"
-                  >
-                    طلب فحص جديد
-                  </motion.span>
-                )}
+                <span
+                  className={`pr-3 whitespace-nowrap overflow-hidden truncate transition-opacity duration-200 ${
+                    collapsedMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                  }`}
+                  dir="rtl"
+                >
+                  طلب فحص جديد
+                </span>
               </Link>
             </motion.div>
           </div>
 
           {/* Divider */}
-          <div className={`my-2.5 border-t border-[#F0F0F0] flex-shrink-0 ${collapsedMode ? 'w-8 mx-auto' : 'w-full'}`} />
+          <div className="w-full my-2.5 border-t border-[#F0F0F0] flex-shrink-0" />
 
           {/* Middle Scrollable Section: The Core Navigation Links + "More" Accordion */}
           <div className="flex-1 w-full overflow-y-auto overflow-x-hidden space-y-1.5 no-scrollbar pb-2">
@@ -802,37 +784,38 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                     <Link
                       href={item.href}
                       onClick={onMobileClose}
-                      className={`relative h-11 flex items-center rounded-[14px] border text-[13px] transition-colors select-none overflow-hidden ${
-                        collapsedMode ? 'w-11 mx-auto justify-center' : 'w-full'
-                      } ${
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`relative w-full h-11 flex items-center rounded-[14px] border text-[13px] transition-colors select-none overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 ${
                         isActive
                           ? 'bg-[#2953E8]/20 border-[#2953E8]/25 text-[#2953E8] font-bold'
-                          : 'border-transparent text-[#858585] font-medium hover:text-[#2953E8] hover:bg-[#F5F7FB]'
+                          : 'border-transparent text-[#595959] font-medium hover:text-[#2953E8] hover:bg-[#F5F7FB]'
                       }`}
                       title={item.labelAr}
                     >
                       <div
-                        className={`relative z-10 ${collapsedMode ? 'w-full h-full' : 'w-11 h-11'} flex items-center justify-center flex-shrink-0 ${
-                          isActive ? 'text-[#2953E8]' : 'text-[#858585]'
+                        className={`relative z-10 w-11 h-11 flex items-center justify-center flex-shrink-0 ${
+                          isActive ? 'text-[#2953E8]' : 'text-[#595959]'
                         }`}
                       >
                         {item.icon}
                       </div>
 
-                      {!collapsedMode && (
-                        <div className="relative z-10 flex-1 flex items-center justify-between pr-2 min-w-0 overflow-hidden whitespace-nowrap">
-                          <span className="truncate font-arabic" dir="rtl">{item.labelAr}</span>
-                          {item.badge && (
-                            <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ml-1.5 ${
-                                item.badgeColor || 'bg-[#F4F4F4] text-[#656565]'
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      <div
+                        className={`relative z-10 flex-1 flex items-center justify-between pr-2 min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-200 ${
+                          collapsedMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                        }`}
+                      >
+                        <span className="truncate font-arabic" dir="rtl">{item.labelAr}</span>
+                        {item.badge && (
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ml-1.5 ${
+                              item.badgeColor || 'bg-[#F4F4F4] text-[#656565]'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
                     </Link>
                   </motion.div>
                 );
@@ -856,31 +839,31 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                     setIsMoreExpanded((prev) => !prev);
                   }
                 }}
-                className={`relative h-11 flex items-center rounded-[14px] border text-[13px] transition-colors cursor-pointer select-none overflow-hidden ${
-                  collapsedMode ? 'w-11 mx-auto justify-center' : 'w-full'
-                } ${
+                className={`relative w-full h-11 flex items-center rounded-[14px] border text-[13px] transition-colors cursor-pointer select-none overflow-hidden ${
                   collapsedMode && isVisitingSecondary
                     ? 'bg-[#2953E8]/20 border-[#2953E8]/25 text-[#2953E8] font-bold'
                     : 'border-transparent text-[#656565] font-medium hover:text-[#2953E8] hover:bg-[#F5F7FB]'
                 }`}
                 title="المزيد من الأقسام"
               >
-                <div className={`relative z-10 ${collapsedMode ? 'w-full h-full' : 'w-11 h-11'} flex items-center justify-center flex-shrink-0 text-lg font-black text-[#2953E8]`}>
+                <div className="relative z-10 w-11 h-11 flex items-center justify-center flex-shrink-0 text-lg font-black text-[#2953E8]">
                   ⋯
                 </div>
 
-                {!collapsedMode && (
-                  <div className="relative z-10 flex-1 flex items-center justify-between pr-2 overflow-hidden whitespace-nowrap">
-                    <span className="font-arabic truncate" dir="rtl">المزيد من الأقسام</span>
-                    <motion.span
-                      animate={{ rotate: isMoreExpanded || isVisitingSecondary ? 180 : 0 }}
-                      transition={springSmooth}
-                      className="text-xs inline-block"
-                    >
-                      ▾
-                    </motion.span>
-                  </div>
-                )}
+                <div
+                  className={`relative z-10 flex-1 flex items-center justify-between pr-2 overflow-hidden whitespace-nowrap transition-opacity duration-200 ${
+                    collapsedMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                  }`}
+                >
+                  <span className="font-arabic truncate" dir="rtl">المزيد من الأقسام</span>
+                  <motion.span
+                    animate={{ rotate: isMoreExpanded || isVisitingSecondary ? 180 : 0 }}
+                    transition={springSmooth}
+                    className="text-xs inline-block"
+                  >
+                    ▾
+                  </motion.span>
+                </div>
               </motion.button>
 
               {/* Smooth Framer Motion Accordion for Secondary Links */}
@@ -908,16 +891,17 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                             <Link
                               href={item.href}
                               onClick={onMobileClose}
-                              className={`relative w-full h-10 flex items-center rounded-[12px] border text-[12.5px] transition-colors select-none overflow-hidden ${
+                              aria-current={isActive ? 'page' : undefined}
+                              className={`relative w-full h-10 flex items-center rounded-[12px] border text-[12.5px] transition-colors select-none overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 ${
                                 isActive
                                   ? 'bg-[#2953E8]/20 border-[#2953E8]/25 text-[#2953E8] font-bold'
-                                  : 'border-transparent text-[#858585] font-normal hover:text-[#2953E8] hover:bg-[#F5F7FB]'
+                                  : 'border-transparent text-[#595959] font-normal hover:text-[#2953E8] hover:bg-[#F5F7FB]'
                               }`}
                               title={item.labelAr}
                             >
                               <div
                                 className={`relative z-10 w-11 h-10 flex items-center justify-center flex-shrink-0 ${
-                                  isActive ? 'text-[#2953E8]' : 'text-[#858585]'
+                                  isActive ? 'text-[#2953E8]' : 'text-[#595959]'
                                 }`}
                               >
                                 {item.icon}
@@ -926,7 +910,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                                 <span className="truncate font-arabic" dir="rtl">{item.labelAr}</span>
                                 {item.badge && (
                                   <span
-                                    className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ml-1.5 ${
+                                    className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ml-1.5 ${
                                       item.badgeColor || 'bg-[#F4F4F4] text-[#656565]'
                                     }`}
                                   >
@@ -939,25 +923,20 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
                         );
                       })}
 
-                      {/* Connected Services Card inside More */}
+                      {/* Link to live Analyzer Hub (no hardcoded fake statuses) */}
                       <div className="pt-2 px-1">
-                        <div className="bg-[#F8F8F8] rounded-[18px] p-3 space-y-1.5 border border-[#F0F0F0]">
-                          <div className="text-[10px] font-semibold text-[#9B9B9B] uppercase tracking-wider px-1">
+                        <Link
+                          href="/analyzers"
+                          onClick={onMobileClose}
+                          className="block bg-[#F8F8F8] hover:bg-[#EEF2FF] rounded-[18px] p-3 border border-[#F0F0F0] hover:border-[#2953E8]/30 transition-colors"
+                        >
+                          <div className="text-[11px] font-semibold text-[#595959] uppercase tracking-wider">
                             Analyzers Interface
                           </div>
-                          {services.map((s) => (
-                            <div
-                              key={s.name}
-                              className="flex items-center justify-between p-1 rounded-xl hover:bg-white text-xs transition-colors"
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className={`w-2 h-2 rounded-full ${s.color}`} />
-                                <span className="font-medium text-[#404040] text-[11px]">{s.name}</span>
-                              </div>
-                              <span className="text-[10px] text-[#858585] font-medium">{s.status}</span>
-                            </div>
-                          ))}
-                        </div>
+                          <div className="text-[11px] font-medium text-[#2953E8] mt-1">
+                            View live device status →
+                          </div>
+                        </Link>
                       </div>
                     </div>
                   </motion.div>
@@ -966,12 +945,14 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
             </div>
           </div>
 
-          {!collapsedMode && (
-            <div className="pt-3 px-2 border-t border-[#F0F0F0] text-[11px] text-[#9B9B9B] leading-tight flex-shrink-0">
-              <div className="font-semibold text-[#656565]">LabWise LIS × Vora DS</div>
-              <div className="mt-0.5">El-Obour Hospital Laboratory</div>
-            </div>
-          )}
+          <div
+            className={`pt-3 px-2 border-t border-[#F0F0F0] text-[11px] text-[#595959] leading-tight flex-shrink-0 whitespace-nowrap overflow-hidden transition-opacity duration-200 ${
+              collapsedMode ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          >
+            <div className="font-semibold text-[#404040]">LabWise LIS</div>
+            <div className="mt-0.5">El-Obour Hospital Laboratory</div>
+          </div>
         </div>
   );
 
@@ -982,9 +963,8 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
         <motion.aside
           initial={false}
           animate={mounted ? { width: collapsedMode ? 76 : 275 } : undefined}
-          transition={springSmooth}
-          style={{ willChange: 'width' }}
-          className={`hidden lg:flex lg:sticky top-0 left-0 h-screen z-40 flex-col flex-shrink-0 no-print ${
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className={`hidden lg:flex lg:sticky top-0 left-0 h-screen z-40 flex-col flex-shrink-0 overflow-hidden will-change-[width] no-print ${
             !mounted ? (collapsedMode ? 'w-[76px]' : 'w-[275px]') : ''
           }`}
         >
@@ -1011,7 +991,7 @@ export default function Navigation({ isMobileOpen = false, onMobileClose }: Navi
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={springSmooth}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="fixed inset-y-0 left-0 w-[275px] max-w-[85vw] z-[60] flex flex-col p-3 no-print lg:hidden"
             >
               {sidebarShell}

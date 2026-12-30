@@ -391,38 +391,41 @@ export default function CombinedReportModal({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl border border-slate-300 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-white rounded-[24px] border border-[#F0F0F0] shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <FileSpreadsheet className="w-5 h-5 text-blue-400 shrink-0" />
+        {/* Header — Vora Light */}
+        <div className="px-5 py-4 bg-white border-b border-[#F0F0F0] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#EEF2FF] text-[#2953E8] flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5" />
+            </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm sm:text-base truncate">
+              <h3 className="font-bold text-sm sm:text-base text-[#0F0F0F] truncate">
                 إعداد التقرير المجمع (تحديد وترتيب التحاليل للطباعة)
               </h3>
-              <p className="text-[11px] text-slate-300 truncate">
-                {patientName} • كود الطلب: <span className="font-mono font-bold">{orderNumber}</span>
+              <p className="text-[11px] text-[#595959] truncate">
+                {patientName} • كود الطلب: <span className="font-mono font-bold text-[#2953E8]">{orderNumber}</span>
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white cursor-pointer"
+            aria-label="إغلاق"
+            className="p-2 rounded-full bg-[#F4F4F4] hover:bg-[#EAEAEA] text-[#404040] cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Presets Bar */}
-        <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-3 bg-[#F8F9FC] border-b border-[#F0F0F0] flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={handleSelectUnprintedOnly}
-              className="px-3 py-1.5 rounded-pill bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-3.5 py-1.5 rounded-full brand-blue-pill text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>النتائج المدخلة ولم تُطبع بعد</span>
@@ -430,7 +433,7 @@ export default function CombinedReportModal({
             <button
               type="button"
               onClick={handleSelectEnteredOnly}
-              className="px-3 py-1.5 rounded-pill bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] border border-[#EAEAEA] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Check className="w-3.5 h-3.5 text-emerald-600" />
               <span>المدخلة فقط</span>

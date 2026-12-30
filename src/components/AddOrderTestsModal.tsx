@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { MotionModal } from '@/components/ui/Motion';
+import { useFeedback } from '@/components/ui/Feedback';
+import { handleForceEnglishKeyDown, mapArKeysToEn } from '@/lib/keyboardLayout';
 import {
   buildClinicalCatalog,
   getDepartmentTheme,
@@ -41,6 +43,7 @@ export default function AddOrderTestsModal({
   onBeforeMutate,
   onOrderUpdated,
 }: AddOrderTestsModalProps) {
+  const { notify, confirm } = useFeedback();
   const [categories, setCategories] = useState<CategoryCatalogItem[]>([]);
   const [customPanels, setCustomPanels] = useState<CustomPanelItem[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -185,7 +188,12 @@ export default function AddOrderTestsModal({
 
   const handleRemoveExistingTest = async (orderTestId: string) => {
     if (!order) return;
-    const confirmed = window.confirm('هل أنت متأكد من حذف هذا التحليل من هذا الطلب؟');
+    const confirmed = await confirm({
+      title: 'حذف التحليل',
+      message: 'هل أنت متأكد من حذف هذا التحليل من هذا الطلب؟',
+      confirmLabel: 'حذف',
+      danger: true,
+    });
     if (!confirmed) return;
 
     setDeletingTestId(orderTestId);
@@ -201,11 +209,11 @@ export default function AddOrderTestsModal({
         onOrderUpdated(updated);
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`فشل حذف التحليل: ${err.error || 'Unknown error'}`);
+        notify(`فشل حذف التحليل: ${err.error || 'Unknown error'}`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('حدث خطأ أثناء حذف التحليل');
+      notify('حدث خطأ أثناء حذف التحليل', 'error');
     } finally {
       setDeletingTestId(null);
     }
@@ -235,11 +243,11 @@ export default function AddOrderTestsModal({
         onClose();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`فشل إضافة التحاليل: ${err.error || 'Unknown error'}`);
+        notify(`فشل إضافة التحاليل: ${err.error || 'Unknown error'}`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('حدث خطأ أثناء إضافة التحاليل');
+      notify('حدث خطأ أثناء إضافة التحاليل', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -257,7 +265,7 @@ export default function AddOrderTestsModal({
         type="button"
         disabled={inOrder}
         onClick={() => toggleSelectItem(test)}
-        className={`relative text-left p-3 min-h-[66px] rounded-xl border transition-all flex items-start justify-between gap-2 ${
+        className={`relative text-left p-3 min-h-[66px] rounded-xl border transition-[background-color,border-color,color,box-shadow,transform] flex items-start justify-between gap-2 ${
           inOrder
             ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-65 cursor-not-allowed'
             : isSelected
@@ -288,7 +296,7 @@ export default function AddOrderTestsModal({
           </div>
           {showArabicNames && test.nameAr && (
             <div
-              className={`text-[10px] font-arabic line-clamp-1 pr-5 ${
+              className={`text-[11px] font-arabic line-clamp-1 pr-5 ${
                 isSelected ? 'text-white/90' : 'text-slate-500'
               }`}
             >
@@ -297,7 +305,7 @@ export default function AddOrderTestsModal({
           )}
         </div>
         <span
-          className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-pill shrink-0 ${
+          className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-pill shrink-0 ${
             inOrder
               ? 'bg-emerald-100 text-emerald-700'
               : isSelected
@@ -412,8 +420,10 @@ export default function AddOrderTestsModal({
               ref={searchInputRef}
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(mapArKeysToEn(e.target.value))}
               onKeyDown={(e) => {
+                handleForceEnglishKeyDown(e, setSearchQuery);
+                if (e.defaultPrevented) return;
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   e.stopPropagation();
@@ -555,11 +565,11 @@ export default function AddOrderTestsModal({
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {selectedInGroup > 0 && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200">
                             {selectedInGroup} محدد
                           </span>
                         )}
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-pill bg-white text-slate-600 border border-slate-200">
+                        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-pill bg-white text-slate-600 border border-slate-200">
                           {deptTests.length}
                         </span>
                       </div>
@@ -590,7 +600,7 @@ export default function AddOrderTestsModal({
                     type="button"
                     disabled={allDone}
                     onClick={() => handleToggleCustomPanel(panel)}
-                    className={`text-left p-3 rounded-xl border transition-all flex flex-col justify-between gap-1.5 ${
+                    className={`text-left p-3 rounded-xl border transition-[background-color,border-color,color,box-shadow,transform] flex flex-col justify-between gap-1.5 ${
                       allDone
                         ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-65 cursor-not-allowed'
                         : allSel
@@ -604,12 +614,12 @@ export default function AddOrderTestsModal({
                       <span className="text-xs font-extrabold leading-snug">
                         {panel.nameAr || panel.name}
                       </span>
-                      <span className="text-[10px] font-mono font-bold shrink-0">
+                      <span className="text-[11px] font-mono font-bold shrink-0">
                         {allDone ? 'مضافة' : `${selectedCount}/${panelTests.length}`}
                       </span>
                     </div>
                     {panel.nameAr && panel.name && (
-                      <div className={`text-[10px] font-mono ${allSel ? 'text-white/80' : 'text-slate-500'}`}>
+                      <div className={`text-[11px] font-mono ${allSel ? 'text-white/80' : 'text-slate-500'}`}>
                         {panel.name}
                       </div>
                     )}

@@ -782,7 +782,7 @@ export default function BackupSettingsPanel({
                 key={opt.id}
                 type="button"
                 onClick={() => setMode(opt.id)}
-                className={`text-right p-4 rounded-[18px] border-2 transition-all cursor-pointer ${
+                className={`text-right p-4 rounded-[18px] border-2 transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer ${
                   active
                     ? 'border-[#2953E8] bg-[#EEF2FF]/75'
                     : 'border-[#EAEAEA] hover:border-[#2953E8]/35 bg-white'
@@ -1060,7 +1060,7 @@ export default function BackupSettingsPanel({
                     key={tab.id}
                     type="button"
                     onClick={() => setDriveTab(tab.id)}
-                    className={`text-right p-3.5 rounded-xl border-2 transition-all space-y-1 ${
+                    className={`text-right p-3.5 rounded-xl border-2 transition-[background-color,border-color,color,box-shadow,transform] space-y-1 ${
                       active
                         ? 'border-sky-600 bg-sky-50/70 shadow-sm'
                         : 'border-slate-200 hover:border-slate-300 bg-white'

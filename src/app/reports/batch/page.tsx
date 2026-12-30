@@ -38,7 +38,7 @@ export default async function BatchReportPage({
         </p>
         <Link
           href="/workstation"
-          className="inline-flex items-center justify-center min-h-[42px] px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm rounded-full shadow transition"
+          className="inline-flex items-center justify-center min-h-[42px] px-5 py-2.5 brand-blue-pill text-white font-bold text-xs sm:text-sm rounded-full transition"
         >
           ← الذهاب للورك ستيشن
         </Link>
@@ -89,16 +89,16 @@ export default async function BatchReportPage({
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-20 md:pb-16">
       {/* Top Action Bar (Hidden in Print) */}
-      <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:sticky md:top-4 z-40">
+      <div className="no-print bg-white p-4 sm:p-5 rounded-[20px] border border-[#F0F0F0] shadow-vora-card flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:sticky md:top-4 z-40">
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-slate-800 flex flex-wrap items-center gap-2">
-            <Printer className="w-4 h-4 text-blue-600 shrink-0" strokeWidth={2} />
+          <h2 className="text-base font-bold text-[#0F0F0F] flex flex-wrap items-center gap-2">
+            <Printer className="w-4 h-4 text-[#2953E8] shrink-0" strokeWidth={2} />
             <span>الطباعة الجماعية للتقارير (Batch Print)</span>
-            <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
+            <span className="bg-[#EEF2FF] text-[#2953E8] border border-[#2953E8]/20 text-xs px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
               {orders.length} تقارير طبية
             </span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#595959] mt-0.5">
             كل تقرير مريض يبدأ من صفحة A4 مستقلة، وإذا امتد لأكثر من صفحة تتكرر بيانات المريض تلقائياً أعلى كل صفحة.
           </p>
         </div>
@@ -106,7 +106,7 @@ export default async function BatchReportPage({
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
           <Link
             href="/workstation"
-            className="min-h-[42px] sm:min-h-[38px] px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs rounded-pill shadow-2xs transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="min-h-[42px] sm:min-h-[38px] px-4 py-2 bg-white hover:bg-[#EEF2FF] text-[#404040] hover:text-[#2953E8] border border-[#EAEAEA] font-bold text-xs rounded-full transition flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <span>←</span>
             <span>رجوع للورك ستيشن</span>
@@ -164,7 +164,7 @@ export default async function BatchReportPage({
               showCriticalInReport={showCriticalInReport}
               showQrCodeInReport={showQrCodeInReport}
               showArabicInReport={showArabicInReport}
-              wrapperClassName="print-report-item bg-white p-5 sm:p-8 md:p-12 rounded-2xl border border-slate-200 shadow-xl text-slate-900"
+              wrapperClassName="print-report-item bg-white p-5 sm:p-8 md:p-12 rounded-[20px] border border-[#F0F0F0] shadow-vora-card text-slate-900"
               skipEmptyTests={true}
               showOrderStatus={true}
               bannerStyle="accent-pill"

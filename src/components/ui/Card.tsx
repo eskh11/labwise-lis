@@ -25,7 +25,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         transition={{ duration: 0.16 }}
         onClick={onClick}
         className={cn(
-          "bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card p-5 sm:p-6 text-[#0F0F0F] transition-all duration-150",
+          "bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card p-5 sm:p-6 text-[#0F0F0F] transition-[background-color,border-color,color,box-shadow,transform] duration-150",
           isInteractive && "hover:border-[#2953E8]/35 hover:shadow-minimal-hover cursor-pointer",
           className
         )}

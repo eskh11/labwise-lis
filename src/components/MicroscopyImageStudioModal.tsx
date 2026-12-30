@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ImageAnnotation, MicroscopyPhotoSlot } from '@/components/ReportMicroscopyImageSection';
+import { useFeedback } from '@/components/ui/Feedback';
 
 interface MicroscopyImageStudioModalProps {
   orderId: string;
@@ -65,6 +66,7 @@ export default function MicroscopyImageStudioModal({
   initialReports,
   onSaved,
 }: MicroscopyImageStudioModalProps) {
+  const { notify } = useFeedback();
   const [categoryCode, setCategoryCode] = useState('CBC');
   const existingForCat = (cat: string) =>
     (initialReports || []).find((r) => r.categoryCode === cat) || null;
@@ -213,7 +215,7 @@ export default function MicroscopyImageStudioModal({
       onClose();
     } catch (err) {
       console.error(err);
-      alert('تعذر حفظ تقرير الصور المجهرية');
+      notify('تعذر حفظ تقرير الصور المجهرية', 'error');
     } finally {
       setSaving(false);
     }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireAdminSession, requireAuthenticatedSession } from '@/lib/auth';
+import { requireAdminSession, requireAuthenticatedSession, requireRoleSession } from '@/lib/auth';
 
 export async function GET(
   request: Request,
@@ -45,8 +45,9 @@ export async function GET(
     }
 
     return NextResponse.json(order);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('GET /api/orders/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to load order' }, { status: 500 });
   }
 }
 
@@ -67,6 +68,37 @@ export async function PATCH(
       notes,
       status,
     } = body;
+
+    const isClinicalRole =
+      auth.session.role === 'admin' ||
+      auth.session.role === 'doctor' ||
+      auth.session.role === 'technician';
+
+    const wantsClinicalStatus =
+      typeof status === 'string' && (status === 'verified' || status === 'completed');
+    const wantsDestructiveRemoval =
+      (Array.isArray(removeOrderTestIds) && removeOrderTestIds.length > 0) ||
+      Array.isArray(categoryIds);
+
+    if ((wantsClinicalStatus || wantsDestructiveRemoval) && !isClinicalRole) {
+      const roleCheck = await requireRoleSession(['doctor', 'technician']);
+      if (roleCheck.errorResponse) return roleCheck.errorResponse;
+    }
+
+    if (Array.isArray(addItems)) {
+      for (const it of addItems) {
+        if (it?.price !== undefined && it?.price !== null && it?.price !== '') {
+          const parsedPrice = Number(it.price);
+          if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+            return NextResponse.json(
+              { error: 'Invalid item price — price must be a non-negative number' },
+              { status: 400 }
+            );
+          }
+          it.price = parsedPrice;
+        }
+      }
+    }
 
     const existingOrder = await prisma.order.findUnique({
       where: { id: params.id },
@@ -334,8 +366,9 @@ export async function PATCH(
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('PATCH /api/orders/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
   }
 }
 
@@ -366,7 +399,8 @@ export async function DELETE(
       deletedId: params.id,
       orderNumber: existing.orderNumber,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('DELETE /api/orders/[id] error:', error);
+    return NextResponse.json({ error: 'Failed to delete order' }, { status: 500 });
   }
 }

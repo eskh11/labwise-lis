@@ -43,9 +43,9 @@ export async function GET() {
     });
 
     return NextResponse.json({ users: sanitized });
-  } catch (error: any) {
+  } catch (error) {
     console.error('GET /api/users error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'تعذر تحميل المستخدمين' }, { status: 500 });
   }
 }
 
@@ -68,9 +68,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!password || password.length < 6) {
+    if (!password || password.length < 8) {
       return NextResponse.json(
-        { error: 'كلمة المرور يجب أن لا تقل عن 6 أحرف' },
+        { error: 'كلمة المرور يجب أن لا تقل عن 8 أحرف' },
         { status: 400 }
       );
     }
@@ -121,8 +121,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       user: { ...created, usesDefaultPassword: false },
     }, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('POST /api/users error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'تعذر إنشاء المستخدم' }, { status: 500 });
   }
 }

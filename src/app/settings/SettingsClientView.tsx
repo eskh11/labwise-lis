@@ -28,6 +28,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { MotionModal, springSmooth } from '@/components/ui/Motion';
+import { useFeedback } from '@/components/ui/Feedback';
 import {
   AUTO_CALCULATED_GROUPS,
   DEFAULT_HIDDEN_AUTO_CALC_CODES,
@@ -53,6 +54,7 @@ export default function SettingsClientView({
   initialTab?: SettingsTabId;
   oauthNotice?: OAuthNotice | null;
 }) {
+  const { notify } = useFeedback();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [searchTest, setSearchTest] = useState('');
   const [selectedDeptFilter, setSelectedDeptFilter] = useState('all');
@@ -256,11 +258,11 @@ export default function SettingsClientView({
         });
         setTimeout(() => setStatusMsg(null), 4000);
       } else {
-        alert('فشل حفظ بيانات التحليل');
+        notify('فشل حفظ بيانات التحليل', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('خطأ أثناء حفظ التحليل');
+      notify('خطأ أثناء حفظ التحليل', 'error');
     } finally {
       setSavingTest(false);
     }
@@ -305,7 +307,7 @@ export default function SettingsClientView({
       setStatusMsg({ type: 'success', text: `تمت إضافة التحليل الجديد "${data.name}" بنجاح` });
       setTimeout(() => setStatusMsg(null), 4000);
     } catch (err: any) {
-      alert(err.message || 'تعذر إنشاء التحليل');
+      notify(err.message || 'تعذر إنشاء التحليل', 'error');
     } finally {
       setCreatingTest(false);
     }
@@ -336,10 +338,10 @@ export default function SettingsClientView({
           setCategoriesList(freshCats);
         }
       } else {
-        alert(result.error || 'فشل استيراد الملف');
+        notify(result.error || 'فشل استيراد الملف', 'error');
       }
     } catch (err: any) {
-      alert(`خطأ في قراءة ملف JSON: ${err.message}`);
+      notify(`خطأ في قراءة ملف JSON: ${err.message}`, 'error');
     } finally {
       setImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -688,7 +690,7 @@ export default function SettingsClientView({
               type="submit"
               whileTap={{ scale: 0.98 }}
               transition={{ duration: 0.14 }}
-              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 brand-blue-pill hover:brightness-105 text-white keep-white font-bold rounded-pill text-sm shadow-brand-blue transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 brand-blue-pill hover:brightness-105 text-white keep-white font-bold rounded-pill text-sm shadow-brand-blue transition-[background-color,border-color,color,box-shadow,transform] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>حفظ التعديلات</span>
@@ -883,7 +885,7 @@ export default function SettingsClientView({
                               whileTap={{ scale: 0.98 }}
                               transition={{ duration: 0.14 }}
                               onClick={() => openEditTestModal(t)}
-                              className="h-8 px-3.5 bg-blue-50/90 hover:bg-[#0071E3] hover:text-white text-blue-700 border border-blue-200/90 hover:border-[#0071E3] rounded-pill text-xs font-bold transition-all shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                              className="h-8 px-3.5 bg-blue-50/90 hover:bg-[#0071E3] hover:text-white text-blue-700 border border-blue-200/90 hover:border-[#0071E3] rounded-pill text-xs font-bold transition-[background-color,border-color,color,box-shadow,transform] shadow-2xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                               <span>تعديل النورمال</span>
@@ -932,7 +934,7 @@ export default function SettingsClientView({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0071E3] relative"></div>
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-[background-color,border-color,color,box-shadow,transform] peer-checked:bg-[#0071E3] relative"></div>
               </label>
             </div>
 
@@ -956,7 +958,7 @@ export default function SettingsClientView({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0071E3] relative"></div>
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-[background-color,border-color,color,box-shadow,transform] peer-checked:bg-[#0071E3] relative"></div>
               </label>
             </div>
 
@@ -980,7 +982,7 @@ export default function SettingsClientView({
                   }
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#0071E3] relative"></div>
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-[background-color,border-color,color,box-shadow,transform] peer-checked:bg-[#0071E3] relative"></div>
               </label>
             </div>
 
@@ -1230,7 +1232,7 @@ export default function SettingsClientView({
               type="submit"
               whileTap={{ scale: 0.98 }}
               transition={{ duration: 0.14 }}
-              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 brand-blue-pill hover:brightness-105 text-white keep-white font-bold rounded-pill text-sm shadow-brand-blue transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 brand-blue-pill hover:brightness-105 text-white keep-white font-bold rounded-pill text-sm shadow-brand-blue transition-[background-color,border-color,color,box-shadow,transform] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <Save className="w-4 h-4 shrink-0" strokeWidth={2} />
               <span>حفظ إعدادات التقارير والطباعة</span>
@@ -1278,7 +1280,7 @@ export default function SettingsClientView({
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.14 }}
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 brand-blue-pill hover:brightness-105 text-white keep-white text-xs font-bold rounded-pill shadow-brand-blue transition-all whitespace-nowrap cursor-pointer"
+                  className="min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 brand-blue-pill hover:brightness-105 text-white keep-white text-xs font-bold rounded-pill shadow-brand-blue transition-[background-color,border-color,color,box-shadow,transform] whitespace-nowrap cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                   <span>استيراد ملف (JSON)</span>
@@ -1300,7 +1302,7 @@ export default function SettingsClientView({
               <button
                 type="button"
                 onClick={() => setActiveTab('backup')}
-                className="mt-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full brand-blue-pill hover:brightness-105 text-white keep-white text-xs font-semibold shadow-brand-blue transition-all whitespace-nowrap cursor-pointer"
+                className="mt-1 min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full brand-blue-pill hover:brightness-105 text-white keep-white text-xs font-semibold shadow-brand-blue transition-[background-color,border-color,color,box-shadow,transform] whitespace-nowrap cursor-pointer"
               >
                 <span>إدارة النسخ الاحتياطي و Google Drive</span>
                 <span>←</span>
@@ -1620,7 +1622,7 @@ export default function SettingsClientView({
                   disabled={savingTest}
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.14 }}
-                  className="min-h-[44px] sm:min-h-[36px] px-5 py-1.5 brand-blue-pill hover:brightness-105 text-white keep-white rounded-pill text-xs font-bold shadow-brand-blue transition-all whitespace-nowrap cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-5 py-1.5 brand-blue-pill hover:brightness-105 text-white keep-white rounded-pill text-xs font-bold shadow-brand-blue transition-[background-color,border-color,color,box-shadow,transform] whitespace-nowrap cursor-pointer"
                 >
                   {savingTest ? 'جاري الحفظ...' : 'حفظ التعديلات'}
                 </motion.button>

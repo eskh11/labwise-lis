@@ -28,6 +28,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { springSmooth } from '@/components/ui/Motion';
+import { useFeedback } from '@/components/ui/Feedback';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
@@ -141,6 +142,7 @@ function getOrderTestBadges(orderTests: any[], showArabic: boolean = true): stri
 
 export default function WorkstationQueuePage() {
   const router = useRouter();
+  const { notify } = useFeedback();
   const { hasRole } = useAuth();
   const isAdmin = hasRole(['admin']);
   const WORKSTATION_DATE_KEY = 'labwise_workstation_date';
@@ -479,12 +481,12 @@ export default function WorkstationQueuePage() {
         setShowDeveloperDeleteModal(false);
         setDeveloperPin('');
       } else {
-        alert(`تعذر حذف ${failedIds.length} حالة: ${lastError}`);
+        notify(`تعذر حذف ${failedIds.length} حالة: ${lastError}`, 'error');
       }
       loadOrders(selectedDate, showAllDates);
     } catch (err) {
       console.error(err);
-      alert('حدث خطأ أثناء حذف الحالات المحددة');
+      notify('حدث خطأ أثناء حذف الحالات المحددة', 'error');
     } finally {
       setDeletingOrders(false);
     }
@@ -650,7 +652,7 @@ export default function WorkstationQueuePage() {
         <div className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto shrink-0">
           <Link
             href="/orders/new"
-            className="w-full md:w-auto min-h-[44px] sm:min-h-[40px] px-5 py-2.5 brand-blue-pill text-white font-bold rounded-pill text-sm shadow-brand-blue hover:brightness-105 transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+            className="w-full md:w-auto min-h-[44px] sm:min-h-[40px] px-5 py-2.5 brand-blue-pill text-white font-bold rounded-pill text-sm shadow-brand-blue hover:brightness-105 transition-[background-color,border-color,color,box-shadow,transform] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <span className="text-lg leading-none font-bold">+</span>
             <span>طلب فحص جديد (New Order)</span>
@@ -776,7 +778,7 @@ export default function WorkstationQueuePage() {
               placeholder="بحث برقم الطلب اليومي (#1)، كود الطلب (OBR-...)، اسم المريض، كود المريض، أو القسم..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full min-h-[44px] sm:min-h-[40px] pl-4 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-pill focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all shadow-xs"
+              className="w-full min-h-[44px] sm:min-h-[40px] pl-4 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-pill focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-[background-color,border-color,color,box-shadow,transform] shadow-xs"
             />
             <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
           </div>
@@ -919,9 +921,9 @@ export default function WorkstationQueuePage() {
                         key={ord.id}
                         type="button"
                         onClick={() => void selectOrderForSplit(ord.id)}
-                        className={`w-full text-right px-3.5 py-3 transition-all duration-150 flex items-center justify-between gap-2 cursor-pointer ${
+                        className={`w-full text-right px-3.5 py-3 transition-[background-color,border-color,color,box-shadow,transform] duration-150 flex items-center justify-between gap-2 cursor-pointer ${
                           isActive
-                            ? 'bg-[#EEF2FF] text-[#0F0F0F] border-r-4 border-r-[#2953E8]'
+                            ? 'bg-[#EEF2FF] text-[#0F0F0F] shadow-[inset_-4px_0_0_#2953E8]'
                             : 'bg-white hover:bg-[#F8F9FC] text-[#0F0F0F]'
                         }`}
                       >
@@ -1245,7 +1247,7 @@ export default function WorkstationQueuePage() {
                       <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
                           style={{ width: `${percent}%` }}
-                          className={`h-full transition-all ${
+                          className={`h-full transition-[background-color,border-color,color,box-shadow,transform] ${
                             percent === 100 ? 'bg-emerald-500' : 'brand-blue-pill'
                           }`}
                         />
@@ -1343,7 +1345,7 @@ export default function WorkstationQueuePage() {
                       key={ord.id}
                       className={`transition-colors group ${
                         isSelected
-                          ? 'bg-accent-blue/10 border-r-4 border-r-accent-blue'
+                          ? 'bg-accent-blue/10 shadow-[inset_-4px_0_0_#2953E8]'
                           : hasCritical
                           ? 'bg-accent-rose/10 hover:bg-accent-rose/15'
                           : 'hover:bg-white/[0.03]'

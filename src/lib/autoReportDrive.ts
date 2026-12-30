@@ -90,20 +90,19 @@ export async function renderOrderReportPdfBuffer(
   const reportUrl = `http://127.0.0.1:${port}/reports/${encodeURIComponent(orderId)}?__pdf_token=${encodeURIComponent(pdfToken)}`;
 
   try {
-    await execFileAsync(
-      browserBin,
-      [
-        '--headless=new',
-        '--disable-gpu',
-        '--no-sandbox',
-        `--user-data-dir=${userDataDir}`,
-        '--virtual-time-budget=6000',
-        '--no-pdf-header-footer',
-        `--print-to-pdf=${outPdfPath}`,
-        reportUrl,
-      ],
-      { timeout: 30000 }
-    );
+    const browserArgs = [
+      '--headless=new',
+      '--disable-gpu',
+      ...(process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0
+        ? ['--no-sandbox']
+        : []),
+      `--user-data-dir=${userDataDir}`,
+      '--virtual-time-budget=6000',
+      '--no-pdf-header-footer',
+      `--print-to-pdf=${outPdfPath}`,
+      reportUrl,
+    ];
+    await execFileAsync(browserBin, browserArgs, { timeout: 30000 });
 
     if (!fs.existsSync(outPdfPath)) {
       throw new Error('تعذر توليد ملف PDF من صفحة التقرير');

@@ -40,17 +40,19 @@ export const staggerContainerVariants: Variants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.025,
+      staggerChildren: 0.03,
+      duration: 0.18,
+      ease: easeApple,
     },
   },
 };
 
 export const staggerItemVariants: Variants = {
-  hidden: { opacity: 0, y: 4 },
+  hidden: { opacity: 0, y: 6 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.18, ease: easeApple },
+    transition: { duration: 0.22, ease: easeApple },
   },
 };
 
@@ -62,10 +64,10 @@ export function FadeIn({
 }: HTMLMotionProps<"div"> & { delay?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 4 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -3 }}
-      transition={{ duration: 0.18, delay, ease: easeApple }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.24, delay, ease: easeApple }}
       className={className}
       {...props}
     >
@@ -116,14 +118,20 @@ export function MotionModal({
   children,
   className = "max-w-lg w-full",
   zIndexClass = "z-50",
+  ariaLabel,
+  ariaLabelledBy,
 }: {
   isOpen: boolean;
   onClose: () => void;
   children: React.ReactNode;
   className?: string;
   zIndexClass?: string;
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
 }) {
   const [mounted, setMounted] = useState(false);
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const previousFocusRef = React.useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -131,15 +139,54 @@ export function MotionModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const getFocusable = () => {
+      if (!dialogRef.current) return [];
+      return Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+    };
+
+    const focusTimer = window.setTimeout(() => {
+      const items = getFocusable();
+      if (items.length > 0 && !dialogRef.current?.contains(document.activeElement)) {
+        items[0].focus();
+      } else {
+        dialogRef.current?.focus();
+      }
+    }, 0);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab") {
+        const items = getFocusable();
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus?.();
     };
   }, [isOpen, onClose]);
 
@@ -151,20 +198,24 @@ export function MotionModal({
         <motion.div
           role="dialog"
           aria-modal="true"
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.16 }}
           onClick={onClose}
           className={`fixed inset-0 print:hidden bg-slate-900/40 backdrop-blur-md ${zIndexClass} flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto`}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 14 }}
+            ref={dialogRef}
+            tabIndex={-1}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 14 }}
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={springSmooth}
             onClick={(e) => e.stopPropagation()}
-            className={`my-auto max-h-[90dvh] ${className} overflow-y-auto`}
+            className={`my-auto max-h-[90dvh] ${className} overflow-y-auto focus:outline-none`}
           >
             {children}
           </motion.div>

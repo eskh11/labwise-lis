@@ -1,5 +1,5 @@
 export const SESSION_COOKIE_NAME = 'labwise_session';
-export const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours (shift-friendly expiry)
 const INTERNAL_PDF_TOKEN_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
 export type UserRole = 'admin' | 'doctor' | 'technician' | 'receptionist';

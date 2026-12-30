@@ -6,3 +6,4 @@ export * from "./Input";
 export * from "./Drawer";
 export * from "./Motion";
 export * from "./Skeleton";
+export * from "./Feedback";

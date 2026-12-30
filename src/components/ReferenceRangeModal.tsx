@@ -264,7 +264,7 @@ export default function ReferenceRangeModal({
                     <span className="font-semibold text-[#0F0F0F]" dir="ltr">{test.name}</span>
                     {test.nameAr && <span>• {test.nameAr}</span>}
                     {patientGender && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#F8F8F8] border border-[#EAEAEA] text-[10px] font-semibold text-[#404040]" dir="ltr">
+                      <span className="px-2 py-0.5 rounded-full bg-[#F8F8F8] border border-[#EAEAEA] text-[11px] font-semibold text-[#404040]" dir="ltr">
                         Patient: {patientGender}
                         {patientAgeBadge ? ` · ${patientAgeBadge}` : ''}
                       </span>
@@ -385,7 +385,7 @@ export default function ReferenceRangeModal({
                             </span>
                             <span className="text-xs font-bold text-[#0F0F0F]">قاعدة مرجعية</span>
                             {isMatched && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E2FFE7] text-[#379941] text-[10px] font-bold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E2FFE7] text-[#379941] text-[11px] font-bold">
                                 <CheckCircle2 className="w-3 h-3" />
                                 <span>مطابق للمريض الحالي</span>
                               </span>
@@ -406,7 +406,7 @@ export default function ReferenceRangeModal({
                                     );
                                     if (gen) updateRule(idx, { displayText: gen });
                                   }}
-                                  className="h-7 px-2.5 rounded-full bg-[#F4F6FC] hover:bg-[#EEF2FF] text-[#2953E8] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  className="h-7 px-2.5 rounded-full bg-[#F4F6FC] hover:bg-[#EEF2FF] text-[#2953E8] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
                                   title="توليد نص العرض تلقائياً من الحد الأدنى والأعلى والوحدة"
                                 >
                                   <Sparkles className="w-3 h-3" />
@@ -428,7 +428,7 @@ export default function ReferenceRangeModal({
                         {/* Row 1: Sex + Age Range + Age Unit */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" dir="ltr">
                           <div>
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Sex / Gender</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Sex / Gender</label>
                             <select
                               disabled={!isAdmin}
                               value={rule.gender}
@@ -446,7 +446,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Age From</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Age From</label>
                             <input
                               type="number"
                               step="any"
@@ -458,7 +458,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Age To</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Age To</label>
                             <input
                               type="number"
                               step="any"
@@ -470,7 +470,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Age Unit</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Age Unit</label>
                             <select
                               disabled={!isAdmin}
                               value={rule.ageUnit}
@@ -491,7 +491,7 @@ export default function ReferenceRangeModal({
                         {/* Row 2: Low / High / Critical Low / Critical High / Normal Text */}
                         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5" dir="ltr">
                           <div>
-                            <label className="block text-[10px] font-bold text-[#2953E8] mb-1">Low Limit</label>
+                            <label className="block text-[11px] font-bold text-[#2953E8] mb-1">Low Limit</label>
                             <input
                               type="number"
                               step="any"
@@ -504,7 +504,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold text-[#FF4C41] mb-1">High Limit</label>
+                            <label className="block text-[11px] font-bold text-[#FF4C41] mb-1">High Limit</label>
                             <input
                               type="number"
                               step="any"
@@ -517,7 +517,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Critical Low</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Critical Low</label>
                             <input
                               type="number"
                               step="any"
@@ -530,7 +530,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Critical High</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Critical High</label>
                             <input
                               type="number"
                               step="any"
@@ -543,7 +543,7 @@ export default function ReferenceRangeModal({
                           </div>
 
                           <div className="col-span-2 sm:col-span-1">
-                            <label className="block text-[10px] font-bold text-[#858585] mb-1">Normal Text</label>
+                            <label className="block text-[11px] font-bold text-[#858585] mb-1">Normal Text</label>
                             <input
                               type="text"
                               disabled={!isAdmin}
@@ -557,7 +557,7 @@ export default function ReferenceRangeModal({
 
                         {/* Row 3: Multi-line Display Reference Text (RealLab normalrang) */}
                         <div dir="ltr">
-                          <label className="block text-[10px] font-bold text-[#858585] mb-1">
+                          <label className="block text-[11px] font-bold text-[#858585] mb-1">
                             Display Reference Text (Shown in Workstation &amp; Printed Report)
                           </label>
                           <textarea

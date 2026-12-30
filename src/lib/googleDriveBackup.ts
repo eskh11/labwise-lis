@@ -644,6 +644,49 @@ export async function uploadPatientReportPdfToGoogleDrive({
   };
 }
 
+export async function revokePatientReportDriveShare(orderId: string): Promise<{
+  ok: boolean;
+  revokedOnDrive: boolean;
+  warning?: string;
+}> {
+  if (!orderId) {
+    throw new Error('orderId is required');
+  }
+  const key = `${REPORT_DRIVE_SHARE_PREFIX}${orderId}`;
+  const row = await prisma.labSetting.findUnique({ where: { key } });
+  let revokedOnDrive = false;
+  let warning: string | undefined;
+
+  if (row?.value) {
+    try {
+      const parsed = JSON.parse(row.value) as { fileId?: string };
+      const map = await getBackupSettingsMap();
+      const method = getGoogleDriveConnectionMethod(map);
+      if (parsed?.fileId && method === 'oauth') {
+        const accessToken = await getValidGoogleAccessToken();
+        const delRes = await fetch(
+          `${GOOGLE_DRIVE_FILES_ENDPOINT}/${encodeURIComponent(parsed.fileId)}/permissions/anyoneWithLink`,
+          {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        );
+        revokedOnDrive = delRes.ok || delRes.status === 404;
+        if (!revokedOnDrive) {
+          warning = 'تم مسح الرابط من النظام لكن تعذر إلغاء المشاركة تلقائياً من Google Drive.';
+        }
+      } else if (method === 'apps_script') {
+        warning = 'تم مسح الرابط المحفوظ محلياً؛ يرجى مراجعة صلاحيات الملف من Google Drive مباشرة عند استخدام Apps Script.';
+      }
+    } catch {
+      warning = 'تم مسح الرابط المحفوظ محلياً لكن تعذر الاتصال بـ Google Drive لإلغاء الصلاحية.';
+    }
+  }
+
+  await prisma.labSetting.deleteMany({ where: { key } });
+  return { ok: true, revokedOnDrive, ...(warning ? { warning } : {}) };
+}
+
 export async function disconnectGoogleAccount(): Promise<void> {
   const map = await getBackupSettingsMap();
   const tokenToRevoke =

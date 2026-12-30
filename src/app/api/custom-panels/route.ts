@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireAuthenticatedSession } from '@/lib/auth';
+import { requireAuthenticatedSession, requireRoleSession } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,13 +16,14 @@ export async function GET() {
     });
 
     return NextResponse.json(panels);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('GET /api/custom-panels error:', error);
+    return NextResponse.json({ error: 'Failed to load custom panels' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAuthenticatedSession();
+  const auth = await requireRoleSession(['doctor', 'technician']);
   if (auth.errorResponse) return auth.errorResponse;
   try {
     const data = await request.json();
@@ -58,7 +59,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(panel);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('POST /api/custom-panels error:', error);
+    return NextResponse.json({ error: 'Failed to create custom panel' }, { status: 500 });
   }
 }

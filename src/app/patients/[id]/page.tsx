@@ -59,7 +59,7 @@ export default async function PatientDetailPage({
         <p className="text-sm text-slate-500">لم يتم العثور على ملف المريض المطلوب</p>
         <Link
           href="/patients"
-          className="inline-block px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-semibold"
+          className="inline-block px-5 py-2.5 brand-blue-pill text-white rounded-full text-sm font-semibold"
         >
           ← Return to Patients List
         </Link>

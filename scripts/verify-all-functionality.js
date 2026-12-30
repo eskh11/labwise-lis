@@ -1,20 +1,25 @@
 const http = require('http');
 
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = process.env.LABWISE_TEST_BASE_URL || 'http://127.0.0.1:3000';
+const ADMIN_USER = process.env.LABWISE_TEST_ADMIN_USER || 'admin';
+const ADMIN_PASSWORD = process.env.LABWISE_TEST_ADMIN_PASSWORD || '';
+let defaultSessionCookie = '';
 
 // Helper to make HTTP requests
 function request(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
     const url = new URL(path, BASE_URL);
+    const mergedHeaders = {
+      'Content-Type': 'application/json',
+      ...(defaultSessionCookie ? { Cookie: defaultSessionCookie } : {}),
+      ...headers,
+    };
     const options = {
       method,
       hostname: url.hostname,
       port: url.port,
       path: url.pathname + url.search,
-      headers: {
-        'Content-Type': 'application/json',
-        ...headers,
-      },
+      headers: mergedHeaders,
     };
 
     const req = http.request(options, (res) => {
@@ -77,40 +82,40 @@ async function runAllTests() {
   let testItemId = '';
   let sampleTestDefId = '';
 
+  if (!ADMIN_PASSWORD) {
+    console.error('Set LABWISE_TEST_ADMIN_PASSWORD (and optionally LABWISE_TEST_ADMIN_USER / LABWISE_TEST_BASE_URL) before running smoke tests.');
+    process.exit(1);
+  }
+
   // ----------------------------------------------------
   // TEST MODULE 1: AUTHENTICATION & SESSIONS
   // ----------------------------------------------------
   console.log('--- MODULE 1: Authentication & RBAC ---');
   try {
     // 1.1 Bad password rejection
-    const badLogin = await request('POST', '/api/auth/login', { username: 'admin', password: 'wrongpassword' });
+    const badLogin = await request('POST', '/api/auth/login', { username: ADMIN_USER, password: 'wrongpassword' });
     assert(badLogin.status === 401, 'Rejects invalid credentials with 401');
 
-    // 1.2 Valid Admin login
-    const adminLogin = await request('POST', '/api/auth/login', { username: 'admin', password: 'admin123' });
+    // 1.2 Unauthenticated access blocked
+    const unauthPatients = await request('GET', '/api/patients');
+    assert(unauthPatients.status === 401, 'Rejects unauthenticated /api/patients with 401');
+
+    // 1.3 Valid Admin login
+    const adminLogin = await request('POST', '/api/auth/login', { username: ADMIN_USER, password: ADMIN_PASSWORD });
     assert(adminLogin.status === 200 && adminLogin.data.success === true, 'Admin login succeeds with 200');
     assert(adminLogin.data.user.role === 'admin', 'Admin user session has admin role');
 
-    // Extract cookie
+    // Extract cookie and attach to subsequent requests
     const setCookie = adminLogin.headers['set-cookie'];
     if (setCookie && setCookie.length > 0) {
       sessionCookie = setCookie[0].split(';')[0];
+      defaultSessionCookie = sessionCookie;
     }
     assert(sessionCookie.includes('labwise_session'), 'Sets HTTP-only labwise_session cookie');
 
-    // 1.3 Check session via /api/auth/me
+    // 1.4 Check session via /api/auth/me
     const meRes = await request('GET', '/api/auth/me', null, { Cookie: sessionCookie });
-    assert(meRes.status === 200 && meRes.data.user.username === 'admin', '/api/auth/me validates session cookie');
-
-    // 1.4 Test other roles login
-    const docLogin = await request('POST', '/api/auth/login', { username: 'doctor', password: 'doctor123' });
-    assert(docLogin.status === 200 && docLogin.data.user.role === 'doctor', 'Doctor login succeeds with doctor role');
-
-    const techLogin = await request('POST', '/api/auth/login', { username: 'tech', password: 'tech123' });
-    assert(techLogin.status === 200 && techLogin.data.user.role === 'technician', 'Technician login succeeds with technician role');
-
-    const recLogin = await request('POST', '/api/auth/login', { username: 'reception', password: 'rec123' });
-    assert(recLogin.status === 200 && recLogin.data.user.role === 'receptionist', 'Receptionist login succeeds with receptionist role');
+    assert(meRes.status === 200 && meRes.data.user.username === ADMIN_USER, '/api/auth/me validates session cookie');
   } catch (err) {
     console.error('Error in Module 1:', err);
   }

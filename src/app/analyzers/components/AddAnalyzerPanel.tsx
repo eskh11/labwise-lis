@@ -21,6 +21,7 @@ import {
   type AnalyzerProfileTemplate,
 } from '@/lib/analyzerCatalog';
 import type { AnalyzerDeviceDto, AnalyzerRuntimeDto } from '../analyzerTypes';
+import { useFeedback } from '@/components/ui/Feedback';
 
 interface AddAnalyzerPanelProps {
   devices: AnalyzerDeviceDto[];
@@ -64,6 +65,7 @@ export default function AddAnalyzerPanel({
   onRefresh,
   onNotify,
 }: AddAnalyzerPanelProps) {
+  const { confirm } = useFeedback();
   const activeDevice = useMemo(
     () => devices.find((d) => d.id === selectedId) || devices[0] || null,
     [devices, selectedId]
@@ -199,7 +201,7 @@ export default function AddAnalyzerPanel({
   };
 
   const deleteDevice = async (dev: AnalyzerDeviceDto) => {
-    if (!window.confirm(`Remove "${dev.name}" from LabWise configured analyzers?`)) return;
+    if (!(await confirm({ title: 'Remove Analyzer', message: `Remove "${dev.name}" from LabWise configured analyzers?`, confirmLabel: 'Remove', danger: true }))) return;
     setSavingId(dev.id);
     try {
       const res = await fetch(`/api/analyzers?id=${encodeURIComponent(dev.id)}`, {
@@ -458,7 +460,7 @@ export default function AddAnalyzerPanel({
                     setDraftOverride(null);
                     onSelectDevice(dev.id);
                   }}
-                  className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                  className={`cursor-pointer rounded-xl border p-3 transition-[background-color,border-color,color,box-shadow,transform] ${
                     isSelected
                       ? 'bg-sky-50/70 border-sky-400 shadow-sm'
                       : 'bg-white border-slate-200 hover:border-slate-300'
@@ -497,7 +499,7 @@ export default function AddAnalyzerPanel({
                       <Power className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-1.5 truncate">
+                  <div className="text-[11px] text-slate-500 mt-1.5 truncate">
                     {rt?.detail || dev.lastStatus || 'Standby'}
                   </div>
                 </div>
@@ -514,11 +516,11 @@ export default function AddAnalyzerPanel({
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="text-base font-bold text-slate-800">{draft.name}</h4>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 uppercase">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 uppercase">
                       {activeDevice.code}
                     </span>
                     {matchedProfile && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">
                         Catalog Profile: {matchedProfile.id}
                       </span>
                     )}
@@ -593,7 +595,7 @@ export default function AddAnalyzerPanel({
                       key={t.id}
                       type="button"
                       onClick={() => updateDraft({ transport: t.id })}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                      className={`p-2.5 rounded-xl border text-left transition-[background-color,border-color,color,box-shadow,transform] ${
                         active
                           ? 'bg-sky-700 border-sky-700 text-white shadow-sm'
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
@@ -603,7 +605,7 @@ export default function AddAnalyzerPanel({
                         <Icon className="w-3.5 h-3.5" />
                         <span>{t.label}</span>
                       </div>
-                      <div className={`text-[10px] mt-0.5 ${active ? 'text-sky-100' : 'text-slate-500'}`}>
+                      <div className={`text-[11px] mt-0.5 ${active ? 'text-sky-100' : 'text-slate-500'}`}>
                         {t.sub}
                       </div>
                     </button>
@@ -892,14 +894,14 @@ export default function AddAnalyzerPanel({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
                       {profile.vendor} · {profile.department}
                     </div>
                     <div className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
                       {profile.displayName}
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 shrink-0">
+                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 shrink-0">
                     {profile.protocol.toUpperCase()}
                   </span>
                 </div>
@@ -907,14 +909,14 @@ export default function AddAnalyzerPanel({
                   Models: {profile.models.join(', ')}
                 </div>
                 {profile.setupSteps?.[0] && (
-                  <div className="text-[10px] text-blue-800 bg-blue-50/80 border border-blue-100 rounded px-2 py-1 mt-1.5 line-clamp-2">
+                  <div className="text-[11px] text-blue-800 bg-blue-50/80 border border-blue-100 rounded px-2 py-1 mt-1.5 line-clamp-2">
                     Setup: {profile.setupSteps[0].en}
                   </div>
                 )}
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[11px] font-mono text-slate-500">
                   {profile.recommendedTransport === 'serial'
                     ? `COM ${profile.serial?.baud}`
                     : profile.recommendedTransport === 'folder'

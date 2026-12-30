@@ -20,11 +20,13 @@ import {
   Zap,
 } from 'lucide-react';
 import { springSmooth } from '@/components/ui/Motion';
+import { useFeedback } from '@/components/ui/Feedback';
 import { RowsListSkeleton } from '@/components/ui/Skeleton';
 import MobileCameraTrigger from '@/components/MobileCameraTrigger';
 import type { ScanLookupResponse } from '@/components/MobileCameraScannerModal';
 import FollowUpCardModal from '@/components/FollowUpCardModal';
 import { computeNormalizedAgeFields, getPatientAgeDisplayAr, normalizeAgeUnit } from '@/lib/ageHelper';
+import { handleForceArabicKeyDown, mapEnKeysToAr } from '@/lib/keyboardLayout';
 
 interface Patient {
   id: string;
@@ -55,6 +57,7 @@ interface HospitalDepartment {
 }
 
 export default function PatientsPage() {
+  const { notify } = useFeedback();
   const [mounted, setMounted] = useState(false);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [departments, setDepartments] = useState<HospitalDepartment[]>([]);
@@ -179,7 +182,8 @@ export default function PatientsPage() {
   };
 
   // Live Auto Transliteration from Arabic Name to English
-  const handleArabicNameChange = async (nameArVal: string) => {
+  const handleArabicNameChange = async (rawVal: string) => {
+    const nameArVal = mapEnKeysToAr(rawVal);
     setFormData((prev) => ({ ...prev, nameAr: nameArVal }));
 
     if (!nameArVal.trim()) {
@@ -356,11 +360,11 @@ export default function PatientsPage() {
         loadDepartments();
       } else {
         const err = await res.json();
-        alert(`Error: ${err.error || 'Failed to update patient'}`);
+        notify(`Error: ${err.error || 'Failed to update patient'}`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Network error while updating patient');
+      notify('Network error while updating patient', 'error');
     } finally {
       setSavingEdit(false);
     }
@@ -428,7 +432,7 @@ export default function PatientsPage() {
                 placeholder="امسح باركود المتابعة (Lab ID) أو أدخل الرقم القومي / P-1001..."
                 value={scanQuery}
                 onChange={(e) => setScanQuery(e.target.value)}
-                className="w-full min-h-[44px] pl-3 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-mono tracking-wide transition-all shadow-xs"
+                className="w-full min-h-[44px] pl-3 pr-10 py-2.5 text-base sm:text-sm bg-white text-slate-800 placeholder-slate-400 border border-slate-200/90 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-mono tracking-wide transition-[background-color,border-color,color,box-shadow,transform] shadow-xs"
               />
               <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
             </div>
@@ -617,7 +621,7 @@ export default function PatientsPage() {
             placeholder="بحث بالاسم العربي أو الإنجليزي، كود المريض، الموبايل، الرقم القومي، أو التأمين..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[180px] min-h-[44px] px-4 py-2 text-base sm:text-sm bg-white text-[#0F0F0F] placeholder-[#AAAAAA] border border-[#EAEAEA] rounded-full focus:outline-none focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] transition-all"
+            className="flex-1 min-w-[180px] min-h-[44px] px-4 py-2 text-base sm:text-sm bg-white text-[#0F0F0F] placeholder-[#AAAAAA] border border-[#EAEAEA] rounded-full focus:outline-none focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] transition-[background-color,border-color,color,box-shadow,transform]"
           />
           <button
             type="button"
@@ -949,6 +953,7 @@ export default function PatientsPage() {
                     dir="rtl"
                     placeholder="مثال: أحمد محمد حسن علي"
                     value={formData.nameAr}
+                    onKeyDown={(e) => handleForceArabicKeyDown(e, (next) => { void handleArabicNameChange(next); })}
                     onChange={(e) => handleArabicNameChange(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-base font-semibold border border-blue-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 bg-white text-slate-900 shadow-xs"
                   />

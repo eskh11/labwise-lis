@@ -1371,7 +1371,7 @@ export default function BarcodePrintClient({
             return (
               <StaggerItem key={tube.id}>
                 <div
-                  className={`ds-card-interactive rounded-2xl sm:rounded-[26px] overflow-hidden transition-all ${
+                  className={`ds-card-interactive rounded-2xl sm:rounded-[26px] overflow-hidden transition-[background-color,border-color,color,box-shadow,transform] ${
                     isSelected
                       ? 'border-slate-300 opacity-100'
                       : 'border-slate-200/80 opacity-65'

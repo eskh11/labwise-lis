@@ -131,7 +131,7 @@ export default function AnalyzerClientHub({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-[background-color,border-color,color,box-shadow,transform] whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#2953E8] text-white shadow-brand-blue'
                     : 'text-[#656565] hover:bg-[#F8F9FC] hover:text-[#2953E8]'
@@ -189,7 +189,7 @@ export default function AnalyzerClientHub({
       {/* Inline Toast Feedback */}
       {toast && (
         <div
-          className={`rounded-xl px-4 py-2.5 text-xs font-bold border shadow-sm transition-all ${
+          className={`rounded-xl px-4 py-2.5 text-xs font-bold border shadow-sm transition-[background-color,border-color,color,box-shadow,transform] ${
             toast.ok
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'

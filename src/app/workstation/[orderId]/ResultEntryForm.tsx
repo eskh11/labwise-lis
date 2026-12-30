@@ -24,6 +24,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { springSmooth } from '@/components/ui/Motion';
+import { handleForceArabicKeyDown, mapEnKeysToAr } from '@/lib/keyboardLayout';
 import RealLabUrineForm from './components/RealLabUrineForm';
 import RealLabStoolForm from './components/RealLabStoolForm';
 import RealLabCbcForm from './components/RealLabCbcForm';
@@ -879,7 +880,7 @@ export default function ResultEntryForm({
         placeholder="Enter value"
         className={`semantic-field result-entry-input w-full px-3.5 text-center font-mono ${
           isMobile ? 'min-h-[44px] py-2 text-base' : 'py-1.5 text-sm'
-        } rounded-xl border focus:ring-2 focus:outline-none transition-all duration-150 ${
+        } rounded-xl border focus:ring-2 focus:outline-none transition-[background-color,border-color,color,box-shadow,transform] duration-150 ${
           isCritical
             ? 'border-2 border-red-600 bg-red-100 text-red-950 font-black ring-2 ring-red-400 focus:ring-red-600 animate-pulse'
             : resData.flag === 'high'
@@ -1618,7 +1619,7 @@ export default function ResultEntryForm({
             </div>
             <div className="w-full h-2 rounded-full bg-[#E2E8F0] overflow-hidden" dir="ltr">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${
+                className={`h-full rounded-full transition-[background-color,border-color,color,box-shadow,transform] duration-300 ${
                   isAllTestsComplete
                     ? 'bg-[#22C55E]'
                     : completedOverviewTests > 0
@@ -2751,7 +2752,12 @@ export default function ResultEntryForm({
                   <input
                     type="text"
                     value={patientDraft.nameAr}
-                    onChange={(e) => setPatientDraft((p) => ({ ...p, nameAr: e.target.value }))}
+                    onKeyDown={(e) =>
+                      handleForceArabicKeyDown(e, (next) =>
+                        setPatientDraft((p) => ({ ...p, nameAr: next }))
+                      )
+                    }
+                    onChange={(e) => setPatientDraft((p) => ({ ...p, nameAr: mapEnKeysToAr(e.target.value) }))}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl"
                   />
                 </label>

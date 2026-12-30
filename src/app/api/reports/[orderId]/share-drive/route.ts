@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedSession } from '@/lib/auth';
+import { requireAuthenticatedSession, requireRoleSession } from '@/lib/auth';
 import {
   autoUploadOrderReportToDrive,
   getReportDriveLastError,
@@ -7,8 +7,13 @@ import {
 } from '@/lib/autoReportDrive';
 import {
   getPatientReportDriveStatus,
+  revokePatientReportDriveShare,
   uploadPatientReportPdfToGoogleDrive,
 } from '@/lib/googleDriveBackup';
+import {
+  buildSafeReportPdfFilename,
+  sanitizeUploadedPdfFilename,
+} from '@/lib/reportFilename';
 import prisma from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -31,10 +36,10 @@ export async function GET(
       inProgress: isReportDriveUploadInFlight(params.orderId),
       lastError,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('GET /api/reports/[orderId]/share-drive error:', error);
     return NextResponse.json(
-      { error: error?.message || 'تعذر التحقق من حالة Google Drive' },
+      { error: 'تعذر التحقق من حالة Google Drive' },
       { status: 500 }
     );
   }
@@ -49,7 +54,7 @@ export async function POST(
   try {
     const order = await prisma.order.findUnique({
       where: { id: params.orderId },
-      select: { id: true, orderNumber: true },
+      select: { id: true, orderNumber: true, patient: { select: { name: true } } },
     });
     if (!order) {
       return NextResponse.json({ error: 'الطلب غير موجود' }, { status: 404 });
@@ -69,14 +74,11 @@ export async function POST(
 
     const contentType = request.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
-      const urlPort = new URL(request.url).port;
-      const httpsProxyPort = process.env.HTTPS_PORT || '3443';
-      const targetPort =
-        urlPort && urlPort !== httpsProxyPort ? urlPort : process.env.PORT || '3000';
+      const targetPort = process.env.PORT || '3000';
       const autoResult = await autoUploadOrderReportToDrive(order.id, targetPort);
       if (!autoResult.ok) {
         return NextResponse.json(
-          { error: autoResult.error || 'تعذر التوليد والرفع التلقائي' },
+          { error: 'تعذر التوليد والرفع التلقائي للتقرير' },
           { status: 500 }
         );
       }
@@ -107,11 +109,22 @@ export async function POST(
 
     const arrayBuffer = await uploadedFile.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    if (buffer.length < 4 || buffer.subarray(0, 4).toString('ascii') !== '%PDF') {
+      return NextResponse.json(
+        { error: 'الملف المرفوع ليس ملف PDF صالحاً' },
+        { status: 400 }
+      );
+    }
+
+    const fallbackFilename = buildSafeReportPdfFilename(
+      order.orderNumber,
+      order.patient?.name || 'Patient'
+    );
     const rawName =
       uploadedFile instanceof File && uploadedFile.name
         ? uploadedFile.name
-        : `El-Obour-Lab-${order.orderNumber}.pdf`;
-    const safeFilename = rawName.endsWith('.pdf') ? rawName : `${rawName}.pdf`;
+        : fallbackFilename;
+    const safeFilename = sanitizeUploadedPdfFilename(rawName, fallbackFilename);
 
     const result = await uploadPatientReportPdfToGoogleDrive({
       orderId: order.id,
@@ -121,10 +134,28 @@ export async function POST(
     });
 
     return NextResponse.json({ ok: true, ...result });
-  } catch (error: any) {
+  } catch (error) {
     console.error('POST /api/reports/[orderId]/share-drive error:', error);
     return NextResponse.json(
-      { error: error?.message || 'تعذر رفع ملف التقرير إلى Google Drive' },
+      { error: 'تعذر رفع ملف التقرير إلى Google Drive' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: { orderId: string } }
+) {
+  const auth = await requireRoleSession(['doctor', 'technician']);
+  if (auth.errorResponse) return auth.errorResponse;
+  try {
+    const res = await revokePatientReportDriveShare(params.orderId);
+    return NextResponse.json(res);
+  } catch (error) {
+    console.error('DELETE /api/reports/[orderId]/share-drive error:', error);
+    return NextResponse.json(
+      { error: 'تعذر إلغاء مشاركة رابط التقرير' },
       { status: 500 }
     );
   }

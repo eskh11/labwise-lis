@@ -41,9 +41,58 @@ function HeaderClock() {
 
   return (
     <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8F8F8] border border-[#F0F0F0] text-xs font-mono font-semibold text-[#404040]">
-      <span className="w-2 h-2 rounded-full bg-[#2953E8] animate-pulse" />
+      <span className="w-2 h-2 rounded-full bg-[#2953E8]" aria-hidden="true" />
       <span>{currentTime}</span>
     </div>
+  );
+}
+
+function AnalyzerStatusBadge() {
+  const [summary, setSummary] = useState<{ total: number; online: number } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      try {
+        const res = await fetch('/api/analyzers/summary', { cache: 'no-store' });
+        if (res.ok && active) {
+          const data = await res.json();
+          setSummary({ total: Number(data.total) || 0, online: Number(data.online) || 0 });
+        }
+      } catch {
+        // Leave unknown gracefully
+      }
+    };
+    void load();
+    const timer = setInterval(load, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  const isOnline = Boolean(summary && summary.online > 0);
+  const label = summary
+    ? `${summary.online}/${summary.total} Analyzers Active`
+    : 'Analyzers';
+
+  return (
+    <Link
+      href="/analyzers"
+      className={`hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 ${
+        isOnline
+          ? 'bg-[#E2FFE7] hover:bg-[#D1FAD8] text-[#166534]'
+          : 'bg-[#F4F4F4] hover:bg-[#EEF2FF] text-[#404040]'
+      }`}
+      title="View Analyzer Hub"
+    >
+      <span
+        className={`w-2 h-2 rounded-full shrink-0 ${isOnline ? 'bg-[#16A34A]' : 'bg-[#666666]'}`}
+        aria-hidden="true"
+      />
+      <span>{label}</span>
+    </Link>
   );
 }
 
@@ -187,14 +236,7 @@ export default function Header({ isMobileMenuOpen = false, onMobileMenuToggle }:
 
           {/* Quick Analyzer Status Pill */}
           <div>
-            <Link
-              href="/analyzers"
-              className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#E2FFE7] hover:bg-[#D1FAD8] text-[#379941] text-xs font-semibold transition-all whitespace-nowrap"
-              title="View Analyzer Hub"
-            >
-              <span className="w-2 h-2 rounded-full bg-[#54D969] shrink-0" />
-              <span>6 Analyzers Online</span>
-            </Link>
+            <AnalyzerStatusBadge />
           </div>
 
           <div className="hidden sm:block w-px h-8 bg-[#F6F6F6]" />

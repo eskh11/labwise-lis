@@ -772,7 +772,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
             onClick={() => setShowEditModal(true)}
-            className="ds-btn-secondary min-h-[42px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="ds-btn-secondary min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <Pencil className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             <span>تعديل المريض</span>
@@ -782,7 +782,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
             onClick={() => setShowFollowUpCardModal(true)}
-            className="ds-btn-blue-soft min-h-[42px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="ds-btn-blue-soft min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 text-xs font-bold rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <QrCode className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             <span>كارت المتابعة</span>
@@ -792,7 +792,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
             whileTap={{ scale: 0.98 }}
             transition={{ duration: 0.14 }}
             onClick={() => window.print()}
-            className="min-h-[42px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1.5"
+            className="min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 bg-[#F4F4F4] hover:bg-[#EAEAEA] text-[#404040] text-xs font-semibold rounded-full transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1.5"
           >
             <Printer className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             <span>طباعة السجل</span>
@@ -804,7 +804,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
           >
             <Link
               href={`/orders/new?patientId=${patient.id}`}
-              className="ds-btn-primary w-full sm:w-auto min-h-[42px] sm:min-h-[36px] inline-flex items-center justify-center px-3.5 sm:px-4 py-2 sm:py-1.5 text-xs font-bold rounded-lg whitespace-nowrap"
+              className="ds-btn-primary w-full sm:w-auto min-h-[42px] sm:min-h-[36px] inline-flex items-center justify-center px-4 py-2 sm:py-1.5 text-xs font-bold rounded-full whitespace-nowrap"
             >
               + New Order
             </Link>
@@ -910,41 +910,32 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
         </div>
       </div>
 
-      {/* Interactive Tabs */}
-      <LayoutGroup id="patient-history-tabs">
-        <div className="flex overflow-x-auto no-scrollbar border-b border-slate-200 gap-5 sm:gap-6 no-print">
-          {[
-            { id: 'trends' as const, Icon: TrendingUp, label: 'Cumulative Trends & Progression (تتبع تطور التحاليل)' },
-            { id: 'timeline' as const, Icon: ClipboardList, label: 'Order Timeline & Reports (سجل الطلبات والتقارير)' },
-            { id: 'cultures' as const, Icon: FlaskConical, label: 'Microbiology & Cultures (المزارع المعزولة)' },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            const TabIcon = tab.Icon;
-            return (
-              <motion.button
-                key={tab.id}
-                type="button"
-                whileTap={{ scale: 0.985 }}
-                transition={{ duration: 0.14 }}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative min-h-[44px] pb-3 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                  isActive ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <TabIcon className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>{tab.label}</span>
-                {isActive && (
-                  <motion.span
-                    layoutId="patient-history-tab-indicator"
-                    transition={springSmooth}
-                    className="absolute bottom-0 inset-x-0 h-0.5 bg-blue-600 rounded-full"
-                  />
-                )}
-              </motion.button>
-            );
-          })}
-        </div>
-      </LayoutGroup>
+      {/* Interactive Tabs — Vora Light Pill Segmented Control (no layoutId scroll jump) */}
+      <div className="bg-white rounded-full p-1.5 border border-[#F0F0F0] shadow-vora-card inline-flex flex-wrap sm:flex-nowrap overflow-x-auto no-scrollbar gap-1 max-w-full no-print">
+        {[
+          { id: 'trends' as const, Icon: TrendingUp, label: 'تتبع تطور التحاليل' },
+          { id: 'timeline' as const, Icon: ClipboardList, label: 'سجل الطلبات والتقارير' },
+          { id: 'cultures' as const, Icon: FlaskConical, label: 'المزارع المعزولة' },
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          const TabIcon = tab.Icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+                isActive
+                  ? 'bg-[#2953E8] text-white shadow-sm'
+                  : 'text-[#595959] hover:text-[#2953E8] hover:bg-[#F4F6FB]'
+              }`}
+            >
+              <TabIcon className="w-4 h-4 shrink-0" strokeWidth={2} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* TAB 1: TEST-BY-TEST HISTORY (Ordered Tests Only, Newest to Oldest) */}
       {activeTab === 'trends' && (
@@ -958,32 +949,32 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
               {/* Master-Detail: Ordered Tests Sidebar (Right in RTL) + Date-by-Date Results (Left) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start" dir="rtl">
                 {/* Ordered Tests List (تحليل تحليل - المطلوب للمريض فقط) */}
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-xs sm:text-sm">
+                <div className="lg:col-span-4 bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card overflow-hidden">
+                  <div className="bg-[#F8F9FC] border-b border-[#F0F0F0] px-4 py-3 flex items-center justify-between gap-2">
+                    <span className="font-bold text-xs sm:text-sm text-[#0F0F0F]">
                       تحاليل المريض المطلوبة (تحليل تحليل)
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white font-mono text-xs font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#2953E8] font-mono text-xs font-bold">
                       {historyItems.length}
                     </span>
                   </div>
 
                   {historyItems.length > 6 && (
-                    <div className="p-2.5 bg-slate-50 border-b border-slate-200">
+                    <div className="p-2.5 bg-white border-b border-[#F0F0F0]">
                       <div className="relative">
                         <input
                           type="text"
                           value={testSearch}
                           onChange={(e) => setTestSearch(e.target.value)}
                           placeholder="ابحث في تحاليل المريض..."
-                          className="w-full pr-8 pl-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500"
+                          className="w-full pr-8 pl-3 py-1.5 text-xs bg-[#F8F9FC] border border-[#EAEAEA] rounded-full focus:outline-none focus:border-[#2953E8]"
                         />
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Search className="w-3.5 h-3.5 text-[#595959] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                     </div>
                   )}
 
-                  <div className="divide-y divide-slate-200 max-h-[540px] overflow-y-auto">
+                  <div className="divide-y divide-[#F0F0F0] max-h-[540px] overflow-y-auto">
                     {filteredSidebarItems.map((item) => {
                       const isActive = activeItem?.key === item.key;
                       return (
@@ -993,8 +984,8 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
                           onClick={() => setSelectedItemKey(item.key)}
                           className={`w-full text-right px-3.5 py-2.5 transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                             isActive
-                              ? 'bg-slate-900 text-white border-r-4 border-r-blue-500'
-                              : 'bg-white hover:bg-blue-50/70 text-slate-900'
+                              ? 'bg-[#EEF2FF] text-[#2953E8] shadow-[inset_-4px_0_0_#2953E8]'
+                              : 'bg-white hover:bg-[#F8F9FC] text-[#0F0F0F]'
                           }`}
                         >
                           <div className="min-w-0">
@@ -1004,7 +995,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
                             {item.nameAr && (
                               <div
                                 className={`text-[11px] font-arabic truncate ${
-                                  isActive ? 'text-slate-300' : 'text-slate-500'
+                                  isActive ? 'text-[#2953E8]/80' : 'text-[#595959]'
                                 }`}
                               >
                                 {item.nameAr}
@@ -1459,8 +1450,8 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-900 text-white uppercase font-semibold border-b border-slate-800">
-                      <tr className="divide-x divide-slate-700">
+                    <thead className="bg-[#F8F9FC] text-[#404040] uppercase font-bold border-b border-[#EAEAEA]">
+                      <tr className="divide-x divide-[#EAEAEA]">
                         <th className="py-2.5 px-4 min-w-[200px]">Test / التحليل</th>
                         <th className="py-2.5 px-3 whitespace-nowrap">Reference Range</th>
                         {ordersNewestFirst.map((ord, idx) => (
@@ -1472,7 +1463,7 @@ export default function PatientHistoryClient({ patient: initialPatient }: { pati
                                 year: 'numeric',
                               })}
                               {idx === 0 && (
-                                <span className="ml-1 px-1.5 py-0.2 rounded bg-blue-600 text-[9px]">
+                                <span className="ml-1 px-1.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#2953E8] text-[11px] font-bold">
                                   Latest
                                 </span>
                               )}

@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Card, Button, Badge, StatCard, StaggerGrid, StaggerItem } from '@/components/ui';
-import { ensureBridgeBootedOnce } from '@/lib/analyzerBridge';
+import { ensureBridgeBootedOnce, getRuntimeStatusMap } from '@/lib/analyzerBridge';
 import { getPatientAgeDisplayEn } from '@/lib/ageHelper';
 
 export const dynamic = 'force-dynamic';
@@ -82,11 +82,35 @@ function getOrderGroupBadges(
 export default async function DashboardPage() {
   await requireAuthenticatedPage();
   ensureBridgeBootedOnce();
-  const [patientCount, orderCount, pendingResultsCount, recentOrders] = await Promise.all([
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
+  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  const [
+    patientCount,
+    orderCount,
+    pendingResultsCount,
+    todayOrdersCount,
+    yesterdayOrdersCount,
+    todayPatientsCount,
+    recentOrders,
+    analyzerDevices,
+    last24hOrders,
+  ] = await Promise.all([
     prisma.patient.count(),
     prisma.order.count(),
     prisma.orderTest.count({
       where: { status: { in: ['pending', 'in_progress'] } },
+    }),
+    prisma.order.count({
+      where: { createdAt: { gte: startOfToday } },
+    }),
+    prisma.order.count({
+      where: { createdAt: { gte: startOfYesterday, lt: startOfToday } },
+    }),
+    prisma.patient.count({
+      where: { createdAt: { gte: startOfToday } },
     }),
     prisma.order.findMany({
       take: 8,
@@ -116,16 +140,95 @@ export default async function DashboardPage() {
         },
       },
     }),
+    prisma.analyzerDevice.findMany({
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        maker: true,
+        department: true,
+        transport: true,
+        host: true,
+        port: true,
+        serialPort: true,
+        baudRate: true,
+        isEnabled: true,
+        lastStatus: true,
+      },
+    }),
+    prisma.order.findMany({
+      where: { createdAt: { gte: twentyFourHoursAgo } },
+      select: { createdAt: true },
+    }),
   ]);
 
-  const analyzers = [
-    { name: 'Cobas c311', type: 'Clinical Chemistry', status: 'Online', ip: '192.168.1.101', port: 5100, lastMsg: 'Idle / Ready' },
-    { name: 'Cobas e411', type: 'Immunoassay / Hormones', status: 'Online', ip: '192.168.1.102', port: 5100, lastMsg: 'Rack loaded' },
-    { name: 'Sysmex XN-550', type: '5-Part Diff Hematology', status: 'Online', ip: '192.168.1.103', port: 5150, lastMsg: 'Ready for aspiration' },
-    { name: 'Celltac G MEK-9100', type: 'Automated Hematology', status: 'Connected', ip: 'COM 1 (RS-232)', port: '9600-8-N-1', lastMsg: 'Standby' },
-    { name: 'Tosoh HbA1c HPLC', type: 'Glycated Hemoglobin', status: 'Online', ip: 'COM 3 (RS-232)', port: '9600-8-N-1', lastMsg: 'Column 37°C' },
-    { name: 'GEM Premier', type: 'Blood Gas (ABG)', status: 'Online', ip: '192.168.1.105', port: 5200, lastMsg: 'Cartridge QC OK' },
-  ];
+  const runtimeMap = getRuntimeStatusMap();
+  const activeStates = new Set(['listening', 'connected', 'watching']);
+  const analyzers = analyzerDevices.map((d) => {
+    const rt = runtimeMap[d.id];
+    const isOnline = Boolean(rt && activeStates.has(rt.state));
+    const statusLabel = isOnline
+      ? rt.state === 'connected'
+        ? 'Connected'
+        : rt.state === 'watching'
+        ? 'Watching'
+        : 'Listening'
+      : rt?.state === 'error'
+      ? 'Error'
+      : rt?.state === 'connecting'
+      ? 'Connecting'
+      : d.isEnabled
+      ? 'Starting'
+      : 'Disabled';
+    const endpoint =
+      d.transport === 'serial'
+        ? `${d.serialPort} (${d.baudRate})`
+        : d.transport === 'file_watch'
+        ? 'Folder Watch'
+        : `${d.host}:${d.port}`;
+    return {
+      id: d.id,
+      name: d.name,
+      type: `${d.maker} • ${d.department}`,
+      status: statusLabel,
+      isOnline,
+      isError: rt?.state === 'error',
+      ip: endpoint,
+      lastMsg: rt?.detail || d.lastStatus || 'Standby',
+    };
+  });
+  const onlineAnalyzersCount = analyzers.filter((a) => a.isOnline).length;
+  const orderDeltaPct =
+    yesterdayOrdersCount > 0
+      ? Math.round(((todayOrdersCount - yesterdayOrdersCount) / yesterdayOrdersCount) * 100)
+      : null;
+
+  // Build real 24-hour bucketed throughput (12 two-hour buckets)
+  const bucketCount = 12;
+  const bucketCounts = Array(bucketCount).fill(0);
+  const bucketLabels: string[] = [];
+  for (let i = 0; i < bucketCount; i++) {
+    const bucketEnd = new Date(twentyFourHoursAgo.getTime() + (i + 1) * 2 * 60 * 60 * 1000);
+    bucketLabels.push(
+      bucketEnd.toLocaleTimeString('en-US', { hour: '2-digit', hour12: true })
+    );
+  }
+  for (const ord of last24hOrders) {
+    const offsetMs = ord.createdAt.getTime() - twentyFourHoursAgo.getTime();
+    const idx = Math.max(0, Math.min(bucketCount - 1, Math.floor(offsetMs / (2 * 60 * 60 * 1000))));
+    bucketCounts[idx] += 1;
+  }
+  const maxBucket = Math.max(...bucketCounts, 1);
+  const peakIdx = bucketCounts.indexOf(Math.max(...bucketCounts));
+  const chartPoints = bucketCounts.map((count, i) => ({
+    x: Math.round((i / (bucketCount - 1)) * 800),
+    y: Math.round(140 - (count / maxBucket) * 110),
+    count,
+  }));
+  const chartLinePath = chartPoints
+    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x},${pt.y}`)
+    .join(' ');
+  const chartAreaPath = `${chartLinePath} L 800,150 L 0,150 Z`;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -143,9 +246,9 @@ export default async function DashboardPage() {
               </Badge>
             </div>
             <h1 className="text-xl sm:text-3xl font-bold text-[#0F0F0F] tracking-tight break-words font-arabic">
-              معمل مستشفي العبور للتحاليل الطبية
+              معمل مستشفى العبور للتحاليل الطبية
             </h1>
-            <p className="text-[#858585] text-sm max-w-2xl leading-relaxed break-words font-arabic">
+            <p className="text-[#595959] text-sm max-w-2xl leading-relaxed break-words font-arabic">
               المنظومة المخبرية المتكاملة للربط الآلي مع الأجهزة الطبية، طباعة الباركود الحراري، واعتماد النتائج المخبرية الفورية.
             </p>
           </div>
@@ -176,7 +279,7 @@ export default async function DashboardPage() {
             icon={<Users className="w-6 h-6" strokeWidth={2} />}
             iconBgColor="#ECF0FF"
             iconColor="#2953E8"
-            trend={{ value: '12%', isUp: true }}
+            trend={todayPatientsCount > 0 ? { value: `+${todayPatientsCount} today`, isUp: true } : undefined}
           />
         </StaggerItem>
         <StaggerItem>
@@ -185,8 +288,14 @@ export default async function DashboardPage() {
             value={orderCount}
             icon={<ClipboardList className="w-6 h-6" strokeWidth={2} />}
             iconBgColor="#E8FAFC"
-            iconColor="#29D1E8"
-            trend={{ value: '8%', isUp: true }}
+            iconColor="#0E7490"
+            trend={
+              orderDeltaPct !== null
+                ? { value: `${Math.abs(orderDeltaPct)}% vs yest`, isUp: orderDeltaPct >= 0 }
+                : todayOrdersCount > 0
+                ? { value: `${todayOrdersCount} today`, isUp: true }
+                : undefined
+            }
           />
         </StaggerItem>
         <StaggerItem>
@@ -195,17 +304,16 @@ export default async function DashboardPage() {
             value={pendingResultsCount}
             icon={<Clock className="w-6 h-6" strokeWidth={2} />}
             iconBgColor="#F3EEFF"
-            iconColor="#9F65FF"
+            iconColor="#7C3AED"
           />
         </StaggerItem>
         <StaggerItem>
           <StatCard
             title="Connected Analyzers / الأجهزة المتصلة"
-            value="6 / 6"
+            value={`${onlineAnalyzersCount} / ${analyzers.length}`}
             icon={<Cpu className="w-6 h-6" strokeWidth={2} />}
-            iconBgColor="#E2FFE7"
-            iconColor="#379941"
-            trend={{ value: '100%', isUp: true }}
+            iconBgColor={onlineAnalyzersCount > 0 ? '#E2FFE7' : '#F4F4F4'}
+            iconColor={onlineAnalyzersCount > 0 ? '#15803D' : '#595959'}
           />
         </StaggerItem>
       </StaggerGrid>
@@ -216,76 +324,77 @@ export default async function DashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-extrabold text-slate-900 text-base tracking-tight">
-                Specimen Throughput & Hourly Assay Flow
+                Order Intake Flow (Last 24 Hours)
               </h3>
               <Badge variant="blue" dot={false} className="text-[11px] font-mono">
-                Live Telemetry
+                {last24hOrders.length} Orders
               </Badge>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              معدل استلام ومعالجة العينات بالساعة على مدار اليوم
+            <p className="text-xs text-slate-600 mt-0.5">
+              معدل تسجيل الطلبات الفعلي خلال آخر 24 ساعة (كل ساعتين)
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Peak: 84 tests/hr at 11:30 AM
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              {last24hOrders.length > 0
+                ? `Peak: ${bucketCounts[peakIdx]} orders around ${bucketLabels[peakIdx]}`
+                : 'No orders in last 24h'}
             </span>
           </div>
         </div>
 
-        {/* Smooth SVG Bezier Throughput Chart */}
+        {/* Real 24h Order Throughput SVG Chart */}
         <div className="mt-4 pt-2 overflow-x-auto no-scrollbar">
           <div className="min-w-[540px]">
             <div className="relative h-44 w-full">
-            <svg className="w-full h-full overflow-visible" viewBox="0 0 800 160" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="curveGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2953E8" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#2953E8" stopOpacity="0.0" />
-                </linearGradient>
-                <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#29D1E8" />
-                  <stop offset="50%" stopColor="#2953E8" />
-                  <stop offset="100%" stopColor="#54D969" />
-                </linearGradient>
-              </defs>
+              <svg
+                className="w-full h-full overflow-visible"
+                viewBox="0 0 800 160"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label={`Order intake chart showing ${last24hOrders.length} orders over the last 24 hours`}
+              >
+                <defs>
+                  <linearGradient id="curveGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2953E8" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#2953E8" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
 
-              {/* Horizontal Reference Lines */}
-              <line x1="0" y1="30" x2="800" y2="30" stroke="#F0F0F0" strokeDasharray="4 4" strokeWidth="1" />
-              <line x1="0" y1="75" x2="800" y2="75" stroke="#F0F0F0" strokeDasharray="4 4" strokeWidth="1" />
-              <line x1="0" y1="120" x2="800" y2="120" stroke="#F0F0F0" strokeDasharray="4 4" strokeWidth="1" />
+                <line x1="0" y1="30" x2="800" y2="30" stroke="#E5E7EB" strokeDasharray="4 4" strokeWidth="1" />
+                <line x1="0" y1="85" x2="800" y2="85" stroke="#E5E7EB" strokeDasharray="4 4" strokeWidth="1" />
+                <line x1="0" y1="140" x2="800" y2="140" stroke="#E5E7EB" strokeWidth="1" />
 
-              {/* Shaded Area */}
-              <path
-                d="M 0,140 Q 100,120 200,80 T 400,30 T 600,60 T 800,90 L 800,160 L 0,160 Z"
-                fill="url(#curveGradient)"
-              />
+                <path d={chartAreaPath} fill="url(#curveGradient)" />
+                <path
+                  d={chartLinePath}
+                  fill="none"
+                  stroke="#2953E8"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
 
-              {/* Smooth Throughput Line */}
-              <path
-                d="M 0,140 Q 100,120 200,80 T 400,30 T 600,60 T 800,90"
-                fill="none"
-                stroke="url(#lineGradient)"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
+                {chartPoints.map((pt, idx) => (
+                  <circle
+                    key={idx}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={idx === peakIdx && pt.count > 0 ? 6 : 3.5}
+                    fill={idx === peakIdx && pt.count > 0 ? '#09268A' : '#2953E8'}
+                    stroke="#FFFFFF"
+                    strokeWidth="2"
+                  >
+                    <title>{`${bucketLabels[idx]}: ${pt.count} orders`}</title>
+                  </circle>
+                ))}
+              </svg>
+            </div>
 
-              {/* Key Data Points */}
-              <circle cx="200" cy="80" r="6" fill="#2953E8" stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="400" cy="30" r="7" fill="#09268A" stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="600" cy="60" r="6" fill="#54D969" stroke="#FFFFFF" strokeWidth="3" />
-            </svg>
-          </div>
-
-            {/* Time Axis Labels */}
-            <div className="flex justify-between items-center text-[11px] font-semibold text-slate-400 pt-2 border-t border-slate-100 whitespace-nowrap gap-2">
-              <span>08:00 AM</span>
-              <span>10:00 AM</span>
-              <span>12:00 PM (Peak)</span>
-              <span>02:00 PM</span>
-              <span>04:00 PM</span>
-              <span>06:00 PM</span>
-              <span>08:00 PM</span>
+            <div className="flex justify-between items-center text-[11px] font-semibold text-slate-600 pt-2 border-t border-slate-100 whitespace-nowrap gap-2">
+              {bucketLabels.filter((_, idx) => idx % 2 === 0 || idx === bucketLabels.length - 1).map((label, idx) => (
+                <span key={idx}>{label}</span>
+              ))}
             </div>
           </div>
         </div>
@@ -297,53 +406,69 @@ export default async function DashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-extrabold text-slate-900 text-base tracking-tight">
-                Lab Analyzers & Instruments
+                Lab Analyzers &amp; Instruments
               </h3>
-              <Badge variant="completed" dot={true} className="text-[11px] font-mono">
-                6 Active
+              <Badge
+                variant={onlineAnalyzersCount > 0 ? 'completed' : 'neutral'}
+                dot={true}
+                className="text-[11px] font-mono"
+              >
+                {onlineAnalyzersCount} Active / {analyzers.length} Configured
               </Badge>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              الأجهزة المخبرية المربوطة بمعمل مستشفي العبور (Real-time LIS Interface)
+            <p className="text-xs text-slate-600 mt-0.5">
+              الحالة الفعلية للأجهزة المخبرية المسجلة بقاعدة البيانات وجسر الاتصال
             </p>
           </div>
           <Link href="/analyzers">
-            <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-800">
+            <Button variant="ghost" size="sm" className="text-blue-700 hover:text-blue-900">
               <span>View All Interfaces</span>
-              <span>→</span>
             </Button>
           </Link>
         </div>
 
-        <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
-          {analyzers.map((a) => (
-            <StaggerItem key={a.name}>
-              <Card
-                hoverable={true}
-                className="p-4 rounded-2xl border border-slate-200/80 hover:border-blue-300 flex flex-col justify-between group h-full"
-              >
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="min-w-0 flex-1">
-                    <h4 className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
-                      {a.name}
-                    </h4>
-                    <p className="text-xs text-slate-500 font-medium">{a.type}</p>
+        {analyzers.length === 0 ? (
+          <div className="text-center py-10 text-slate-600 text-sm">
+            No analyzer devices configured yet.{' '}
+            <Link href="/analyzers" className="text-[#2953E8] font-semibold underline">
+              Add an analyzer
+            </Link>
+          </div>
+        ) : (
+          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
+            {analyzers.map((a) => (
+              <StaggerItem key={a.id}>
+                <Card
+                  hoverable={true}
+                  className="p-4 rounded-2xl border border-slate-200/80 hover:border-blue-300 flex flex-col justify-between group h-full"
+                >
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <div className="min-w-0 flex-1">
+                      <h4 className="font-bold text-sm text-slate-900 group-hover:text-blue-700 transition-colors leading-snug">
+                        {a.name}
+                      </h4>
+                      <p className="text-xs text-slate-600 font-medium capitalize">{a.type}</p>
+                    </div>
+                    <Badge
+                      variant={a.isOnline ? 'completed' : a.isError ? 'critical' : 'neutral'}
+                      dot={true}
+                      className="text-[10px] shrink-0 whitespace-nowrap"
+                    >
+                      {a.status}
+                    </Badge>
                   </div>
-                  <Badge variant="completed" dot={true} className="text-[10px] shrink-0 whitespace-nowrap">
-                    {a.status}
-                  </Badge>
-                </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="font-mono text-slate-500">{a.ip}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium border border-blue-100">
-                    {a.lastMsg}
-                  </span>
-                </div>
-              </Card>
-            </StaggerItem>
-          ))}
-        </StaggerGrid>
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono text-slate-600 truncate">{a.ip}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-medium border border-blue-100 truncate max-w-[160px]" title={a.lastMsg}>
+                      {a.lastMsg}
+                    </span>
+                  </div>
+                </Card>
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
+        )}
       </Card>
 
       {/* ── Recent Patient Orders Table ── */}

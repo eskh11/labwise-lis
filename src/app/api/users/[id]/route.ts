@@ -63,9 +63,9 @@ export async function PATCH(
     }
 
     if (typeof body?.newPassword === 'string' && body.newPassword.length > 0) {
-      if (body.newPassword.length < 6) {
+      if (body.newPassword.length < 8) {
         return NextResponse.json(
-          { error: 'كلمة المرور يجب أن لا تقل عن 6 أحرف' },
+          { error: 'كلمة المرور يجب أن لا تقل عن 8 أحرف' },
           { status: 400 }
         );
       }
@@ -109,8 +109,8 @@ export async function PATCH(
     }
 
     return response;
-  } catch (error: any) {
+  } catch (error) {
     console.error('PATCH /api/users/[id] error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'تعذر تحديث بيانات المستخدم' }, { status: 500 });
   }
 }

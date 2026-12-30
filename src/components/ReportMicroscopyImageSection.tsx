@@ -20,10 +20,16 @@ export interface MicroscopyPhotoSlot {
   annotations: ImageAnnotation[];
 }
 
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
 export function renderImageSlotWithAnnotations(
   photo: MicroscopyPhotoSlot,
   key: string | number
 ) {
+  const isSafeDataUrl =
+    typeof photo?.dataUrl === 'string' && SAFE_IMAGE_DATA_URL_RE.test(photo.dataUrl);
+  if (!isSafeDataUrl) return null;
+
   return (
     <div key={key} className="space-y-1 break-inside-avoid">
       <div className="relative border border-slate-400 bg-slate-50 rounded-[2px] overflow-hidden aspect-[4/3]">
@@ -112,7 +118,9 @@ export default function ReportMicroscopyImageSection({
         } catch {
           images = [];
         }
-        const activePhotos = images.filter((img) => img?.dataUrl);
+        const activePhotos = images.filter(
+          (img) => typeof img?.dataUrl === 'string' && SAFE_IMAGE_DATA_URL_RE.test(img.dataUrl)
+        );
         if (activePhotos.length === 0) return null;
 
         const gridCols =

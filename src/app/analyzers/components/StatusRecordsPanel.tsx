@@ -14,6 +14,7 @@ import type {
   AnalyzerRuntimeDto,
   PendingOrderDto,
 } from '../analyzerTypes';
+import { useFeedback } from '@/components/ui/Feedback';
 
 interface StatusRecordsPanelProps {
   devices: AnalyzerDeviceDto[];
@@ -34,6 +35,7 @@ export default function StatusRecordsPanel({
   onNotify,
   onInspectRawLog,
 }: StatusRecordsPanelProps) {
+  const { confirm } = useFeedback();
   const [filter, setFilter] = useState<'all' | 'matched' | 'unmatched' | 'error'>('all');
   const [selectedOrderMap, setSelectedOrderMap] = useState<Record<string, string>>({});
   const [assigningId, setAssigningId] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export default function StatusRecordsPanel({
   };
 
   const handleClearLogs = async () => {
-    if (!window.confirm('Clear all analyzer logs? (Patient saved results remain untouched.)')) return;
+    if (!(await confirm({ title: 'Clear Logs', message: 'Clear all analyzer logs? (Patient saved results remain untouched.)', confirmLabel: 'Clear', danger: true }))) return;
     setClearing(true);
     try {
       const res = await fetch('/api/analyzers/logs', { method: 'DELETE' });

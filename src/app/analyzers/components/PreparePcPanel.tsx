@@ -146,23 +146,23 @@ export default function PreparePcPanel({
                         {adapter.name}
                       </span>
                       {adapter.isPrimaryLan && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                           Primary LAN <bdi dir="rtl" className="font-arabic">(للأجهزة)</bdi>
                         </span>
                       )}
                       {adapter.kind === 'tailscale' && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                           Tailscale Remote
                         </span>
                       )}
                       {adapter.kind === 'virtual' && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">
                           Virtual / Hotspot (لا تربط به الجهاز)
                         </span>
                       )}
                       {adapter.dhcpEnabled !== null && (
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                             adapter.dhcpEnabled
                               ? 'bg-slate-100 text-slate-600'
                               : 'bg-sky-100 text-sky-800'
@@ -240,7 +240,9 @@ export default function PreparePcPanel({
               : 'bg-slate-100 text-slate-800 border-slate-300'
           }`}
         >
-          {report?.hasWiredEthernet ? '✓ Wired LAN OK' : 'Wi-Fi / Check Cable'}
+          {report?.hasWiredEthernet ? (
+            <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" />Wired LAN OK</span>
+          ) : 'Wi-Fi / Check Cable'}
         </span>
       </div>
 
@@ -255,7 +257,7 @@ export default function PreparePcPanel({
               <span>Set a static IP on this PC · تثبيت IP ثابت للكمبيوتر</span>
               {report?.hasStaticPrimaryIp !== null && (
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                     staticOk
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-slate-100 text-slate-800 border-slate-300'
@@ -297,11 +299,13 @@ export default function PreparePcPanel({
               <div className="text-xs sm:text-sm font-bold text-rose-950 flex items-center gap-2 flex-wrap">
                 <span>Allow LabWise LIS through Windows Firewall · فتح بورتات الربط</span>
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                     firewallOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                   }`}
                 >
-                  {firewallOk ? '✓ All Ports Open' : 'Needs Check / Rule'}
+                  {firewallOk ? (
+                    <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" />All Ports Open</span>
+                  ) : 'Needs Check / Rule'}
                 </span>
               </div>
               <p className="text-xs text-rose-900/80 mt-0.5">
@@ -359,7 +363,7 @@ export default function PreparePcPanel({
               <span>Disable PC sleep / hibernate · إلغاء وضع السكون أثناء التشغيل</span>
               {report?.powerPlan && (
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                     sleepOk
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-slate-100 text-slate-800 border-slate-300'

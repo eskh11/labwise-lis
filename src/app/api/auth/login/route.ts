@@ -143,15 +143,24 @@ export async function POST(request: Request) {
       ver: user.updatedAt.getTime(),
     };
 
+    const DEFAULT_PASSWORDS: Record<string, string> = {
+      admin: 'admin123',
+      doctor: 'doctor123',
+      tech: 'tech123',
+      reception: 'rec123',
+    };
+    const usesDefaultPassword = DEFAULT_PASSWORDS[user.username] === password;
+
     const cookieOptions = await buildSessionCookie(session, request);
     const response = NextResponse.json({
       success: true,
       user: session,
+      ...(usesDefaultPassword ? { usesDefaultPassword: true } : {}),
     });
     response.cookies.set(cookieOptions);
     return response;
-  } catch (error: any) {
+  } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'تعذر إتمام تسجيل الدخول' }, { status: 500 });
   }
 }

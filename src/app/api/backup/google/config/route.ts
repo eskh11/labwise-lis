@@ -6,6 +6,7 @@ import {
   BACKUP_SETTING_KEYS,
   deleteBackupSettings,
   getBackupPublicStatus,
+  isAllowedLocalMirrorDir,
   setBackupSettings,
 } from '@/lib/backupService';
 import {
@@ -65,11 +66,11 @@ export async function POST(request: Request) {
       if (!trimmedDir) {
         await deleteBackupSettings([BACKUP_SETTING_KEYS.LOCAL_MIRROR_DIR]);
       } else {
-        if (!path.isAbsolute(trimmedDir)) {
+        if (!path.isAbsolute(trimmedDir) || !isAllowedLocalMirrorDir(trimmedDir)) {
           return NextResponse.json(
             {
               error:
-                'يجب إدخال مسار مجلد كامل (Absolute Path) مثل: G:\\My Drive\\LabWise',
+                'يجب إدخال مسار مجلد مخصص آمن وكامل (Absolute Path) مثل: G:\\My Drive\\LabWise',
             },
             { status: 400 }
           );
@@ -123,10 +124,10 @@ export async function POST(request: Request) {
       email: testedEmail,
       status,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('POST /api/backup/google/config error:', error);
     return NextResponse.json(
-      { error: error?.message || 'تعذر حفظ إعدادات Google Drive' },
+      { error: 'تعذر حفظ إعدادات Google Drive' },
       { status: 500 }
     );
   }

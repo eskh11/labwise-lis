@@ -23,6 +23,7 @@ import WhatsAppShareModal from '@/components/WhatsAppShareModal';
 import ReportDocumentShell from '@/components/ReportDocumentShell';
 import MicroscopyImageStudioModal from '@/components/MicroscopyImageStudioModal';
 import SmartBackButton from '@/components/SmartBackButton';
+import { useFeedback } from '@/components/ui/Feedback';
 import type { HistoryOrderRecord } from '@/components/ReportHistoryTable';
 import {
   buildSeparateReportSheets,
@@ -76,6 +77,7 @@ export default function ReportWorkspaceClient({
   fromSource = '',
   isSelectivePrint = false,
 }: Props) {
+  const { notify } = useFeedback();
   const [order, setOrder] = useState<any>(initialOrder);
   const [config, setConfig] = useState<OrderReportConfig>(() =>
     parseOrderReportConfig(initialOrder.reportConfigJson)
@@ -238,7 +240,7 @@ export default function ReportWorkspaceClient({
       setSavedNotice('تم حفظ تخصيص التقرير لهذا المريض بنجاح (يطبق أيضاً عند التصدير PDF)');
       setTimeout(() => setSavedNotice(null), 4000);
     } catch {
-      alert('تعذر حفظ التخصيص');
+      notify('تعذر حفظ التخصيص', 'error');
     } finally {
       setSavingConfig(false);
     }

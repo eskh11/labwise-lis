@@ -7,6 +7,7 @@ import MobileBottomNav from '@/components/MobileBottomNav';
 import { usePathname } from 'next/navigation';
 import { MotionConfig, motion } from 'framer-motion';
 import { springSmooth, easeApple } from '@/components/ui/Motion';
+import { FeedbackProvider } from '@/components/ui/Feedback';
 
 export default function AppShell({
   children,
@@ -33,6 +34,7 @@ export default function AppShell({
   if (pathname === '/login' || pathname === '/license-required') {
     return (
       <MotionConfig transition={springSmooth} reducedMotion="user">
+        <FeedbackProvider>
         <motion.div
           key={pathname}
           initial={{ opacity: 0, y: 8 }}
@@ -42,6 +44,7 @@ export default function AppShell({
         >
           {children}
         </motion.div>
+        </FeedbackProvider>
       </MotionConfig>
     );
   }
@@ -63,6 +66,7 @@ export default function AppShell({
 
   return (
     <MotionConfig transition={springSmooth} reducedMotion="user">
+      <FeedbackProvider>
       <div className={`flex print:block min-h-dvh print:min-h-0 print:h-auto overflow-x-hidden print:overflow-visible light-mode-canvas print:bg-none print:bg-white text-[#0F0F0F] selection:bg-[#2953E8]/15 selection:text-[#2953E8] ${isPrintProtectedRoute ? '' : 'vora-app-font'}`}>
         {/* Vora White Elevated Sidebar */}
         <Navigation
@@ -88,7 +92,7 @@ export default function AppShell({
               key={pathname}
               initial={{ opacity: 0, y: 12, scale: 0.994 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.3, ease: easeApple }}
+              transition={{ duration: 0.28, ease: easeApple }}
               className={`print:!transform-none print:!opacity-100 ${
                 isWorkstationRoute ? 'lg:flex-1 lg:min-h-0 lg:flex lg:flex-col' : ''
               } ${isPrintProtectedRoute ? 'font-sans' : ''}`}
@@ -101,6 +105,7 @@ export default function AppShell({
         {/* Dedicated Phone Bottom Dock */}
         <MobileBottomNav onOpenMenu={() => setMobileNavOpen(true)} />
       </div>
+      </FeedbackProvider>
     </MotionConfig>
   );
 }

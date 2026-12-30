@@ -416,7 +416,7 @@ function WheelComboField({
   emptyLabel = '— بدون / فارغ —',
   placeholder,
   selectClassName = 'w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold bg-white text-slate-900',
-  inputClassName = 'w-full px-3 py-2 border border-blue-400 rounded-xl text-xs font-semibold bg-white text-slate-900 outline-none',
+  inputClassName = 'w-full px-3 py-2 border border-blue-400 rounded-xl text-xs font-semibold bg-white text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/25',
 }: {
   value: string;
   options: string[];
@@ -1400,7 +1400,7 @@ export default function CultureClient({
                   <span className="text-[11px] font-bold text-slate-700">
                     طلبات المزارع المطلوبة
                   </span>
-                  <span className="px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-pill bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[11px] font-bold">
                     {filteredOrders.length}
                   </span>
                 </div>
@@ -1461,26 +1461,26 @@ export default function CultureClient({
                           </span>
                           {totalCount > 1 ? (
                             savedCount >= totalCount ? (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-0.5">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-0.5">
                                 <Check className="w-2.5 h-2.5" />
                                 <span>{savedCount}/{totalCount} مسجلة</span>
                               </span>
                             ) : savedCount > 0 ? (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]">
                                 {savedCount}/{totalCount} مسجلة
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px]">
                                 {totalCount} مزارع مطلوبة
                               </span>
                             )
                           ) : hasSavedCulture ? (
-                            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-0.5">
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[11px] inline-flex items-center gap-0.5">
                               <Check className="w-2.5 h-2.5" />
                               <span>مسجلة</span>
                             </span>
                           ) : hasCultureOrder ? (
-                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">
+                            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px]">
                               مطلوب مزرعة
                             </span>
                           ) : null}
@@ -1489,11 +1489,11 @@ export default function CultureClient({
                           {ord.patient?.nameAr || ord.patient?.name}
                         </div>
                         {cultureNames && (
-                          <div className="text-[10px] font-semibold text-blue-700 truncate mt-0.5" dir="ltr">
+                          <div className="text-[11px] font-semibold text-blue-700 truncate mt-0.5" dir="ltr">
                             {cultureNames}
                           </div>
                         )}
-                        <div className="text-[10px] text-slate-500 flex items-center justify-between mt-0.5">
+                        <div className="text-[11px] text-slate-500 flex items-center justify-between mt-0.5">
                           <span>
                             {ord.patient?.gender === 'female' ? 'أنثى' : 'ذكر'} •{' '}
                             {getPatientAgeDisplayAr(ord.patient, true)}
@@ -1559,7 +1559,7 @@ export default function CultureClient({
                               <div className="font-bold text-xs text-slate-900 truncate">
                                 {p.nameAr || p.name}
                               </div>
-                              <div className="text-[10px] text-slate-500 flex items-center gap-2 mt-0.5">
+                              <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
                                 <span className="font-mono" dir="ltr">{p.patientCode}</span>
                                 <span>
                                   • {p.gender === 'female' ? 'أنثى' : 'ذكر'} {getPatientAgeDisplayAr(p, true)}
@@ -1572,7 +1572,7 @@ export default function CultureClient({
                               type="button"
                               disabled={isCreating}
                               onClick={() => startCultureOrderForPatient(p)}
-                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                             >
                               {isCreating ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -1588,7 +1588,7 @@ export default function CultureClient({
                                   setSidebarMode('orders');
                                   loadOrderIntoForm(existingOrd, newCultureCodeForPatient);
                                 }}
-                                className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer"
                                 title={`فتح الطلب ${existingOrd.orderNumber}`}
                               >
                                 آخر طلب
@@ -1896,7 +1896,7 @@ export default function CultureClient({
                           <div key={idx} className="p-2 rounded-xl border border-slate-200/80 bg-white space-y-1">
                             <div className="flex items-center justify-between">
                               <span className="text-[11px] font-bold text-slate-700">{item.label}</span>
-                              <label className="inline-flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
+                              <label className="inline-flex items-center gap-1 text-[11px] text-slate-500 cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(item.isAbnormal)}
@@ -1999,7 +1999,7 @@ export default function CultureClient({
                         <button
                           type="button"
                           onClick={() => setAbxSourceFilter('all')}
-                          className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${
+                          className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-extrabold border cursor-pointer transition ${
                             abxSourceFilter === 'all'
                               ? 'bg-slate-900 text-white border-slate-900'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -2010,7 +2010,7 @@ export default function CultureClient({
                         <button
                           type="button"
                           onClick={() => setAbxSourceFilter('culture')}
-                          className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-extrabold border cursor-pointer transition ${
+                          className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-extrabold border cursor-pointer transition ${
                             abxSourceFilter === 'culture'
                               ? 'bg-blue-600 text-white border-blue-600'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -2058,7 +2058,7 @@ export default function CultureClient({
                           type="button"
                           disabled={!customAbxName.trim()}
                           onClick={() => handleAddCustomAntibiotic()}
-                          className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                          className="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                         >
                           <Plus className="w-3 h-3" />
                           <span>Add</span>
@@ -2093,7 +2093,7 @@ export default function CultureClient({
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 {abx.symbol && (
-                                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-blue-700 font-mono text-[10px] font-bold">
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-blue-700 font-mono text-[11px] font-bold">
                                     {abx.symbol}
                                   </span>
                                 )}
@@ -2101,7 +2101,7 @@ export default function CultureClient({
                                   {abx.scientificName}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5 truncate">
+                              <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 truncate">
                                 {previewBrand && <span className="truncate">{previewBrand}</span>}
                                 {!abx.allowPregnant && (
                                   <span className="text-rose-600 font-bold inline-flex items-center gap-0.5">
@@ -2126,7 +2126,7 @@ export default function CultureClient({
                                     key={lvl}
                                     type="button"
                                     onClick={() => assignAntibiotic(abx, lvl)}
-                                    className={`w-6 h-6 rounded text-[10px] font-extrabold border cursor-pointer ${
+                                    className={`w-6 h-6 rounded text-[11px] font-extrabold border cursor-pointer ${
                                       isActiveHere
                                         ? LEVEL_META[lvl].btnCls
                                         : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
@@ -2184,7 +2184,7 @@ export default function CultureClient({
                                         {(hasPregWarn || hasChildWarn) && (
                                           <span
                                             title="تحذير: غير مناسب للحامل أو الطفل"
-                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold"
+                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold"
                                           >
                                             <AlertTriangle className="w-3 h-3" />
                                             <span>{hasPregWarn ? 'حامل!' : 'طفل!'}</span>

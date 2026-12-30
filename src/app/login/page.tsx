@@ -26,7 +26,10 @@ export default function LoginPage() {
         typeof window !== 'undefined'
           ? new URLSearchParams(window.location.search).get('next') || '/'
           : '/';
-      const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+      const safeNext =
+        rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\')
+          ? rawNext
+          : '/';
       router.replace(safeNext);
     } else {
       setError(res.error || 'فشل تسجيل الدخول');
@@ -66,8 +69,8 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-10 mt-8 pt-5 border-t border-white/15 flex items-center gap-2 text-xs text-white/90 font-medium">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#54D969] shrink-0" />
-            <span>6 Analyzers Online • Local Network Protected</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#54D969] shrink-0" aria-hidden="true" />
+            <span>Local Network Protected • Encrypted Session</span>
           </div>
         </div>
 
@@ -95,39 +98,41 @@ export default function LoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-4 text-sm">
             <div>
-              <label className="block text-xs font-semibold text-[#404040] mb-1.5">
+              <label htmlFor="login-username" className="block text-xs font-semibold text-[#404040] mb-1.5">
                 Username / اسم المستخدم
               </label>
               <input
+                id="login-username"
                 type="text"
                 required
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
-                className="w-full min-h-[48px] px-4 py-2.5 bg-white border border-[#EAEAEA] rounded-2xl text-base sm:text-sm text-[#0F0F0F] placeholder-[#AAAAAA] focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] focus:outline-none transition"
+                className="w-full min-h-[48px] px-4 py-2.5 bg-white border border-[#EAEAEA] rounded-2xl text-base sm:text-sm text-[#0F0F0F] placeholder-[#666666] focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 focus-visible:border-[#2953E8] focus-visible:outline-none transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#404040] mb-1.5">
+              <label htmlFor="login-password" className="block text-xs font-semibold text-[#404040] mb-1.5">
                 Password / كلمة المرور
               </label>
               <input
+                id="login-password"
                 type="password"
                 required
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[48px] px-4 py-2.5 bg-white border border-[#EAEAEA] rounded-2xl text-base sm:text-sm text-[#0F0F0F] placeholder-[#AAAAAA] focus:ring-2 focus:ring-[#2953E8]/20 focus:border-[#2953E8] focus:outline-none transition"
+                className="w-full min-h-[48px] px-4 py-2.5 bg-white border border-[#EAEAEA] rounded-2xl text-base sm:text-sm text-[#0F0F0F] placeholder-[#666666] focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 focus-visible:border-[#2953E8] focus-visible:outline-none transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[50px] py-3 bg-[#2953E8] hover:bg-[#1F43C3] disabled:opacity-50 text-white font-semibold rounded-[18px] text-sm shadow-vora-cta transition cursor-pointer mt-2"
+              className="w-full min-h-[50px] py-3 bg-[#2953E8] hover:bg-[#1F43C3] disabled:opacity-50 text-white font-semibold rounded-[18px] text-sm shadow-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/60 focus-visible:ring-offset-2 transition-colors cursor-pointer mt-2"
             >
               {loading ? 'جاري التحقق...' : 'تسجيل الدخول (Sign In)'}
             </button>

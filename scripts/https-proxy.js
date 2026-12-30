@@ -62,8 +62,8 @@ async function ensureCertificates(lanIps) {
     );
     caCert = caPem.cert;
     caKey = caPem.private;
-    fs.writeFileSync(caCertPath, caCert, 'utf8');
-    fs.writeFileSync(caKeyPath, caKey, 'utf8');
+    fs.writeFileSync(caCertPath, caCert, { encoding: 'utf8', mode: 0o644 });
+    fs.writeFileSync(caKeyPath, caKey, { encoding: 'utf8', mode: 0o600 });
   }
 
   let existingIps = null;
@@ -113,8 +113,8 @@ async function ensureCertificates(lanIps) {
     }
   );
 
-  fs.writeFileSync(srvCertPath, serverPem.cert, 'utf8');
-  fs.writeFileSync(srvKeyPath, serverPem.private, 'utf8');
+  fs.writeFileSync(srvCertPath, serverPem.cert, { encoding: 'utf8', mode: 0o644 });
+  fs.writeFileSync(srvKeyPath, serverPem.private, { encoding: 'utf8', mode: 0o600 });
   fs.writeFileSync(ipsMetaPath, JSON.stringify(lanIps, null, 2), 'utf8');
 
   return {
@@ -164,10 +164,11 @@ async function start() {
     );
 
     proxyReq.on('error', (err) => {
+      console.error(`[LabWise HTTPS Proxy] Upstream error (${TARGET_HOST}:${TARGET_PORT}):`, err.message);
       if (!clientRes.headersSent) {
         clientRes.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
       }
-      clientRes.end(`LabWise HTTP upstream unavailable on ${TARGET_HOST}:${TARGET_PORT}: ${err.message}`);
+      clientRes.end('LabWise backend service is temporarily unavailable.');
     });
 
     clientReq.pipe(proxyReq, { end: true });

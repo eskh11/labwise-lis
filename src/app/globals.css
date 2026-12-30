@@ -57,7 +57,7 @@ html.light textarea:not(.semantic-field) {
 }
 
 html.light input::placeholder {
-  color: #AAAAAA !important;
+  color: #666666 !important;
 }
 
 html.light h1.text-white:not(.keep-white),
@@ -83,7 +83,7 @@ html.light .text-text-secondary {
 }
 
 html.light .text-text-muted {
-  color: #858585 !important;
+  color: #595959 !important;
 }
 
 html.light .border-border-subtle {
@@ -156,7 +156,7 @@ body {
 
 /* Vora Design System Theme Utilities (#F4F4F4 Canvas, Pure White Cards, Cobalt #2953E8) */
 .vora-app-font {
-  font-family: 'Poppins', 'Cairo', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-poppins), var(--font-cairo), 'Segoe UI', system-ui, sans-serif;
 }
 
 .light-mode-canvas {
@@ -198,21 +198,21 @@ body {
 .brand-blue-pill {
   background: #2953E8 !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 20px rgba(41, 83, 232, 0.22) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
   transition: background-color 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
 }
 
 .brand-blue-pill:hover {
   background: #1F43C3 !important;
-  box-shadow: 0 6px 24px rgba(41, 83, 232, 0.30) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
 }
 
 @layer components {
   .ds-card {
-    @apply bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card transition-all duration-150;
+    @apply bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card transition-[background-color,border-color,box-shadow] duration-150;
   }
   .ds-card-interactive {
-    @apply bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card transition-all duration-150 hover:border-[#2953E8]/40 hover:shadow-minimal-hover;
+    @apply bg-white rounded-[20px] border border-[#F0F0F0] shadow-vora-card transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-[#2953E8]/40 hover:shadow-minimal-hover;
   }
   .ds-surface {
     @apply bg-[#F8F8F8] rounded-[20px] border border-[#F0F0F0];
@@ -221,19 +221,19 @@ body {
     @apply rounded-[20px] border border-[#F0F0F0] bg-white overflow-hidden shadow-vora-card;
   }
   .ds-tr-interactive {
-    @apply transition-all duration-150 hover:bg-[#EEF2FF]/75;
+    @apply transition-colors duration-150 hover:bg-[#EEF2FF]/75;
   }
   .ds-btn-primary {
-    @apply bg-[#2953E8] hover:bg-[#1F43C3] text-white border border-[#2953E8] shadow-brand-blue transition-all duration-150 active:scale-[0.985];
+    @apply bg-[#2953E8] hover:bg-[#1F43C3] text-white border border-[#2953E8] shadow-brand-blue transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.985];
   }
   .ds-btn-dark {
-    @apply bg-[#09268A] hover:bg-[#071D6B] text-white border border-[#09268A] shadow-vora-card transition-all duration-150 active:scale-[0.985];
+    @apply bg-[#09268A] hover:bg-[#071D6B] text-white border border-[#09268A] shadow-vora-card transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.985];
   }
   .ds-btn-secondary {
-    @apply bg-white hover:bg-[#EEF2FF] text-[#404040] border border-[#EAEAEA] hover:border-[#2953E8]/40 hover:text-[#2953E8] transition-all duration-150 active:scale-[0.985];
+    @apply bg-white hover:bg-[#EEF2FF] text-[#404040] border border-[#EAEAEA] hover:border-[#2953E8]/40 hover:text-[#2953E8] transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.985];
   }
   .ds-btn-blue-soft {
-    @apply bg-[#E7ECFF] hover:bg-[#DCE4FF] text-[#2953E8] border border-transparent transition-all duration-150 active:scale-[0.985];
+    @apply bg-[#E7ECFF] hover:bg-[#DCE4FF] text-[#2953E8] border border-transparent transition-[background-color,color,transform] duration-150 active:scale-[0.985];
   }
 }
 
@@ -284,8 +284,13 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .apple-skeleton {
-    animation: none;
+  .apple-skeleton,
+  .animate-pulse,
+  .animate-alert-pulse,
+  .animate-pulse-subtle,
+  .animate-float,
+  .animate-bounce {
+    animation-play-state: paused !important;
   }
 }
 

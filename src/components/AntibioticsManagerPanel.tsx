@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useFeedback } from '@/components/ui/Feedback';
 
 export interface CommercialNameSlot {
   name: string;
@@ -83,6 +84,7 @@ export default function AntibioticsManagerPanel({
   initialCultureCode = '100',
   onRefreshData,
 }: AntibioticsManagerPanelProps) {
+  const { confirm } = useFeedback();
   const [selectedCultureCode, setSelectedCultureCode] = useState(
     cultures.find((c) => c.code === initialCultureCode)?.code || cultures[0]?.code || '100'
   );
@@ -223,7 +225,7 @@ export default function AntibioticsManagerPanel({
       setNotice({ type: 'err', text: 'اختر مضاداً حيوياً من جدول المزرعة أولاً لحذفه' });
       return;
     }
-    if (!window.confirm(`حذف "${scientificName}" من ${selectedCulture?.name}؟`)) return;
+    if (!(await confirm({ title: 'حذف المضاد الحيوي', message: `حذف "${scientificName}" من ${selectedCulture?.name}؟`, confirmLabel: 'حذف', danger: true }))) return;
     setBusy(true);
     setNotice(null);
     try {

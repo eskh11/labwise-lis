@@ -618,7 +618,7 @@ export default function WorklistsClient({
                 whileTap={{ scale: 0.985 }}
                 transition={springSmooth}
                 onClick={() => setActiveTab(t.id)}
-                className={`text-right p-3 sm:p-4 rounded-[20px] border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                className={`text-right p-3 sm:p-4 rounded-[20px] border transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer flex flex-col justify-between gap-2 ${
                   isLastOdd ? 'col-span-2 lg:col-span-1' : ''
                 } ${
                   active
@@ -804,7 +804,7 @@ export default function WorklistsClient({
               <button
                 type="button"
                 onClick={() => setSelectedLogGroups([])}
-                className={`min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer ${
                   selectedLogGroups.length === 0
                     ? 'brand-blue-pill text-white shadow-brand-blue'
                     : 'bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#656565] hover:text-[#2953E8] border border-[#EAEAEA]'
@@ -819,7 +819,7 @@ export default function WorklistsClient({
                     key={lg.id}
                     type="button"
                     onClick={() => toggleLogGroup(lg.id)}
-                    className={`min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[36px] sm:min-h-[32px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-[background-color,border-color,color,box-shadow,transform] inline-flex items-center gap-1.5 cursor-pointer ${
                       active
                         ? 'brand-blue-pill text-white shadow-brand-blue'
                         : 'bg-[#F8F8F8] hover:bg-[#EEF2FF] text-[#656565] hover:text-[#2953E8] border border-[#EAEAEA]'
@@ -852,7 +852,7 @@ export default function WorklistsClient({
             </div>
 
             <div ref={searchContainerRef} className="relative">
-              <div className="flex items-center gap-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-2xl px-3.5 py-2 focus-within:bg-white focus-within:border-[#2953E8] focus-within:ring-2 focus-within:ring-[#2953E8]/15 transition-all">
+              <div className="flex items-center gap-2 bg-[#F8F8F8] border border-[#EAEAEA] rounded-2xl px-3.5 py-2 focus-within:bg-white focus-within:border-[#2953E8] focus-within:ring-2 focus-within:ring-[#2953E8]/15 transition-[background-color,border-color,color,box-shadow,transform]">
                 <Search className="w-4 h-4 text-[#858585] shrink-0" />
                 <input
                   type="text"

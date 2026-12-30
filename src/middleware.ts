@@ -18,9 +18,11 @@ const PUBLIC_EXACT_PATHS = new Set([
 ]);
 
 function isStaticAssetPath(pathname: string): boolean {
+  if (pathname.startsWith('/api/')) {
+    return false;
+  }
   if (
     pathname.startsWith('/_next/') ||
-    pathname.startsWith('/mockups/') ||
     pathname === '/favicon.ico' ||
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml'
