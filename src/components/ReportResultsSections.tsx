@@ -9,6 +9,7 @@ import {
 } from '@/lib/reportHelpers';
 import { selectMatchingReferenceRange } from '@/lib/referenceRangeHelper';
 import {
+  filterVerifiedCultureResults,
   resolveEffectiveHiddenTestCodes,
   type HighlightStyle,
   type OrderReportConfig,
@@ -162,7 +163,10 @@ export function ReportCategoryRows({
     })
     .filter(({ visibleTests }) => visibleTests.length > 0);
 
-  if (preparedCategories.length === 0 && !(order.cultureResults && order.cultureResults.length > 0)) {
+  if (
+    preparedCategories.length === 0 &&
+    filterVerifiedCultureResults(order.cultureResults).length === 0
+  ) {
     return (
       <tr className="block sm:table-row print:table-row">
         <td className="block sm:table-cell print:table-cell py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
@@ -726,11 +730,12 @@ export function ReportCultureRows({
   highlightStyle?: HighlightStyle;
   showCommercialNames?: boolean;
 }) {
-  if (!cultureResults || cultureResults.length === 0) return null;
+  const verifiedCultures = filterVerifiedCultureResults(cultureResults);
+  if (verifiedCultures.length === 0) return null;
 
   return (
     <>
-      {cultureResults.map((c) => {
+      {verifiedCultures.map((c) => {
         let sensitivities: Array<{
           symbol?: string;
           antibiotic: string;

@@ -60,6 +60,7 @@ interface Props {
   autoPrint?: boolean;
   fromSource?: string;
   isSelectivePrint?: boolean;
+  hiddenUnverifiedCultureCount?: number;
 }
 
 export default function ReportWorkspaceClient({
@@ -76,6 +77,7 @@ export default function ReportWorkspaceClient({
   autoPrint = false,
   fromSource = '',
   isSelectivePrint = false,
+  hiddenUnverifiedCultureCount = 0,
 }: Props) {
   const { notify } = useFeedback();
   const [order, setOrder] = useState<any>(initialOrder);
@@ -269,6 +271,23 @@ export default function ReportWorkspaceClient({
   return (
     <div className="space-y-5 max-w-4xl mx-auto pb-20 md:pb-16">
       {/* Top Action Bar (Hidden on Print) — Balanced 2-Row Layout */}
+      {!blankMode && hiddenUnverifiedCultureCount > 0 && (
+        <div
+          dir="rtl"
+          className="no-print px-4 py-3 rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            توجد {hiddenUnverifiedCultureCount} مزرعة محفوظة لكن غير معتمدة (Verified) — لن تظهر في المعاينة أو الطباعة أو PDF إلا بعد الضغط على زر Verify من صفحة المزرعة.
+          </span>
+          <Link
+            href={`/culture?orderId=${order.id}`}
+            className="px-3 py-1.5 rounded-xl bg-amber-900 hover:bg-amber-800 text-white text-[11px] font-bold transition-colors whitespace-nowrap"
+          >
+            فتح المزرعة لاعتمادها
+          </Link>
+        </div>
+      )}
+
       <div className="no-print glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-light-glass space-y-2.5">
         {/* Row 1: Identity & Status (left) + Primary Delivery Actions (right) */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">

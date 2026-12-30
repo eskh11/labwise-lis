@@ -2,6 +2,7 @@ import React from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { requireAuthenticatedPage } from '@/lib/auth';
+import { filterVerifiedCultureResults } from '@/lib/reportAppearance';
 import PatientHistoryClient from './PatientHistoryClient';
 
 export const dynamic = 'force-dynamic';
@@ -67,5 +68,13 @@ export default async function PatientDetailPage({
     );
   }
 
-  return <PatientHistoryClient patient={JSON.parse(JSON.stringify(patient))} />;
+  const sanitizedPatient = {
+    ...patient,
+    orders: patient.orders.map((ord) => ({
+      ...ord,
+      cultureResults: filterVerifiedCultureResults(ord.cultureResults),
+    })),
+  };
+
+  return <PatientHistoryClient patient={JSON.parse(JSON.stringify(sanitizedPatient))} />;
 }

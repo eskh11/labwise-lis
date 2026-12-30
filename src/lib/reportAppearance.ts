@@ -129,3 +129,35 @@ export function parseOrderReportConfig(raw?: string | null): OrderReportConfig {
     return {};
   }
 }
+
+export interface CultureReportOptions {
+  showCommercialNames?: boolean;
+  verified?: boolean;
+  verifiedAt?: string | null;
+  verifiedBy?: string | null;
+  verifiedByName?: string | null;
+}
+
+export function parseCultureReportOptions(raw?: string | null): CultureReportOptions {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function isCultureResultVerified(
+  culture: { reportOptionsJson?: string | null } | null | undefined
+): boolean {
+  if (!culture) return false;
+  return parseCultureReportOptions(culture.reportOptionsJson).verified === true;
+}
+
+export function filterVerifiedCultureResults<
+  T extends { reportOptionsJson?: string | null }
+>(cultures: T[] | null | undefined): T[] {
+  if (!Array.isArray(cultures)) return [];
+  return cultures.filter((c) => isCultureResultVerified(c));
+}

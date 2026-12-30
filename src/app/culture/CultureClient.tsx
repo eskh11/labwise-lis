@@ -23,6 +23,7 @@ import {
   Printer,
   RotateCcw,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   UserPlus,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react';
 import WheelSelect from '@/components/ui/WheelSelect';
 import { getPatientAgeDisplayAr, isPatientChild } from '@/lib/ageHelper';
+import { isCultureResultVerified, parseOrderReportConfig } from '@/lib/reportAppearance';
 
 type SensitivityLevel = 'H' | 'M' | 'L' | 'R';
 type OrganismSlot = 'A' | 'B' | 'C';
@@ -208,6 +210,16 @@ function guessCodeFromSpecimen(specimen?: string | null): string | null {
   if (spec.includes('conjunt') || spec.includes('conjunct')) return '112';
   if (spec.includes('gum')) return '113';
   if (spec.includes('synovial')) return '114';
+  if (
+    spec.includes('fluid') ||
+    spec.includes('pleural') ||
+    spec.includes('ascit') ||
+    spec.includes('periton') ||
+    spec.includes('pericard') ||
+    spec.includes('csf')
+  ) {
+    return '118';
+  }
   if (spec.includes('breast')) return '115';
   if (spec.includes('cervical')) return '116';
   if (spec.includes('urethral')) return '117';
@@ -589,9 +601,13 @@ export default function CultureClient({
         setOrders((prev) =>
           prev.map((o) => {
             if (o.id !== selectedOrderId) return o;
-            const prevIds = (o.cultureResults || []).map((c: any) => c.id).join(',');
-            const nextIds = rows.map((c: any) => c.id).join(',');
-            if (prevIds === nextIds && (o.cultureResults || []).length === rows.length) {
+            const prevSig = (o.cultureResults || [])
+              .map((c: any) => `${c.id}:${c.reportOptionsJson || ''}`)
+              .join(',');
+            const nextSig = rows
+              .map((c: any) => `${c.id}:${c.reportOptionsJson || ''}`)
+              .join(',');
+            if (prevSig === nextSig && (o.cultureResults || []).length === rows.length) {
               return o;
             }
             return { ...o, cultureResults: rows };
@@ -666,7 +682,7 @@ export default function CultureClient({
     }
     return {
       cultureCode: code,
-      specimenType: saved?.specimenType || meta?.defaultSample || 'Mid stream urine',
+      specimenType: saved?.specimenType || meta?.defaultSample || meta?.samples?.[0] || '',
       organismA:
         saved?.organism ||
         meta?.defaultOrganism ||
@@ -738,6 +754,8 @@ export default function CultureClient({
   const [customAbxName, setCustomAbxName] = useState('');
   const [customAbxBrand, setCustomAbxBrand] = useState('');
   const [saving, setSaving] = useState(false);
+  const [verifyingCulture, setVerifyingCulture] = useState(false);
+  const [deletingSlotKey, setDeletingSlotKey] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const selectedOrderSlots = useMemo(
@@ -759,6 +777,11 @@ export default function CultureClient({
   const activeSlot = useMemo(
     () => selectedOrderSlots.find((s) => s.key === activeSlotKey) || selectedOrderSlots[0] || null,
     [selectedOrderSlots, activeSlotKey]
+  );
+
+  const isActiveCultureVerified = useMemo(
+    () => isCultureResultVerified(activeSlot?.savedRecord),
+    [activeSlot]
   );
 
   const currentSnapshot = useMemo<CultureFormSnapshot>(
@@ -936,7 +959,7 @@ export default function CultureClient({
     }
     const meta = culturesMeta.find((c) => c.code === newCode);
     if (meta) {
-      if (meta.defaultSample) setSpecimenType(meta.defaultSample);
+      setSpecimenType(meta.defaultSample || meta.samples?.[0] || '');
       if (meta.defaultOrganism) setOrganismA(meta.defaultOrganism);
       if (meta.defaultCondition) setCultureCondition(meta.defaultCondition);
       setColonyCount(
@@ -1173,10 +1196,10 @@ export default function CultureClient({
     );
   };
 
-  const handleSaveCulture = async () => {
-    if (!selectedOrder) return;
+  const handleSaveCulture = async (options?: { silentSuccess?: boolean }): Promise<any | null> => {
+    if (!selectedOrder) return null;
     setSaving(true);
-    setSaveMessage(null);
+    if (!options?.silentSuccess) setSaveMessage(null);
     try {
       const targetCultureResultId = activeCultureResultId || activeSlot?.cultureResultId || null;
       const savedSlotKeyBefore = activeSlot?.key || activeSlotKey;
@@ -1214,13 +1237,14 @@ export default function CultureClient({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل الحفظ');
 
+      const { verificationReset, ...savedRecord } = data;
       const prevList = Array.isArray(selectedOrder.cultureResults)
         ? selectedOrder.cultureResults
         : [];
-      const exists = prevList.some((c: any) => c.id === data.id);
+      const exists = prevList.some((c: any) => c.id === savedRecord.id);
       const nextCultureResults = exists
-        ? prevList.map((c: any) => (c.id === data.id ? data : c))
-        : [...prevList, data];
+        ? prevList.map((c: any) => (c.id === savedRecord.id ? savedRecord : c))
+        : [...prevList, savedRecord];
 
       const nextExtraDrafts = wasExtraDraft
         ? (extraDraftsByOrderId[selectedOrder.id] || []).filter((d) => d.key !== savedSlotKeyBefore)
@@ -1230,16 +1254,35 @@ export default function CultureClient({
       const orderedSlots = nextSlots.filter((s) => s.isOrdered);
       const allOrderedSaved =
         orderedSlots.length === 0 || orderedSlots.every((s) => s.isSaved);
-      const nextStatus = ['verified', 'delivered'].includes(selectedOrder.status)
+      const allCulturesVerified =
+        nextCultureResults.length > 0 &&
+        nextCultureResults.every((c: any) => isCultureResultVerified(c));
+      const nextStatus = ['delivered', 'cancelled'].includes(selectedOrder.status)
         ? selectedOrder.status
+        : selectedOrder.status === 'verified' && !allCulturesVerified
+        ? allOrderedSaved
+          ? 'completed'
+          : 'in_progress'
+        : selectedOrder.status === 'verified'
+        ? 'verified'
         : allOrderedSaved
         ? 'completed'
         : 'in_progress';
+      const parsedOrderConfig = parseOrderReportConfig(selectedOrder.reportConfigJson);
+      const nextOrderReportConfigJson = JSON.stringify({
+        ...parsedOrderConfig,
+        cultureVerified: allCulturesVerified,
+      });
 
       setOrders((prev) =>
         prev.map((o) =>
           o.id === selectedOrder.id
-            ? { ...o, status: nextStatus, cultureResults: nextCultureResults }
+            ? {
+                ...o,
+                status: nextStatus,
+                reportConfigJson: nextOrderReportConfigJson,
+                cultureResults: nextCultureResults,
+              }
             : o
         )
       );
@@ -1259,8 +1302,8 @@ export default function CultureClient({
         return next;
       });
 
-      const matchedSlot = nextSlots.find((s) => s.cultureResultId === data.id);
-      setActiveCultureResultId(data.id);
+      const matchedSlot = nextSlots.find((s) => s.cultureResultId === savedRecord.id);
+      setActiveCultureResultId(savedRecord.id);
       if (matchedSlot) {
         setActiveSlotKey(matchedSlot.key);
       }
@@ -1268,17 +1311,213 @@ export default function CultureClient({
       // Invalidate Next.js router cache so navigating to print/report and back preserves all saved cultures
       router.refresh();
 
-      const savedCount = nextSlots.filter((s) => s.isSaved).length;
-      const progressText =
-        nextSlots.length > 1 ? ` (${savedCount}/${nextSlots.length} مسجلة في الطلب)` : '';
-      setSaveMessage({
-        type: 'ok',
-        text: `تم حفظ نتيجة ${cultureLabel} والحساسية والأسماء التجارية بنجاح${progressText}`,
-      });
+      if (!options?.silentSuccess) {
+        const savedCount = nextSlots.filter((s) => s.isSaved).length;
+        const progressText =
+          nextSlots.length > 1 ? ` (${savedCount}/${nextSlots.length} مسجلة في الطلب)` : '';
+        setSaveMessage({
+          type: 'ok',
+          text: verificationReset
+            ? `تم حفظ تعديلات ${cultureLabel}${progressText} — تم إلغاء Verified مؤقتاً حتى تعيد اعتماد النتيجة قبل الطباعة`
+            : `تم حفظ نتيجة ${cultureLabel} والحساسية والأسماء التجارية بنجاح${progressText}`,
+        });
+      }
+      return savedRecord;
     } catch (e: any) {
       setSaveMessage({ type: 'err', text: e.message || 'حدث خطأ أثناء الحفظ' });
+      return null;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleToggleVerifyCulture = async () => {
+    if (!selectedOrder || verifyingCulture || saving) return;
+    const targetIsCurrentlyVerified = isCultureResultVerified(activeSlot?.savedRecord);
+    const nextVerified = !targetIsCurrentlyVerified;
+    setVerifyingCulture(true);
+    setSaveMessage(null);
+    try {
+      let targetCultureResultId =
+        activeCultureResultId || activeSlot?.cultureResultId || null;
+
+      if (nextVerified && (!targetCultureResultId || isActiveSlotDirty)) {
+        const savedRecord = await handleSaveCulture({ silentSuccess: true });
+        if (!savedRecord?.id) return;
+        targetCultureResultId = savedRecord.id;
+      }
+
+      if (!targetCultureResultId) {
+        setSaveMessage({
+          type: 'err',
+          text: 'احفظ نتيجة المزرعة أولاً قبل اعتمادها Verified',
+        });
+        return;
+      }
+
+      const res = await fetch('/api/results/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: selectedOrder.id,
+          cultureResultId: targetCultureResultId,
+          verified: nextVerified,
+          includeCulture: true,
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          payload?.error || 'تعذر تحديث حالة Verified (تأكد من تسجيل الدخول بصلاحية طبيب أو فني)'
+        );
+      }
+
+      const updatedMap = new Map<string, string>(
+        (Array.isArray(payload?.updatedCultureResults) ? payload.updatedCultureResults : []).map(
+          (u: any) => [String(u.id), String(u.reportOptionsJson)]
+        )
+      );
+
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (o.id !== selectedOrder.id) return o;
+          const parsedCfg = parseOrderReportConfig(o.reportConfigJson);
+          return {
+            ...o,
+            status: payload?.orderStatus || o.status,
+            reportConfigJson: JSON.stringify({
+              ...parsedCfg,
+              cultureVerified: Boolean(payload?.cultureVerified),
+            }),
+            cultureResults: (o.cultureResults || []).map((c: any) =>
+              updatedMap.has(c.id)
+                ? { ...c, reportOptionsJson: updatedMap.get(c.id) }
+                : c
+            ),
+          };
+        })
+      );
+
+      router.refresh();
+      const cultureLabel =
+        selectedOrderSlotLabels[activeSlot?.key || ''] ||
+        activeCultureMeta?.name ||
+        'المزرعة';
+      setSaveMessage({
+        type: 'ok',
+        text: nextVerified
+          ? `تم اعتماد Verified لمزرعة ${cultureLabel} — ستظهر الآن في المعاينة والطباعة والتقرير`
+          : `تم إلغاء Verified لمزرعة ${cultureLabel} — لن تظهر في المعاينة أو الطباعة حتى يتم اعتمادها`,
+      });
+    } catch (e: any) {
+      setSaveMessage({
+        type: 'err',
+        text: e?.message || 'حدث خطأ أثناء تحديث حالة Verified',
+      });
+    } finally {
+      setVerifyingCulture(false);
+    }
+  };
+
+  const handleRemoveCultureSlot = async (slot: CultureSlot) => {
+    if (!selectedOrder || deletingSlotKey) return;
+    if (slot.isExtraDraft) {
+      handleRemoveExtraDraft(slot.key);
+      return;
+    }
+    if (!slot.cultureResultId && !slot.orderTestId) {
+      setSaveMessage({
+        type: 'err',
+        text: 'لا يوجد سجل محفوظ أو مزرعة مضافة لحذفها من قاعدة البيانات',
+      });
+      return;
+    }
+    const label = selectedOrderSlotLabels[slot.key] || slot.label;
+    const confirmed = window.confirm(
+      `هل أنت متأكد من إلغاء وحذف «${label}»${slot.isSaved ? ' ونتيجتها المحفوظة' : ''} من هذا الطلب؟`
+    );
+    if (!confirmed) return;
+
+    setDeletingSlotKey(slot.key);
+    setSaveMessage(null);
+    try {
+      const params = new URLSearchParams({ orderId: selectedOrder.id });
+      if (slot.cultureResultId) params.set('cultureResultId', slot.cultureResultId);
+      if (slot.orderTestId) params.set('orderTestId', slot.orderTestId);
+
+      const res = await fetch(`/api/culture?${params.toString()}`, {
+        method: 'DELETE',
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload?.error || 'تعذر حذف المزرعة');
+      }
+
+      const nextCultureResults = Array.isArray(payload?.cultureResults)
+        ? payload.cultureResults
+        : (selectedOrder.cultureResults || []).filter(
+            (c: any) => c.id !== slot.cultureResultId
+          );
+      const nextOrderTests = Array.isArray(payload?.orderTests)
+        ? payload.orderTests
+        : (selectedOrder.orderTests || []).filter(
+            (ot: any) => ot.id !== slot.orderTestId
+          );
+
+      const parsedCfg = parseOrderReportConfig(selectedOrder.reportConfigJson);
+      const updatedOrder = {
+        ...selectedOrder,
+        status: payload?.orderStatus || selectedOrder.status,
+        totalAmount:
+          typeof payload?.totalAmount === 'number'
+            ? payload.totalAmount
+            : selectedOrder.totalAmount,
+        reportConfigJson: JSON.stringify({
+          ...parsedCfg,
+          cultureVerified: Boolean(payload?.cultureVerified),
+        }),
+        cultureResults: nextCultureResults,
+        orderTests: nextOrderTests,
+      };
+
+      setOrders((prev) =>
+        prev.map((o) => (o.id === selectedOrder.id ? updatedOrder : o))
+      );
+
+      const fullKey = `${selectedOrder.id}::${slot.key}`;
+      setDraftsBySlotKey((prev) => {
+        if (!(fullKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[fullKey];
+        return next;
+      });
+
+      const remainingDrafts = extraDraftsByOrderId[selectedOrder.id] || [];
+      const nextSlots = buildOrderCultureSlots(
+        updatedOrder,
+        culturesMeta,
+        remainingDrafts
+      );
+      if (activeSlot?.key === slot.key && nextSlots.length > 0) {
+        const nextSlot = nextSlots[0];
+        const nextDraft = draftsBySlotKey[`${selectedOrder.id}::${nextSlot.key}`];
+        setActiveSlotKey(nextSlot.key);
+        setActiveCultureResultId(nextSlot.cultureResultId || null);
+        applySnapshotToForm(nextDraft || buildSnapshotForSlot(nextSlot));
+      }
+
+      router.refresh();
+      setSaveMessage({
+        type: 'ok',
+        text: `تم إلغاء وحذف «${label}» من الطلب بنجاح`,
+      });
+    } catch (e: any) {
+      setSaveMessage({
+        type: 'err',
+        text: e?.message || 'حدث خطأ أثناء حذف المزرعة',
+      });
+    } finally {
+      setDeletingSlotKey(null);
     }
   };
 
@@ -1611,96 +1850,20 @@ export default function CultureClient({
               </div>
             ) : (
               <>
-                {/* Patient Banner + Culture Switcher + Safety Switches */}
-                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                {/* Patient Banner (Row 1) + Aligned Culture Switcher & Actions Bar (Row 2) */}
+                <div className="glass-panel rounded-2xl border border-slate-200/80 p-4 space-y-3">
+                  {/* Row 1: Patient Identity & Progress */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <span className="font-extrabold text-base text-slate-900">
                         {selectedOrder.patient?.nameAr || selectedOrder.patient?.name}
                       </span>
-                      <span className="px-2 py-0.5 rounded-pill bg-slate-100 text-slate-700 font-mono text-xs font-bold" dir="ltr">
+                      <span
+                        className="px-2 py-0.5 rounded-pill bg-slate-100 text-slate-700 font-mono text-xs font-bold"
+                        dir="ltr"
+                      >
                         {selectedOrder.orderNumber}
                       </span>
-
-                      {/* Culture Switcher right next to patient name */}
-                      <div
-                        className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-slate-100/90 border border-slate-200/80"
-                        role="tablist"
-                        aria-label="المزارع المطلوبة للمريض"
-                      >
-                        {selectedOrderSlots.map((slot) => {
-                          const isCurrent = slot.key === activeSlot?.key;
-                          const hasDraft = isCurrent
-                            ? isActiveSlotDirty
-                            : Boolean(draftsBySlotKey[`${selectedOrder.id}::${slot.key}`]);
-                          const displayLabel = selectedOrderSlotLabels[slot.key] || slot.label;
-                          return (
-                            <div key={slot.key} className="inline-flex items-center">
-                              <button
-                                type="button"
-                                role="tab"
-                                aria-selected={isCurrent}
-                                onClick={() => switchToCultureSlot(slot)}
-                                title={
-                                  hasDraft
-                                    ? `${displayLabel} — تعديلات غير محفوظة`
-                                    : slot.isSaved
-                                    ? `${displayLabel} — مسجلة ومحفوظة`
-                                    : `${displayLabel} — لم تُسجل بعد`
-                                }
-                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                  isCurrent
-                                    ? 'bg-[#2953E8] text-white shadow-sm'
-                                    : slot.isSaved
-                                    ? 'bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50'
-                                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700'
-                                }`}
-                              >
-                                {hasDraft ? (
-                                  <span
-                                    className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
-                                    title="تعديلات غير محفوظة"
-                                  />
-                                ) : slot.isSaved ? (
-                                  <Check
-                                    className={`w-3 h-3 shrink-0 ${
-                                      isCurrent ? 'text-emerald-200' : 'text-emerald-600'
-                                    }`}
-                                  />
-                                ) : (
-                                  <span
-                                    className={`w-2 h-2 rounded-full shrink-0 border ${
-                                      isCurrent ? 'border-white/80' : 'border-slate-400'
-                                    }`}
-                                  />
-                                )}
-                                <span dir="ltr">{displayLabel}</span>
-                              </button>
-                              {slot.isExtraDraft && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveExtraDraft(slot.key)}
-                                  title="إلغاء مسودة المزرعة الإضافية"
-                                  className="mr-0.5 p-1 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        <button
-                          type="button"
-                          onClick={handleAddExtraCulture}
-                          title="إضافة مزرعة أخرى لنفس الطلب دون مسح المزرعة الحالية"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-[#2953E8] hover:bg-white transition cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3 shrink-0" />
-                          <span>مزرعة أخرى</span>
-                        </button>
-                      </div>
-
                       {isChildPatient && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-pill bg-blue-100 text-blue-800 text-[11px] font-bold">
                           <Baby className="w-3.5 h-3.5" />
@@ -1710,46 +1873,197 @@ export default function CultureClient({
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 mt-1">
-                      <span>
-                        {selectedOrder.patient?.department ? `القسم: ${selectedOrder.patient.department}` : ''}
-                        {selectedOrder.patient?.department && selectedOrder.patient?.insuranceNumber ? ' • ' : ''}
-                        {selectedOrder.patient?.insuranceNumber ? `تأمين: ${selectedOrder.patient.insuranceNumber}` : ''}
-                      </span>
-                      {selectedOrderSlots.length > 1 && (
-                        <span className="text-[11px] font-bold text-blue-700">
-                          المزارع المسجلة: {selectedOrderSlots.filter((s) => s.isSaved).length} من{' '}
-                          {selectedOrderSlots.length} — بدّل من الأعلى لحفظ كل مزرعة على حدة
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
+                      {(selectedOrder.patient?.department || selectedOrder.patient?.insuranceNumber) && (
+                        <span>
+                          {selectedOrder.patient?.department ? `القسم: ${selectedOrder.patient.department}` : ''}
+                          {selectedOrder.patient?.department && selectedOrder.patient?.insuranceNumber ? ' • ' : ''}
+                          {selectedOrder.patient?.insuranceNumber ? `تأمين: ${selectedOrder.patient.insuranceNumber}` : ''}
                         </span>
                       )}
+                      <span className="text-[11px] font-bold text-slate-700">
+                        المسجلة: {selectedOrderSlots.filter((s) => s.isSaved).length}/{selectedOrderSlots.length}
+                        {' • '}
+                        <span className={selectedOrderSlots.some((s) => s.isSaved && isCultureResultVerified(s.savedRecord)) ? 'text-emerald-700' : 'text-amber-700'}>
+                          Verified: {selectedOrderSlots.filter((s) => s.isSaved && isCultureResultVerified(s.savedRecord)).length}/{selectedOrderSlots.length}
+                        </span>
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <label
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ${
-                        isPregnantPatient
-                          ? 'bg-rose-50 border-rose-300 text-rose-800'
-                          : 'bg-white border-slate-200 text-slate-700'
-                      }`}
+                  {/* Row 2: Culture Switcher + Add Culture + Pregnant + Verified + Preview/Print (Single Aligned Row) */}
+                  <div className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                    {/* Culture Switcher Tabs & Add Another */}
+                    <div
+                      className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1"
+                      role="tablist"
+                      aria-label="المزارع المطلوبة للمريض"
                     >
-                      <input
-                        type="checkbox"
-                        checked={isPregnantPatient}
-                        onChange={(e) => setIsPregnantPatient(e.target.checked)}
-                        className="accent-rose-600"
-                      />
-                      <HeartPulse className="w-3.5 h-3.5 text-rose-600" />
-                      <span>مريضة حامل (فحص أمان الحمل)</span>
-                    </label>
+                      {selectedOrderSlots.map((slot) => {
+                        const isCurrent = slot.key === activeSlot?.key;
+                        const hasDraft = isCurrent
+                          ? isActiveSlotDirty
+                          : Boolean(draftsBySlotKey[`${selectedOrder.id}::${slot.key}`]);
+                        const isVerified = slot.isSaved && isCultureResultVerified(slot.savedRecord);
+                        const displayLabel = selectedOrderSlotLabels[slot.key] || slot.label;
+                        const canDelete = Boolean(
+                          slot.isExtraDraft || slot.cultureResultId || slot.orderTestId
+                        );
+                        const isDeleting = deletingSlotKey === slot.key;
 
-                    <Link
-                      href={`/reports/${selectedOrder.id}?from=culture`}
-                      className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>معاينة / طباعة التقرير</span>
-                    </Link>
+                        return (
+                          <div
+                            key={slot.key}
+                            className={`inline-flex items-center h-9 rounded-full border transition-colors ${
+                              isCurrent
+                                ? 'bg-[#2953E8] text-white border-[#2953E8] shadow-sm'
+                                : isVerified
+                                ? 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100/70'
+                                : slot.isSaved
+                                ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100/70'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={isCurrent}
+                              onClick={() => switchToCultureSlot(slot)}
+                              title={
+                                hasDraft
+                                  ? `${displayLabel} — تعديلات غير محفوظة`
+                                  : isVerified
+                                  ? `${displayLabel} — معتمدة (Verified) وتظهر في الطباعة`
+                                  : slot.isSaved
+                                  ? `${displayLabel} — محفوظة لكن غير Verified (لن تظهر في الطباعة)`
+                                  : `${displayLabel} — لم تُسجل بعد`
+                              }
+                              className={`inline-flex items-center gap-1.5 h-full pr-3 ${
+                                canDelete ? 'pl-2' : 'pl-3'
+                              } text-[11px] font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/40 rounded-r-full`}
+                            >
+                              {hasDraft ? (
+                                <span
+                                  className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+                                  title="تعديلات غير محفوظة"
+                                />
+                              ) : isVerified ? (
+                                <ShieldCheck
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    isCurrent ? 'text-emerald-200' : 'text-emerald-600'
+                                  }`}
+                                />
+                              ) : slot.isSaved ? (
+                                <Check
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    isCurrent ? 'text-amber-200' : 'text-amber-700'
+                                  }`}
+                                />
+                              ) : (
+                                <span
+                                  className={`w-2 h-2 rounded-full shrink-0 border ${
+                                    isCurrent ? 'border-white/80' : 'border-slate-400'
+                                  }`}
+                                />
+                              )}
+                              <span dir="ltr" className="whitespace-nowrap">
+                                {displayLabel}
+                              </span>
+                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                disabled={isDeleting}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRemoveCultureSlot(slot);
+                                }}
+                                aria-label={`إلغاء ${displayLabel}`}
+                                title={
+                                  slot.isExtraDraft
+                                    ? 'إلغاء مسودة المزرعة الإضافية'
+                                    : `إلغاء وحذف ${displayLabel}`
+                                }
+                                className={`inline-flex items-center justify-center w-7 h-full pl-1.5 pr-1 rounded-l-full border-r transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 ${
+                                  isCurrent
+                                    ? 'border-white/25 text-white/85 hover:text-white hover:bg-white/15'
+                                    : 'border-slate-200/80 text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                                }`}
+                              >
+                                {isDeleting ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <X className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={handleAddExtraCulture}
+                        title="إضافة مزرعة أخرى لنفس الطلب دون مسح المزرعة الحالية"
+                        className="inline-flex items-center gap-1 h-9 px-3 rounded-full text-[11px] font-bold bg-slate-100 border border-slate-200 text-[#2953E8] hover:bg-blue-50 hover:border-blue-200 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2953E8]/40"
+                      >
+                        <Plus className="w-3.5 h-3.5 shrink-0" />
+                        <span>مزرعة أخرى</span>
+                      </button>
+                    </div>
+
+                    {/* Right-aligned Safety Toggle + Verified + Preview/Print (exact same height & baseline) */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                      <label
+                        title="مريضة حامل (فحص أمان الحمل)"
+                        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                          isPregnantPatient
+                            ? 'bg-rose-50 border-rose-300 text-rose-800'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isPregnantPatient}
+                          onChange={(e) => setIsPregnantPatient(e.target.checked)}
+                          className="accent-rose-600"
+                        />
+                        <HeartPulse className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span>مريضة حامل</span>
+                      </label>
+
+                      <button
+                        type="button"
+                        disabled={verifyingCulture || saving}
+                        onClick={handleToggleVerifyCulture}
+                        title={
+                          isActiveCultureVerified
+                            ? 'المزرعة معتمدة (Verified) وتظهر في المعاينة والطباعة — اضغط لإلغاء الاعتماد'
+                            : 'اضغط لاعتماد المزرعة (Verified) حتى تظهر في المعاينة والطباعة والتقرير'
+                        }
+                        className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${
+                          isActiveCultureVerified
+                            ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white shadow-sm'
+                            : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
+                        }`}
+                      >
+                        {verifyingCulture ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        ) : (
+                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span dir="ltr">{isActiveCultureVerified ? 'Verified ✓' : 'Verify'}</span>
+                      </button>
+
+                      <Link
+                        href={`/reports/${selectedOrder.id}?from=culture`}
+                        title="معاينة / طباعة التقرير (لا تظهر المزرعة إلا بعد تفعيل Verified)"
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
+                      >
+                        <Printer className="w-3.5 h-3.5 shrink-0" />
+                        <span>معاينة / طباعة</span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
 
@@ -1774,7 +2088,7 @@ export default function CultureClient({
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                        Culture Type (100 - 117):
+                        Culture Type (100 - 118):
                       </label>
                       <WheelSelect
                         value={cultureCode}
@@ -2451,7 +2765,7 @@ export default function CultureClient({
                       <button
                         type="button"
                         disabled={saving}
-                        onClick={handleSaveCulture}
+                        onClick={() => handleSaveCulture()}
                         className="px-6 py-2.5 rounded-xl brand-blue-pill text-white font-bold text-xs shadow-brand-blue inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <Check className="w-4 h-4" />

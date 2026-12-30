@@ -5,14 +5,16 @@
       "name": "Urine Culture",
       "microTitle": "Urine Examination:",
       "samples": [
+        "Mid stream urine",
         "Urine sample",
-        "Mid stream urine"
+        "Catheter urine",
+        "Early morning urine"
       ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -58,13 +60,15 @@
       "name": "Stool Culture",
       "microTitle": "Stool Examination:",
       "samples": [
-        "Stool sample"
+        "Stool sample",
+        "Fresh stool",
+        "Rectal swab"
       ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -186,13 +190,14 @@
       "microTitle": "Microscopic Examination:",
       "samples": [
         "Blood sample",
-        "Bile seretion"
+        "Venous blood",
+        "Bile secretion"
       ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -319,7 +324,7 @@
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -441,13 +446,15 @@
       "microTitle": "Microscopic Examination:",
       "samples": [
         "Left Eye Swab",
-        "Right Eye Swab"
+        "Right Eye Swab",
+        "Eye swab",
+        "Both Eyes Swab"
       ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -569,13 +576,15 @@
       "microTitle": "Microscopic Examination:",
       "samples": [
         "Left Ear Discharge",
-        "Right Ear Discharge"
+        "Right Ear Discharge",
+        "Ear discharge",
+        "Ear swab"
       ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -695,12 +704,18 @@
       "code": "106",
       "name": "Pus From Wound Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Pus from wound",
+        "Wound swab",
+        "Pus swab",
+        "Abscess aspirate",
+        "Pus sample"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -722,7 +737,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Pus from wound",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -820,12 +835,16 @@
       "code": "107",
       "name": "Nasal Swab Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Nasal swab",
+        "Nasopharyngeal swab",
+        "Nasal discharge"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -847,7 +866,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Nasal swab",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -946,13 +965,15 @@
       "name": "Throat Swab Culture",
       "microTitle": "Microscopic Examination:",
       "samples": [
-        "Throat Swab"
+        "Throat Swab",
+        "Tonsillar swab",
+        "Pharyngeal swab"
       ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1072,12 +1093,17 @@
       "code": "109",
       "name": "Sputum Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Sputum",
+        "Sputum sample",
+        "Deep cough sputum",
+        "Endotracheal aspirate"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1099,7 +1125,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Sputum",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1197,12 +1223,16 @@
       "code": "110",
       "name": "Prostatic Secreation Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Prostatic secretion",
+        "Expressed prostatic secretion",
+        "Prostatic discharge"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1224,7 +1254,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Prostatic secretion",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1322,12 +1352,16 @@
       "code": "111",
       "name": "Vaginal Swab Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Vaginal swab",
+        "High vaginal swab",
+        "Vaginal discharge"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1349,7 +1383,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Vaginal swab",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1447,12 +1481,16 @@
       "code": "112",
       "name": "Conjuntival Swab Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Conjunctival swab",
+        "Left conjunctival swab",
+        "Right conjunctival swab"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1474,7 +1512,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Conjunctival swab",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1572,12 +1610,16 @@
       "code": "113",
       "name": "Gum Discharge Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Gum discharge",
+        "Gum swab",
+        "Dental abscess pus"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1599,7 +1641,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Gum discharge",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1697,12 +1739,16 @@
       "code": "114",
       "name": "Synovial Fluid Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Synovial fluid",
+        "Knee synovial fluid",
+        "Joint fluid aspirate"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1724,7 +1770,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Synovial fluid",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1822,12 +1868,17 @@
       "code": "115",
       "name": "Breast Discharge Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Breast discharge",
+        "Nipple discharge",
+        "Breast abscess pus",
+        "Breast milk"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1849,7 +1900,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Breast discharge",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -1947,12 +1998,16 @@
       "code": "116",
       "name": "Cervical Swab Culture",
       "microTitle": "Microscopic Examination:",
-      "samples": [],
+      "samples": [
+        "Cervical swab",
+        "Endocervical swab",
+        "Cervical discharge"
+      ],
       "organisms": [
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -1974,7 +2029,7 @@
         "More than 10,000 Bacterial/mL",
         "Less than 10,000 Bacterial/mL"
       ],
-      "defaultSample": "",
+      "defaultSample": "Cervical swab",
       "defaultOrganism": "Gram Negative bacilli (E. coli)",
       "defaultCondition": "On nutrient agar for 48 hours oerobically",
       "defaultColony": "More than 10,000 Bacterial/mL",
@@ -2073,7 +2128,7 @@
         "Gram Negative bacilli (E. coli)",
         "Gram Negative bacilli (Klebsiella spp.)",
         "Gram Negative bacilli (Proteus spp.)",
-        "Gram Negative bacilli (Ps. aeruginosa)",
+        "Gram Negative bacilli (Ps.)",
         "Gram Positive Cocci (Staphylococcus aureus)",
         "Gram Positive Cocci (Staphylococcus epidermidis)",
         "Gram Positive Cocci (Staphylococcus spp.)",
@@ -2177,6 +2232,141 @@
         },
         {
           "label": "ZN film",
+          "refRange": "",
+          "options": []
+        }
+      ]
+    },
+    {
+      "code": "118",
+      "name": "Fluid",
+      "microTitle": "Microscopic Examination:",
+      "samples": [
+        "Fluid sample",
+        "Pleural fluid",
+        "Ascitic fluid",
+        "Peritoneal fluid",
+        "Pericardial fluid",
+        "CSF",
+        "Synovial fluid",
+        "Drain fluid",
+        "Body fluid"
+      ],
+      "organisms": [
+        "Gram Negative bacilli (E. coli)",
+        "Gram Negative bacilli (Klebsiella spp.)",
+        "Gram Negative bacilli (Proteus spp.)",
+        "Gram Negative bacilli (Ps.)",
+        "Gram Positive Cocci (Staphylococcus aureus)",
+        "Gram Positive Cocci (Staphylococcus epidermidis)",
+        "Gram Positive Cocci (Staphylococcus spp.)",
+        "Gram Positive Cocci (Streptococcus spp.)",
+        "Gram Positive Cocci (Enterococcus spp.)",
+        "Gram Negative Diplococci (Neisseria spp.)",
+        "Gram Negative Diplococci (Moraxella spp.)",
+        "No Organism"
+      ],
+      "conditions": [
+        "Aerobic",
+        "Anaerobic",
+        "Aerobic / Anaerobic",
+        "Aerobic On Selective Media",
+        "On nutrient agar for 48 hours aerobically"
+      ],
+      "colonyCounts": [
+        "More than 100,000 Bacterial/mL",
+        "More than 10,000 Bacterial/mL",
+        "Less than 10,000 Bacterial/mL"
+      ],
+      "defaultSample": "Fluid sample",
+      "defaultOrganism": "Gram Negative bacilli (E. coli)",
+      "defaultCondition": "On nutrient agar for 48 hours aerobically",
+      "defaultColony": "More than 10,000 Bacterial/mL",
+      "microItems": [
+        {
+          "label": "Reaction",
+          "refRange": "4.5 - 6.5 pH",
+          "options": [
+            "Acidic / pH 4.5",
+            "Acidic / pH 5",
+            "Acidic / pH 5.5",
+            "Acidic / pH 6",
+            "Acidic / pH 6.5",
+            "Neutral / pH 7",
+            "Alkaline / pH 7.5",
+            "Alkaline / pH 8",
+            "Alkaline / pH 8.5",
+            "Alkaline / pH 9",
+            "Alkaline / pH 9.5"
+          ]
+        },
+        {
+          "label": "Pus Cells",
+          "refRange": "0 - 5 / HPF",
+          "options": []
+        },
+        {
+          "label": "R.B.Cs",
+          "refRange": "0 - 3 / HPF",
+          "options": []
+        },
+        {
+          "label": "Epithelial Cells",
+          "refRange": "Few / HPF",
+          "options": [
+            "Absent",
+            "Few",
+            "+",
+            "++",
+            "+++",
+            "++++"
+          ]
+        },
+        {
+          "label": "Crystal",
+          "refRange": "Absent",
+          "options": [
+            "Absent",
+            "Few",
+            "+",
+            "++",
+            "+++",
+            "++++"
+          ]
+        },
+        {
+          "label": "Fungi",
+          "refRange": "Absent",
+          "options": [
+            "Absent",
+            "Yeast",
+            "Candida"
+          ]
+        },
+        {
+          "label": "Bacteria",
+          "refRange": "Absent",
+          "options": [
+            "Absent",
+            "Cocci",
+            "Bacilli",
+            "Cocci and Bacilli"
+          ]
+        },
+        {
+          "label": "Others",
+          "refRange": "Absent",
+          "options": [
+            "Absent"
+          ]
+        },
+        {
+          "label": "Direct1",
+          "refRange": "",
+          "options": []
+        },
+        {
+          "label": "Direct2",
           "refRange": "",
           "options": []
         }

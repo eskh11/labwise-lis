@@ -1,4 +1,7 @@
-import { resolveEffectiveHiddenTestCodes } from '@/lib/reportAppearance';
+import {
+  filterVerifiedCultureResults,
+  resolveEffectiveHiddenTestCodes,
+} from '@/lib/reportAppearance';
 
 export interface ReportCategoryGroup {
   category: any;
@@ -187,7 +190,8 @@ export function buildSeparateReportSheets(params: {
   }
 
   const testResults = order?.testResults || [];
-  const hasCulture = !blankMode && Array.isArray(order?.cultureResults) && order.cultureResults.length > 0;
+  const verifiedCultures = blankMode ? [] : filterVerifiedCultureResults<any>(order?.cultureResults);
+  const hasCulture = verifiedCultures.length > 0;
   const hasOrderedCultureCategory = ordered.some(
     (g) => String(g.category?.code || '').toUpperCase() === 'CULTURE'
   );
@@ -249,8 +253,8 @@ export function buildSeparateReportSheets(params: {
   }
 
   if (hasCulture) {
-    if (order.cultureResults.length > 1) {
-      for (const c of order.cultureResults) {
+    if (verifiedCultures.length > 1) {
+      for (const c of verifiedCultures) {
         sheets.push({
           key: `standalone-CULTURE-${c.id}`,
           categories: [],
@@ -284,10 +288,11 @@ export function scopeOrderForSeparateSheet(
   sheet: SeparateReportSheet,
   totalSheets: number
 ) {
+  const verifiedCultures = filterVerifiedCultureResults<any>(order.cultureResults);
   const scopedCultures = sheet.includeCulture
     ? sheet.cultureResultId
-      ? (order.cultureResults || []).filter((c: any) => c.id === sheet.cultureResultId)
-      : order.cultureResults || []
+      ? verifiedCultures.filter((c: any) => c.id === sheet.cultureResultId)
+      : verifiedCultures
     : [];
 
   if (totalSheets <= 1) {

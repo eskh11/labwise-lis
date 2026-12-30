@@ -9,6 +9,7 @@ import ReportHistoryTable, { type HistoryOrderRecord } from '@/components/Report
 import ReportMicroscopyImageSection from '@/components/ReportMicroscopyImageSection';
 import { getRealLabDepartmentHeader, type ReportCategoryGroup } from '@/lib/reportHelpers';
 import {
+  filterVerifiedCultureResults,
   parseOrderReportConfig,
   resolveEffectiveHiddenTestCodes,
   resolveReportAppearance,
@@ -56,7 +57,7 @@ export default function ReportDocumentShell({
 
   const effectiveOrder = blankMode
     ? { ...order, testResults: [], cultureResults: [] }
-    : order;
+    : { ...order, cultureResults: filterVerifiedCultureResults(order.cultureResults) };
   const allCurrentTests = categories.flatMap((g) => g.tests || []);
   const microscopyReports = blankMode ? [] : order.microscopyImages || [];
   const isMicrobiologyReport =

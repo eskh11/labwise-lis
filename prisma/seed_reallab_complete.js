@@ -91,6 +91,7 @@ const CULTURE_TESTS = [
   { code: 'CULT_115', name: 'Breast Discharge Culture', nameAr: 'مزرعة إفرازات ثدي (كلشر ثدي)', sampleType: 'other', price: 190, sortOrder: 25 },
   { code: 'CULT_116', name: 'Cervical Swab Culture', nameAr: 'مزرعة عنق الرحم (كلشر عنق الرحم)', sampleType: 'swab', price: 190, sortOrder: 26 },
   { code: 'CULT_117', name: 'Urethral Discharge Culture', nameAr: 'مزرعة مجرى البول / مسحة إحليل (كلشر)', sampleType: 'swab', price: 190, sortOrder: 27 },
+  { code: 'CULT_118', name: 'Fluid', nameAr: 'مزرعة سائل (Fluid)', sampleType: 'other', price: 200, sortOrder: 28 },
 ];
 
 // Additional RealLab MDF & INI Tests mapped to exact category codes

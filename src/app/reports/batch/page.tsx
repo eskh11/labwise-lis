@@ -10,7 +10,10 @@ import {
   buildSeparateReportSheets,
   scopeOrderForSeparateSheet,
 } from '@/lib/reportHelpers';
-import { parseOrderReportConfig } from '@/lib/reportAppearance';
+import {
+  filterVerifiedCultureResults,
+  parseOrderReportConfig,
+} from '@/lib/reportAppearance';
 
 export const dynamic = 'force-dynamic';
 
@@ -145,7 +148,11 @@ export default async function BatchReportPage({
 
       {/* Render Each Order with Repeating Multi-Page Patient Header */}
       <div className="space-y-8">
-        {orders.flatMap((order) => {
+        {orders.flatMap((rawOrder) => {
+          const order = {
+            ...rawOrder,
+            cultureResults: filterVerifiedCultureResults(rawOrder.cultureResults),
+          };
           const categories = buildReportCategoryGroups(order.orderTests);
           const orderConfig = parseOrderReportConfig(order.reportConfigJson);
           const sheets = buildSeparateReportSheets({

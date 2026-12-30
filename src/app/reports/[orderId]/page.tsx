@@ -6,6 +6,7 @@ import {
   buildReportCategoryGroups,
   summarizeOrderPrintState,
 } from '@/lib/reportHelpers';
+import { filterVerifiedCultureResults } from '@/lib/reportAppearance';
 
 export const dynamic = 'force-dynamic';
 
@@ -125,15 +126,20 @@ export default async function OrderReportPage({
         .filter((g) => g.tests.length > 0)
     : allCategories;
 
+  const verifiedCultureResults = filterVerifiedCultureResults(order.cultureResults);
+  const hiddenUnverifiedCultureCount =
+    (order.cultureResults?.length || 0) - verifiedCultureResults.length;
+
   const hasSelectedCulture =
     onlyCulture ||
     searchParams?.culture === '1' ||
     (searchParams?.culture !== '0' &&
       (selectedSet.size === 0 || categories.some((g) => g.category.code === 'CULTURE')));
 
-  const scopedOrder = hasSelectedCulture
-    ? order
-    : { ...order, cultureResults: [] };
+  const scopedOrder = {
+    ...order,
+    cultureResults: hasSelectedCulture ? verifiedCultureResults : [],
+  };
 
   const blankMode = searchParams?.blank === '1' || searchParams?.blank === 'true';
   const autoPrint = searchParams?.autoprint === '1' || searchParams?.autoprint === 'true';
@@ -154,6 +160,7 @@ export default async function OrderReportPage({
       autoPrint={autoPrint}
       fromSource={searchParams?.from || ''}
       isSelectivePrint={selectedSet.size > 0 || onlyCulture || searchParams?.culture === '0'}
+      hiddenUnverifiedCultureCount={hasSelectedCulture ? hiddenUnverifiedCultureCount : 0}
     />
   );
 }
